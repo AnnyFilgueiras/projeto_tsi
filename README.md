@@ -21,7 +21,7 @@ Este repositório é estruturado para desenvolvimento colaborativo entre a dupla
 - **[`AGENTS.md`](./AGENTS.md):** Guia enxuto de engenharia e ponto de entrada único para todos os agentes (comandos, arquitetura, regras com o porquê e tabela *"Leia Quando"*).
 - **[`CLAUDE.md`](./CLAUDE.md):** Ponteiro enxuto para Claude Code apontando para `AGENTS.md`, `STATE.md` e `.agents/skills/`.
 - **[`STATE.md`](./STATE.md):** Painel vivo de progresso, decisões estratégicas vigentes, backlog ativo e *Handoff* entre marcos.
-- **[`.agents/skills/`](./.agents/skills/):** Fonte única das skills do projeto (`grilling`, `github-issue-craft`, `solve-issue`, `code-review`, `tdd`, `codebase-design`, `code-comments`).
+- **[`.agents/skills/`](./.agents/skills/):** Fonte única das skills do projeto (`grilling`, `github-issue-craft`, `solve-issue`, `code-review`, `tdd`, `codebase-design`, `code-comments`, `design-handoff`).
 - **[`docs/dev/`](./docs/dev/):** Documentação operacional viva para codificação (*"1 pergunta por página"*): [`GLOSSARY.md`](./docs/dev/GLOSSARY.md), [`ARCHITECTURE.md`](./docs/dev/ARCHITECTURE.md) e [`PRIVACY.md`](./docs/dev/PRIVACY.md) (`DATABASE.md` e `TESTING.md` entram em `MVP-02`).
 - **[`docs/playbooks/`](./docs/playbooks/):** Manuais operacionais de processo ([`01`](./docs/playbooks/01-sessao-issues-e-diario.md), [`02`](./docs/playbooks/02-arquitetura-adrs-e-retroalimentacao.md), [`03`](./docs/playbooks/03-qualidade-fronteiras-e-contratos.md)).
 
