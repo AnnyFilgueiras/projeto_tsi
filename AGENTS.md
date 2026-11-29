@@ -54,7 +54,7 @@ Detalhes completos de fronteiras (`S1`–`S8`, `A1`–`A8`), portas (`P02a`–`P
 ## Skills do Projeto (`.agents/skills/`)
 
 Fonte única para Antigravity, Codex, Kimi e Claude Code (via `setup-agent-skills.mjs`):
-`grilling` · `github-issue-craft` · `solve-issue` · `using-git-worktree` · `code-review` · `tdd` · `codebase-design` · `code-comments`.
+`grilling` · `github-issue-craft` · `solve-issue` · `using-git-worktree` · `code-review` · `tdd` · `codebase-design` · `code-comments` · `design-handoff`.
 
 ---
 

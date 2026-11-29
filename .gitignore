@@ -2,6 +2,7 @@
 .plans/
 .worktrees/
 .pending-issues/
+.design-handoff/
 .claude/skills
 
 # Local runtime data (e.g. host-side photo storage fallback)
