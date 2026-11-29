@@ -1,0 +1,616 @@
+<title>Panelada · Cozinha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<style>
+/* Layout: phone mockup (Kitchen tab) on the left; state switcher, spec and design decisions on the right. */
+:root {
+  /* App palette, same as onboarding and Discover (fixed: the app is always cream) */
+  --verde: #19532B;
+  --verde-escuro: #0E3519;
+  --lima: #9ABC04;
+  --lima-suave: #E4E5B5;
+  --creme: #F3E8CC;
+  --creme-claro: #FBF5E4;
+  --creme-escuro: #E6D7B0;
+  --amarelo: #FFCA26;
+  --amarelo-suave: #FCEBB0;
+  --laranja: #FB6015;
+  --laranja-suave: #FDDCC4;
+  --laranja-queimado: #B23E0A;
+  --vermelho: #D42518;
+  --vermelho-suave: #F8D9CF;
+  --tinta: #1F2A1F;
+  --tinta-suave: #5B6450;
+
+  /* Showcase page (theme-aware) */
+  --page-bg: #EDEAE0;
+  --page-fg: #1F2A1F;
+  --page-muted: #5E6656;
+  --page-card: #FBF8F0;
+  --page-line: #D8D2C0;
+  --page-chip: #E3DFD1;
+
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+    --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+  --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--page-bg); color: var(--page-fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start;
+}
+@media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 28px; } }
+
+/* ───────── Phone shell ───────── */
+.phone {
+  width: 360px; max-width: 100%; aspect-ratio: 360 / 760;
+  border-radius: 44px; padding: 10px; background: #0F140F;
+  box-shadow: 0 30px 60px -30px rgba(25, 83, 43, .45), 0 0 0 1px rgba(0,0,0,.2);
+}
+.screen { position: relative; height: 100%; border-radius: 34px; overflow: hidden; background: var(--creme); color: var(--tinta); display: flex; flex-direction: column; }
+.statusbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.statusbar .icons { display: flex; gap: 5px; align-items: center; }
+.statusbar .icons i { display: block; background: var(--tinta); border-radius: 2px; }
+
+.head { padding: 12px 20px 0; display: flex; flex-direction: column; gap: 12px; }
+.overline { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
+.title { margin: 2px 0 0; font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.01em; }
+
+/* Segmented control (no counters: RN12) */
+.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: var(--creme-escuro); }
+.seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--creme-claro); transition: transform .3s cubic-bezier(.3,1.2,.5,1); }
+.seg[data-on="candidates"] .thumb { transform: translateX(100%); }
+.seg button { position: relative; appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--tinta-suave); padding: 9px 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg button[aria-selected="true"] { color: var(--verde); }
+.seg button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 10px; }
+.seg.receive { animation: receive .5s cubic-bezier(.3,1.6,.5,1); }
+
+.content { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+.content::-webkit-scrollbar { display: none; }
+
+/* Cards */
+.card { background: var(--creme-claro); border: 1px solid rgba(25, 83, 43, .14); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.card.enter { animation: rise .35s cubic-bezier(.3,1.2,.5,1); }
+.row { display: flex; gap: 12px; align-items: center; }
+.thumb-img { position: relative; width: 72px; height: 72px; flex: none; border-radius: 10px; overflow: hidden; display: grid; place-items: center; }
+.thumb-img svg.plate { width: 64px; height: auto; }
+.steam { position: absolute; inset: 0; pointer-events: none; }
+.steam path { opacity: 0; animation: steam 2.4s ease-out infinite; }
+.steam path:nth-child(2) { animation-delay: .8s; }
+.steam path:nth-child(3) { animation-delay: 1.6s; }
+.info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.name { margin: 0; font-size: 17px; line-height: 22px; font-weight: 900; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--tinta-suave); }
+.meta .flag { width: 20px; height: 14px; border-radius: 3px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 1px rgba(31,42,31,.14); }
+.meta .flag svg { display: block; width: 100%; height: 100%; }
+.meta i { font-style: normal; color: #A39A7E; }
+.seal { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; font-weight: 700; }
+.seal.verified { color: var(--verde); }
+.seal.source_declared { color: #7A5200; }
+.seal.unverified { color: var(--laranja-queimado); }
+.steps { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.steps span { font-size: 13px; font-weight: 800; color: var(--verde); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 99px; background: var(--creme-escuro); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--verde); border-radius: 99px; }
+
+button.seal { appearance: none; border: 0; background: none; font-family: inherit; padding: 2px 0; cursor: pointer; align-self: flex-start; }
+.seal .i { opacity: .7; }
+.seal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 4px; }
+
+/* Bottom sheet with the full allergen message */
+.backdrop { position: absolute; inset: 0; z-index: 8; background: rgba(14, 53, 25, .35); animation: fade .25s; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--creme-claro); border-radius: 14px 14px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 8px; animation: up .3s cubic-bezier(.3,1.2,.5,1); }
+.sheet .grab { align-self: center; width: 40px; height: 4px; border-radius: 99px; background: var(--creme-escuro); margin-bottom: 6px; }
+.sheet-tag { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 800; }
+.sheet-tag.verified { color: var(--verde); }
+.sheet-tag.source_declared { color: #7A5200; }
+.sheet-tag.unverified { color: var(--laranja-queimado); }
+.sheet-tag.danger { color: #A3301E; }
+.sheet-tag span { color: var(--tinta-suave); font-weight: 700; }
+.sheet h3 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 900; text-wrap: balance; }
+.sheet p { margin: 0; font-size: 15px; line-height: 22px; }
+.sheet .fine { font-size: 13px; line-height: 19px; color: var(--tinta-suave); padding-bottom: 8px; }
+.sheet .btn { min-height: 52px; }
+.sheet.out { animation: down .2s forwards; }
+.backdrop.out { animation: fadeout .2s forwards; }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes down { to { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes fadeout { to { opacity: 0; } }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn.sm { min-height: 40px; padding: 0 18px; font-size: 15px; border-radius: 12px; }
+.btn {
+  appearance: none; border: 0; cursor: pointer; min-height: 48px; border-radius: 14px; padding: 0 16px;
+  font: inherit; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--verde); color: var(--creme); transition: transform .1s, background .2s;
+}
+.btn.full { width: 100%; }
+.btn.grow { flex: 1; }
+.btn:active { transform: scale(.98); background: var(--verde-escuro); }
+.btn.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.45); }
+.btn.secondary:active { background: var(--creme); }
+.btn[aria-busy="true"] { background: #2C6A3E; color: var(--creme); border: 0; cursor: progress; }
+.btn:focus-visible, .link:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.link { appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--verde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 4px; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(243,232,204,.35); border-top-color: var(--amarelo); animation: spin .8s linear infinite; }
+.dl { height: 4px; border-radius: 99px; background: var(--creme-escuro); overflow: hidden; margin-top: -4px; }
+.dl i { display: block; height: 100%; width: 0; background: var(--lima); animation: dl 1.6s ease-in-out forwards; }
+
+.note { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--creme); font-size: 13px; line-height: 18px; font-weight: 700; color: var(--tinta); }
+.note svg { width: 34px; height: 30px; flex: none; overflow: hidden; }
+.note b { display: block; font-size: 11px; letter-spacing: .12em; font-weight: 900; color: var(--vermelho); }
+
+.seg-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 0; color: var(--tinta-suave); font-size: 16px; text-align: center; }
+.seg-empty svg { width: 72px; height: auto; }
+
+.skel { border-radius: 14px; background: var(--creme-claro); padding: 12px; display: flex; gap: 12px; }
+.skel .ph { width: 72px; height: 72px; border-radius: 10px; flex: none; background: linear-gradient(90deg, #F6EDD3 0%, #FFF8E6 50%, #F6EDD3 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skel .ls { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.skel .ls i { display: block; height: 12px; border-radius: 99px; background: var(--creme-escuro); }
+
+/* Full-screen states */
+.state { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px 16px; }
+.state .art { flex: 1; min-height: 0; display: grid; place-items: center; }
+.state .art svg { width: 170px; height: auto; overflow: visible; }
+
+/* Empty kitchen: a forgotten pot. Faded colours, a cobweb between the knob and the lid, a spider
+   swinging on its thread and dust drifting. Nothing else moves, so it reads as "nobody cooks here yet". */
+.abandoned { position: relative; }
+.abandoned > svg:first-child { filter: saturate(.55) brightness(.97); }
+.abandoned .web { position: absolute; inset: 0; width: 100%; height: 100%; }
+.web .strand { fill: none; stroke: #8C8370; stroke-width: .35; stroke-linecap: round; opacity: .75; }
+.web .spider { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: swing 3.2s ease-in-out infinite alternate; }
+.web .spider .bob { animation: bob 2.4s ease-in-out infinite alternate; }
+/* The silk stretches with the bob (same timing), so the spider never comes loose from it */
+.web .spider .silk { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: stretch 2.4s ease-in-out infinite alternate; }
+@keyframes stretch { from { transform: scaleY(1); } to { transform: scaleY(1.2315); } }
+.web .dust circle { fill: #A39A7E; opacity: 0; animation: dust 4.8s ease-in-out infinite; }
+.web .dust circle:nth-child(2) { animation-delay: 1.2s; }
+.web .dust circle:nth-child(3) { animation-delay: 2.4s; }
+.web .dust circle:nth-child(4) { animation-delay: 3.6s; }
+@keyframes swing { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(2.5px); } }
+@keyframes dust { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .7; } 100% { opacity: 0; transform: translate(3px, -10px); } }
+@media (prefers-reduced-motion: reduce) { .web .dust circle { opacity: .5; } }
+.state .copy { display: flex; flex-direction: column; gap: 6px; text-align: center; padding-bottom: 14px; }
+.state .copy h3 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 900; }
+.state .copy p { margin: 0; font-size: 16px; line-height: 24px; color: var(--tinta-suave); }
+.state .copy .overline.alert-t { color: var(--vermelho); }
+.state .btn { min-height: 56px; font-size: 17px; }
+
+.flyer { position: absolute; z-index: 6; pointer-events: none; border-radius: 14px; background: var(--creme-claro); border: 1px solid rgba(25,83,43,.2); overflow: hidden; }
+.toast { position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 5; background: var(--verde); color: var(--creme); border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; animation: drop .35s cubic-bezier(.3,1.5,.5,1); }
+
+/* Tab bar */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 20px; border-top: 1px solid var(--creme-escuro); background: var(--creme); }
+.tab { appearance: none; border: 0; background: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--tinta-suave); font-size: 12px; font-weight: 800; padding: 2px 0; }
+.tab .ic { width: 56px; height: 30px; border-radius: 99px; display: grid; place-items: center; }
+.tab[aria-current="page"] { color: var(--verde); }
+.tab[aria-current="page"] .ic { background: var(--lima-suave); }
+
+/* Pot */
+.mp-body, .mp-lid { fill: var(--laranja); }
+.mp-band { fill: var(--amarelo); }
+.mp-dark { fill: var(--laranja-queimado); }
+.mp-shine { stroke: var(--creme); opacity: .45; }
+.mp-lidg { transform-box: view-box; transform-origin: 32px 22px; }
+.mp-burn { opacity: 0; }
+.mp-steam path, .mp-smoke circle { opacity: 0; }
+.mp-smoke circle { transform-box: fill-box; transform-origin: center; }
+[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out infinite; }
+[data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
+[data-pot="burnt"] .mp-burn { opacity: 1; }
+[data-pot="burnt"] .mp-smoke circle, [data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out infinite; }
+.mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
+.mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
+.mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }
+[data-pot="swap"] .mp-pot { animation: mswap 1.2s cubic-bezier(.5,0,.3,1) forwards; }
+[data-pot="swap"] .mp-lidg { transform-origin: 12px 22px; animation: mlidswap 1.2s linear forwards; }
+[data-pot="swap"] .mp-burn { animation: mburnswap 1.2s linear forwards; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes drop { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes receive { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes dl { to { width: 100%; } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .7; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes msmoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: .5; } 100% { opacity: 0; transform: translate(-4px, -22px) scale(1.8); } }
+@keyframes mswap { 0%, 10% { transform: translateX(0); } 48% { transform: translateX(80px); } 48.01% { transform: translateX(-80px); } 88% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+@keyframes mlidswap { 0%, 48% { transform: rotate(-12deg) translate(2px, 0); } 48.01%, 100% { transform: none; } }
+@keyframes mburnswap { 0%, 48% { opacity: 1; } 48.01%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen *, .screen { animation: none !important; transition: none !important; }
+  .steam path, [data-pot="burnt"] .mp-smoke circle { opacity: .5; }
+  .dl i { width: 60%; }
+}
+
+/* ───────── Spec panel ───────── */
+.panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; width: 100%; max-width: 560px; }
+.eyebrow { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--page-muted); margin: 0; }
+h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; letter-spacing: -.015em; text-wrap: balance; }
+.lede { margin: 0; color: var(--page-muted); max-width: 60ch; }
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--page-chip); }
+@media (max-width: 400px) { .states { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.states button { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 800; padding: 10px 8px; border-radius: 12px; background: transparent; color: var(--page-muted); display: flex; align-items: center; justify-content: center; gap: 7px; }
+.states button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 1px; }
+.states button[aria-pressed="true"] { background: var(--page-card); color: var(--page-fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.spec { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.spec h2 { margin: 0; font-size: 19px; font-weight: 900; }
+.spec p { margin: 0; color: var(--page-muted); }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.facts li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.facts b { font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--page-fg); background: var(--page-chip); border-radius: 8px; padding: 2px 8px; text-align: center; }
+.facts span { min-width: 0; }
+.decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.decisions li { padding-left: 4px; }
+.decisions strong { font-weight: 900; }
+</style>
+
+<div class="wrap">
+  <div class="phone" aria-label="Pré-visualização da aba Cozinha">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true">
+        <span>9:41</span>
+        <span class="icons"><i style="width:16px;height:10px"></i><i style="width:14px;height:10px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span>
+      </div>
+      <div class="head" id="head">
+        <div><span class="overline">SUAS PANELAS</span><h2 class="title">Cozinha</h2></div>
+        <div class="seg" id="seg" role="tablist" aria-label="Seção da cozinha" data-on="cooking">
+          <span class="thumb" aria-hidden="true"></span>
+          <button type="button" role="tab" data-seg="cooking" aria-selected="true">Em preparo</button>
+          <button type="button" role="tab" data-seg="candidates" aria-selected="false">Candidatas</button>
+        </div>
+      </div>
+      <div id="main" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
+      <div id="toast-slot"></div>
+      <div id="sheet-slot"></div>
+      <nav class="tabs" aria-label="Abas">
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z" fill="currentColor"/></svg></span>Descobrir</button>
+        <button class="tab" type="button" aria-current="page"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.2 8.5a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5Z"/><path d="M2 10h20M8 7c0-1.5 1.8-3 4-3s4 1.5 4 3"/></svg></span>Cozinha</button>
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>Coleção</button>
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></span>Perfil</button>
+      </nav>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div>
+      <p class="eyebrow">Aba · Cozinha</p>
+      <h1>Cozinha</h1>
+      <p class="lede">Onde ficam os pratos aprovados em Descobrir: o que está no fogo (“Em preparo”) e o que está esperando a vez (“Candidatas”). A tela é interativa: troque de seção e toque em “Cozinhar” numa candidata para vê-la ir para o fogo. Os pratos de exemplo vêm do catálogo de demonstração do projeto.</p>
+    </div>
+
+    <div class="states" role="group" aria-label="Estado da tela">
+      <button type="button" data-set="loading"><span class="dot" style="background:#E6D7B0"></span>Carregando</button>
+      <button type="button" data-set="cooking"><span class="dot" style="background:#19532B"></span>Em preparo</button>
+      <button type="button" data-set="candidates"><span class="dot" style="background:#9ABC04"></span>Candidatas</button>
+      <button type="button" data-set="dloffline"><span class="dot" style="background:#1F2A1F"></span>Baixar sem internet</button>
+      <button type="button" data-set="empty"><span class="dot" style="background:#FB6015"></span>Vazia</button>
+      <button type="button" data-set="failed"><span class="dot" style="background:#4A3B2E"></span>Falha</button>
+    </div>
+
+    <article class="spec" aria-live="polite">
+      <h2 id="spec-title"></h2>
+      <p id="spec-desc"></p>
+      <ul class="facts" id="spec-facts"></ul>
+    </article>
+
+    <div class="spec">
+      <h2>O que muda em relação à tela atual</h2>
+      <ol class="decisions">
+        <li><strong>O prato no fogo solta vapor.</strong> A miniatura de cada prato em preparo tem três fios de vapor subindo devagar, o mesmo vapor da panela do onboarding. Basta bater o olho para saber o que está cozinhando.</li>
+        <li><strong>Progresso no estilo da barra do onboarding.</strong> “Passo 4 de 7” em verde, com a barra grossa e arredondada logo abaixo.</li>
+        <li><strong>A candidata vai para o fogo.</strong> Ao tocar em “Cozinhar”, aparece uma barrinha de download embaixo do botão. Quando termina, o cartão voa até “Em preparo”, a seção troca sozinha e a receita abre.</li>
+        <li><strong>Erros com a panela queimada.</strong> Um download que falha mostra uma minipanela queimada dentro do cartão, sem tirar o prato da lista. A falha da tela inteira usa a panela grande, trocada por uma nova em “Tentar novamente”.</li>
+        <li><strong>Ações lado a lado, na largura do cartão.</strong> “Concluir” (contorno) e “Continuar” (verde) dividem a largura meio a meio, com 40 px de altura. Os dois parecem botões, e o principal continua sendo o verde.</li>
+        <li><strong>O selo abre os detalhes.</strong> O selo de alérgenos ganha um ícone de informação e, ao toque, abre uma folha inferior com a mensagem completa. Quando o prato tem alerta de compatibilidade, a folha mostra “Compatibilidade não confirmada” com o motivo. Os textos são os fixos de hoje (A06); só a explicação de “Verificado” é nova.</li>
+        <li><strong>Sem contadores nas seções</strong> (RN12), para a lista não parecer uma pilha de tarefas atrasadas.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const main = $('main'), seg = $('seg');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const FLAGS = {
+    japonesa: '<rect width="40" height="28" fill="#FFFFFF"/><circle cx="20" cy="14" r="8.4" fill="#BC002D"/>',
+    tailandesa: '<rect width="40" height="28" fill="#A51931"/><rect y="4.67" width="40" height="18.66" fill="#F4F5F8"/><rect y="9.33" width="40" height="9.34" fill="#2D2A4A"/>',
+    mexicana: '<rect width="13.4" height="28" fill="#006847"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE1126"/><circle cx="20" cy="14" r="3.2" fill="#8C5A2B"/>',
+    francesa: '<rect width="13.4" height="28" fill="#0055A4"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#EF4135"/>'
+  };
+  const PLACEHOLDER = '<rect width="40" height="28" fill="#E4E5B5"/><path d="M14 6v17" stroke="#19532B" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 7q3.2-1.8 6.4 0t6.4 0v8q-3.2 1.8-6.4 0t-6.4 0Z" fill="#9ABC04" stroke="#19532B" stroke-width="1.2" stroke-linejoin="round"/>';
+  const flag = id => `<span class="flag"><svg viewBox="0 0 40 28" preserveAspectRatio="none" aria-hidden="true">${FLAGS[id] || PLACEHOLDER}</svg></span>`;
+
+  const plate = c => `<svg class="plate" viewBox="0 0 200 140" aria-hidden="true">
+      <ellipse cx="100" cy="70" rx="86" ry="58" fill="#FBF5E4"/>
+      <ellipse cx="100" cy="70" rx="64" ry="42" fill="none" stroke="#E6D7B0" stroke-width="4"/>
+      <ellipse cx="100" cy="70" rx="52" ry="33" fill="${c[0]}"/>
+      <circle cx="82" cy="62" r="12" fill="${c[1]}"/><circle cx="114" cy="58" r="10" fill="${c[2]}"/>
+      <circle cx="104" cy="84" r="11" fill="${c[1]}"/><circle cx="80" cy="84" r="6" fill="${c[2]}"/>
+    </svg>`;
+  const STEAM = '<svg class="steam" viewBox="0 0 72 72" aria-hidden="true" fill="none" stroke="#19532B" stroke-width="2.5" stroke-linecap="round" opacity=".55"><path d="M26 30c-4-4 4-7 0-11"/><path d="M36 28c-4-4 4-7 0-11"/><path d="M46 30c-4-4 4-7 0-11"/></svg>';
+
+  const SEAL_ICON = {
+    verified: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="m4.6 7 1.7 1.7 3.2-3.4" stroke="#FBF5E4" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    source_declared: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="M4.5 6h5M4.5 8.4h3.5" stroke="#FBF5E4" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    unverified: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="M7 4.3v3.4" stroke="#FBF5E4" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="9.8" r=".95" fill="#FBF5E4"/></svg>'
+  };
+  const SEAL_LABEL = { verified: 'Verificado', source_declared: 'Declarado pela fonte', unverified: 'Não verificado' };
+  const INFO = '<svg class="i" width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5.8"/><path d="M7 6.3v3.6" stroke-linecap="round"/><circle cx="7" cy="4.3" r=".6" fill="currentColor" stroke="none"/></svg>';
+  const seal = (s, id) => `<button type="button" class="seal ${s}" data-seal="${id}" aria-haspopup="dialog" aria-label="Alérgenos: ${SEAL_LABEL[s].toLowerCase()}. Ver detalhes">${SEAL_ICON[s]}${SEAL_LABEL[s]}${INFO}</button>`;
+  const CLOCK = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.2l2 1.3"/></svg>';
+  const WARN = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1Z" fill="#C2381F"/><path d="M8 6v3.6" stroke="#FFF" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.7" r="1" fill="#FFF"/></svg>';
+
+  const POT = (id, extra = '') => `<svg viewBox="0 0 64 56" aria-hidden="true" ${extra}>
+      <defs><linearGradient id="${id}" x1="0" y1="28" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A1A08" stop-opacity="0"/><stop offset="1" stop-color="#3A1A08" stop-opacity=".75"/></linearGradient></defs>
+      <rect x="18" y="51" width="28" height="3" rx="1.5" fill="#19532B"/>
+      <g class="mp-pot">
+        <rect class="mp-dark" x="3" y="26" width="9" height="4" rx="2"/><rect class="mp-dark" x="52" y="26" width="9" height="4" rx="2"/>
+        <path class="mp-body" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z"/>
+        <rect class="mp-band" x="11" y="30" width="42" height="4"/>
+        <path class="mp-shine" d="M16 37v8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path class="mp-burn" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z" fill="url(#${id})"/>
+        <rect class="mp-dark" x="8" y="21" width="48" height="4" rx="2"/>
+        <g class="mp-lidg"><path class="mp-lid" d="M12 22q1-10 20-11 19 1 20 11Z"/><rect class="mp-dark" x="28" y="7" width="8" height="5" rx="2.5"/></g>
+        <g class="mp-smoke" fill="#4A3B2E"><circle cx="48" cy="17" r="4"/><circle cx="44" cy="18" r="3.5"/><circle cx="51" cy="16" r="3.5"/><circle cx="46" cy="15" r="4.5"/></g>
+      </g>
+    </svg>`;
+
+  // Overlay drawn in the pot's own 64x56 coordinates, so it lines up with the illustration.
+  const ABANDONED = (() => {
+    // Corner web under the right handle: between the handle's underside and the pot's side.
+    const C = [53.8, 30.2];
+    const ends = [[61, 30.2], [60.2, 34], [58.2, 37.2], [55.6, 39.2], [52.9, 39.8]];
+    const at = (p, t) => [C[0] + (p[0] - C[0]) * t, C[1] + (p[1] - C[1]) * t];
+    const spokes = ends.map(p => `<path class="strand" d="M${C[0]} ${C[1]}L${p[0]} ${p[1]}"/>`).join('');
+    const rings = [.35, .62, .88].map(t => {
+      const pts = ends.map(p => at(p, t));
+      // each thread sags a little toward the corner between two spokes
+      return `<path class="strand" d="M${pts[0].join(' ')}${pts.slice(1).map((q, i) => { const a = pts[i]; const mid = at([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], .93); return `Q${mid.join(' ')} ${q.join(' ')}`; }).join('')}"/>`;
+    }).join('');
+    return `<svg class="web" viewBox="0 0 64 56" aria-hidden="true">
+      <g>${spokes}${rings}</g>
+      <g class="spider"><path class="strand silk" d="M59.6 30.2V41"/>
+        <g class="bob"><g transform="translate(59.6 42)" fill="#3A3329" stroke="#3A3329" stroke-width=".35" stroke-linecap="round">
+          <path fill="none" d="M-1 -.6l-2 -1.4M-1 .2l-2.3 -.2M-1 .8l-2 1.4M1 -.6l2 -1.4M1 .2l2.3 -.2M1 .8l2 1.4"/>
+          <ellipse cx="0" cy=".4" rx="1.3" ry="1.6"/><circle cx="0" cy="-1.4" r=".8"/>
+        </g></g>
+      </g>
+      <g class="dust"><circle cx="20" cy="20" r=".55"/><circle cx="27" cy="16" r=".45"/><circle cx="52" cy="24" r=".5"/><circle cx="15" cy="27" r=".4"/></g>
+    </svg>`;
+  })();
+
+  const DISHES = {
+    padthai: { name: 'Pad Thai de Camarão', cuisine: 'Tailandesa', fid: 'tailandesa', min: 35, seal: 'verified', colors: ['#FFCA26', '#FB6015', '#9ABC04'], bg: '#FCEBB0' },
+    tacos: { name: 'Tacos de Carne com Salsa Fresca', cuisine: 'Mexicana', fid: 'mexicana', min: 25, seal: 'unverified', colors: ['#FFCA26', '#6B3A1E', '#D42518'], bg: '#FDDCC4' },
+    onigiri: { name: 'Onigiri de Salmão Grelhado', cuisine: 'Japonesa', fid: 'japonesa', min: 30, seal: 'verified', colors: ['#FBF5E4', '#FB6015', '#1F2A1F'], bg: '#FDDCC4' },
+    guaca: { name: 'Guacamole Fresco com Tortilhas de Milho', cuisine: 'Mexicana', fid: 'mexicana', min: 10, seal: 'source_declared', colors: ['#9ABC04', '#19532B', '#D42518'], bg: '#E4E5B5' },
+    homus: { name: 'Homus de Grão-de-Bico', cuisine: 'Árabe', fid: 'arabe', min: 15, seal: 'verified', colors: ['#F6DFA4', '#B23E0A', '#9ABC04'], bg: '#F6EDD3' },
+    ratatouille: { name: 'Ratatouille Provençal', cuisine: 'Francesa', fid: 'francesa', min: 45, seal: 'verified', colors: ['#D42518', '#FFCA26', '#19532B'], bg: '#FDDCC4' }
+  };
+
+  const S = { view: 'ready', segment: 'cooking', cooking: [], candidates: [], attempts: {}, failDownloads: false };
+  let timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+  function thumb(d, steaming) {
+    return `<span class="thumb-img" style="background:${d.bg}">${plate(d.colors)}${steaming ? STEAM : ''}</span>`;
+  }
+
+  function cookingCard(c, i) {
+    const d = DISHES[c.id];
+    return `<article class="card${c.fresh ? ' enter' : ''}" data-id="${c.id}">
+      <div class="row">${thumb(d, true)}
+        <div class="info">
+          <h3 class="name">${d.name}</h3>
+          <div class="steps"><span>Passo ${c.step} de ${c.total}</span><div class="bar" role="progressbar" aria-label="${d.name}: passo ${c.step} de ${c.total}" aria-valuemin="0" aria-valuemax="${c.total}" aria-valuenow="${c.step}"><i style="width:${(c.step / c.total) * 100}%"></i></div></div>
+          ${seal(d.seal, c.id)}
+        </div>
+      </div>
+      <div class="actions"><button class="btn sm secondary" type="button" data-finish="${c.id}">Concluir</button><button class="btn sm" type="button" data-resume="${c.id}">Continuar</button></div>
+    </article>`;
+  }
+
+  function candidateCard(id, i) {
+    const d = DISHES[id];
+    const att = S.attempts[id];
+    const primary = i === 0 && S.cooking.length === 0;
+    let note = '';
+    if (att === 'offline' || att === 'failed') {
+      note = `<div class="note" data-pot="burnt">${POT('nb-' + id)}<span><b>PANELA QUEIMADA</b>${att === 'offline' ? 'Sem conexão. Tente de novo.' : 'Não deu para baixar. Tente de novo.'}</span></div>`;
+    }
+    const btn = att === 'downloading'
+      ? `<button class="btn sm full" type="button" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Baixando…</button><div class="dl" aria-hidden="true"><i></i></div>`
+      : `<button class="btn sm full${primary ? '' : ' secondary'}" type="button" data-cook="${id}">${att ? 'Tentar novamente' : 'Cozinhar'}</button>`;
+    return `<article class="card" data-id="${id}">
+      <div class="row">${thumb(d, false)}
+        <div class="info">
+          <h3 class="name">${d.name}</h3>
+          <div class="meta">${flag(d.fid)}<span>${d.cuisine}</span><i>·</i>${CLOCK}<span>${d.min} min</span></div>
+          ${seal(d.seal, id)}
+        </div>
+      </div>
+      ${note}${btn}
+    </article>`;
+  }
+
+  function render() {
+    const v = S.view;
+    $('head').querySelector('.seg').style.display = v === 'ready' || v === 'loading' ? '' : 'none';
+    seg.dataset.on = S.segment;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.seg === S.segment)));
+    if (v === 'loading') {
+      main.innerHTML = `<div class="content" aria-busy="true" aria-label="Carregando a cozinha">${'<div class="skel"><div class="ph"></div><div class="ls"><i style="width:80%"></i><i style="width:50%"></i><i style="width:65%"></i></div></div>'.repeat(3)}</div>`;
+      return;
+    }
+    if (v === 'ready') {
+      const list = S.segment === 'cooking'
+        ? (S.cooking.length ? S.cooking.map(cookingCard).join('') : `<div class="seg-empty" data-pot="idle">${POT('se-c')}Nada em preparo.</div>`)
+        : (S.candidates.length ? S.candidates.map(candidateCard).join('') : `<div class="seg-empty" data-pot="idle">${POT('se-k')}Nenhuma candidata.</div>`);
+      main.innerHTML = `<div class="content" id="list">${list}</div>`;
+      S.cooking.forEach(c => { c.fresh = false; });
+      return;
+    }
+    const st = {
+      empty: { pot: 'empty', over: 'PANELA VAZIA', title: 'Nenhum prato ainda', msg: 'Aprove pratos em Descobrir.', primary: 'Descobrir pratos' },
+      failed: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Algo deu errado', msg: 'Tente de novo.', primary: 'Tentar novamente' },
+      swap: { pot: 'swap', over: 'PANELA NOVA', title: 'Abrindo a cozinha', msg: 'Trocando a panela…', primary: '' }
+    }[v];
+    main.innerHTML = `<div class="state" data-pot="${st.pot}">
+      <div class="art">${st.pot === 'empty' ? `<div class="abandoned">${POT('big')}${ABANDONED}</div>` : POT('big')}</div>
+      <div class="copy"><span class="overline${st.alert ? ' alert-t' : ''}">${st.over}</span><h3>${st.title}</h3><p>${st.msg}</p></div>
+      ${st.primary ? `<button class="btn full" id="primary" type="button">${st.primary}</button>` : `<button class="btn full" type="button" aria-busy="true"><span class="spinner"></span>Abrindo…</button>`}
+    </div>`;
+    const p = $('primary');
+    if (p) p.addEventListener('click', () => {
+      if (v === 'empty') { toast('Abrindo Descobrir'); return; }
+      S.view = 'swap'; render();
+      later(() => { S.view = 'loading'; render(); later(() => { seed(); S.view = 'ready'; render(); }, 900); }, 1200);
+    });
+  }
+
+  function toast(msg) {
+    $('toast-slot').innerHTML = `<div class="toast" role="status">${msg}</div>`;
+    const t = $('toast-slot').firstChild;
+    later(() => { if ($('toast-slot').firstChild === t) $('toast-slot').innerHTML = ''; }, 2400);
+  }
+
+  function setSegment(s) { S.segment = s; render(); }
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b && S.view === 'ready') setSegment(b.dataset.seg); });
+
+  main.addEventListener('click', e => {
+    const sealBtn = e.target.closest('[data-seal]');
+    if (sealBtn) { openSheet(sealBtn.dataset.seal, sealBtn); return; }
+    const cook = e.target.closest('[data-cook]');
+    const resume = e.target.closest('[data-resume]');
+    const finish = e.target.closest('[data-finish]');
+    if (resume) toast(`Abrindo a receita no passo ${S.cooking.find(c => c.id === resume.dataset.resume).step}`);
+    if (finish) toast('Abrindo a avaliação do prato');
+    if (!cook) return;
+    const id = cook.dataset.cook;
+    S.attempts[id] = 'downloading'; render();
+    later(() => {
+      if (S.failDownloads) { S.attempts[id] = 'offline'; S.failDownloads = false; render(); return; }
+      flyToCooking(id);
+    }, 1700);
+  });
+
+  // Allergen texts are the fixed ones from shared/ui/allergen/copy.ts (A06); only "verified" is new.
+  const SEAL_TEXT = {
+    verified: ['Alérgenos verificados', 'A lista de alérgenos desta receita foi conferida pela curadoria.'],
+    source_declared: ['Declarado pela fonte', 'A lista de alérgenos vem da fonte original e não foi confirmada pela curadoria.'],
+    unverified: ['Não verificado', 'Os alérgenos desta receita ainda não foram verificados.']
+  };
+  function openSheet(id, opener) {
+    const d = DISHES[id];
+    const entry = S.cooking.find(c => c.id === id);
+    const danger = !!(entry && entry.alert);
+    const [title, body] = danger ? ['Compatibilidade não confirmada', SEAL_TEXT.unverified[1]] : SEAL_TEXT[d.seal];
+    const slot = $('sheet-slot');
+    slot.innerHTML = `<div class="backdrop" id="backdrop"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+        <span class="grab" aria-hidden="true"></span>
+        <div class="sheet-tag ${danger ? 'danger' : d.seal}">${danger ? WARN : SEAL_ICON[d.seal]}${danger ? 'Atenção' : SEAL_LABEL[d.seal]}<span>· ${d.name}</span></div>
+        <h3 id="sheet-t">${title}</h3>
+        <p>${body}</p>
+        <p class="fine">Checamos os principais alérgenos. Confira sempre o rótulo.</p>
+        <button class="btn full" id="sheet-ok" type="button">Entendi</button>
+      </div>`;
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      $('sheet').classList.add('out'); $('backdrop').classList.add('out');
+      setTimeout(() => { slot.innerHTML = ''; if (opener && opener.isConnected) opener.focus(); }, reduce ? 0 : 200);
+    };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    $('backdrop').addEventListener('click', close);
+    $('sheet-ok').addEventListener('click', close);
+    $('sheet-ok').focus();
+  }
+
+  function flyToCooking(id) {
+    const card = main.querySelector(`.card[data-id="${id}"]`);
+    const target = seg.querySelector('[data-seg="cooking"]');
+    const finish = () => {
+      delete S.attempts[id];
+      S.candidates = S.candidates.filter(c => c !== id);
+      S.cooking.unshift({ id, step: 1, total: 6, fresh: true });
+      S.segment = 'cooking';
+      render();
+      seg.classList.remove('receive'); void seg.offsetWidth; seg.classList.add('receive');
+      toast('Abrindo a receita no passo 1');
+    };
+    if (reduce || !card) { finish(); return; }
+    const base = $('screen').getBoundingClientRect(), r = card.getBoundingClientRect(), t = target.getBoundingClientRect();
+    const fl = card.cloneNode(true);
+    fl.className = 'flyer';
+    Object.assign(fl.style, { left: (r.left - base.left) + 'px', top: (r.top - base.top) + 'px', width: r.width + 'px', height: r.height + 'px', padding: '12px' });
+    $('screen').appendChild(fl);
+    card.style.visibility = 'hidden';
+    const dx = (t.left + t.width / 2) - (r.left + r.width / 2), dy = (t.top + t.height / 2) - (r.top + r.height / 2);
+    fl.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * .4}px, ${dy * .5 - 20}px) scale(.55) rotate(-3deg)`, opacity: 1, offset: .5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: .3 }
+    ], { duration: 600, easing: 'cubic-bezier(.45,0,.6,1)', fill: 'forwards' }).onfinish = () => { fl.remove(); finish(); };
+  }
+
+  function seed() {
+    S.cooking = [{ id: 'padthai', step: 4, total: 7 }, { id: 'tacos', step: 2, total: 6, alert: true }];
+    S.candidates = ['onigiri', 'guaca', 'homus', 'ratatouille'];
+    S.attempts = {};
+  }
+
+  const SPEC = {
+    loading: { title: 'Carregando', desc: 'Três cartões-esqueleto brilham enquanto as listas locais são lidas. As seções já aparecem no lugar final.', facts: [['esqueleto', 'Mesma altura dos cartões reais: miniatura de 72 px e três linhas.']] },
+    cooking: { title: 'Em preparo', desc: 'Os pratos que já estão no fogo. A miniatura solta vapor, a barra mostra o passo salvo e o botão “Continuar” reabre a receita nesse passo. “Concluir” leva à avaliação.', facts: [['vapor', 'Três fios sobem e somem a cada 2,4 s, escalonados em 0,8 s.'], ['passo', '“Passo 4 de 7” em verde, com a barra grossa do onboarding.'], ['selo', 'Toque no selo para abrir a folha com a mensagem completa. Nos Tacos ela mostra o alerta “Compatibilidade não confirmada”.'], ['folha', 'Sobe de baixo em 0,3 s sobre um fundo verde translúcido; fecha em “Entendi”, no fundo ou com Esc.'], ['ações', '“Concluir” com contorno e “Continuar” verde, meio a meio, com 40 px.']] },
+    candidates: { title: 'Candidatas', desc: 'Os pratos aprovados em Descobrir que ainda não foram para o fogo. Toque em “Cozinhar”: a barra de download corre, o cartão voa até “Em preparo” e a seção troca sozinha.', facts: [['botão', 'Só um botão principal por tela: o da primeira candidata quando nada está em preparo. Os outros têm contorno.'], ['download', 'Barrinha lima de 4 px embaixo do botão “Baixando…”.'], ['voo', '0,6 s em arco até a aba “Em preparo”, que pulsa ao receber o prato.']] },
+    dloffline: { title: 'Baixar sem internet', desc: 'Toque em “Cozinhar” em qualquer candidata: o download falha e o cartão ganha uma minipanela queimada com o aviso. O prato continua na lista e o botão vira “Tentar novamente”, que agora funciona.', facts: [['aviso', '“PANELA QUEIMADA · Sem conexão. Tente de novo.”'], ['outros', '“Não deu para baixar” e “Este prato não está mais disponível” usam o mesmo formato.']] },
+    empty: { title: 'Vazia', desc: 'Nada em preparo e nenhuma candidata. A panela parece esquecida: cores desbotadas, uma teia de aranha embaixo da alça direita, entre a alça e a lateral da panela, uma aranhinha balançando no fio e poeira subindo devagar. Dá para entender que está vazia antes de ler o texto.', facts: [['texto', '“Nenhum prato ainda · Aprove pratos em Descobrir.”'], ['botão', '“Descobrir pratos”.']] },
+    failed: { title: 'Falha', desc: 'A leitura local falhou. A panela grande queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Algo deu errado · Tente de novo.”']] }
+  };
+
+  function setPreset(name) {
+    timers.forEach(clearTimeout); timers = [];
+    $('toast-slot').innerHTML = '';
+    seed();
+    S.failDownloads = name === 'dloffline';
+    S.view = ['loading', 'empty', 'failed'].includes(name) ? name : 'ready';
+    S.segment = name === 'candidates' || name === 'dloffline' ? 'candidates' : 'cooking';
+    if (name === 'empty') { S.cooking = []; S.candidates = []; }
+    render();
+    document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
+    const sp = SPEC[name];
+    $('spec-title').textContent = sp.title;
+    $('spec-desc').textContent = sp.desc;
+    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+  }
+  document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
+  setPreset('cooking');
+})();
+</script>

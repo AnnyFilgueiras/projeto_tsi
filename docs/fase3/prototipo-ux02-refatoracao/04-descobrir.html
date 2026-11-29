@@ -1,0 +1,601 @@
+<title>Panelada · Descobrir</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<style>
+/* Layout: phone mockup (Discover tab) on the left; state switcher, spec and design decisions on the right. */
+:root {
+  /* App palette, same as onboarding (fixed: the app is always cream) */
+  --verde: #19532B;
+  --verde-escuro: #0E3519;
+  --lima: #9ABC04;
+  --lima-suave: #E4E5B5;
+  --creme: #F3E8CC;
+  --creme-claro: #FBF5E4;
+  --creme-escuro: #E6D7B0;
+  --amarelo: #FFCA26;
+  --amarelo-suave: #FCEBB0;
+  --laranja: #FB6015;
+  --laranja-suave: #FDDCC4;
+  --laranja-queimado: #B23E0A;
+  --vermelho: #D42518;
+  --tinta: #1F2A1F;
+  --tinta-suave: #5B6450;
+
+  /* Showcase page (theme-aware) */
+  --page-bg: #EDEAE0;
+  --page-fg: #1F2A1F;
+  --page-muted: #5E6656;
+  --page-card: #FBF8F0;
+  --page-line: #D8D2C0;
+  --page-chip: #E3DFD1;
+
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+    --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+  --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--page-bg); color: var(--page-fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start;
+}
+@media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 28px; } }
+
+/* ───────── Phone shell ───────── */
+.phone {
+  width: 360px; max-width: 100%; aspect-ratio: 360 / 760;
+  border-radius: 44px; padding: 10px; background: #0F140F;
+  box-shadow: 0 30px 60px -30px rgba(25, 83, 43, .45), 0 0 0 1px rgba(0,0,0,.2);
+}
+.screen {
+  position: relative; height: 100%; border-radius: 34px; overflow: hidden;
+  background: var(--creme); color: var(--tinta);
+  display: flex; flex-direction: column;
+}
+.statusbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.statusbar .icons { display: flex; gap: 5px; align-items: center; }
+.statusbar .icons i { display: block; background: var(--tinta); border-radius: 2px; }
+
+/* Header: title + round progress */
+.head { padding: 12px 20px 0; display: flex; flex-direction: column; gap: 10px; }
+.head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.head-row > div { display: flex; flex-direction: column; gap: 2px; }
+.overline { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
+.title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.01em; }
+.pos { font-size: 14px; font-weight: 800; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.segs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.segs i { height: 8px; border-radius: 99px; background: var(--creme-escuro); transition: background .3s; }
+.segs i.done { background: var(--verde); }
+.segs i.now { background: var(--lima); }
+.head[data-hidden="true"] .pos, .head[data-hidden="true"] .segs { visibility: hidden; }
+
+.scope { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--tinta-suave); padding: 10px 20px 0; }
+.scope svg { flex: none; }
+
+/* Card stack */
+.stage { flex: 1; min-height: 0; position: relative; padding: 12px 20px 0; display: flex; flex-direction: column; }
+.deck { position: relative; flex: 1; min-height: 0; }
+.layer {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 22px; border-radius: 14px;
+  transform-origin: 50% 100%; transition: transform .35s cubic-bezier(.3,1.2,.5,1);
+}
+.layer.l1 { transform: translateY(11px) scale(.94); background: #E0CFA2; }
+.layer.l2 { transform: translateY(22px) scale(.88); background: #CDB985; }
+.card {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 22px;
+  border-radius: 14px; overflow: hidden; background: var(--creme-claro);
+  display: flex; flex-direction: column; touch-action: pan-y; cursor: grab; user-select: none;
+  border: 1px solid rgba(25, 83, 43, .18);
+}
+.card.dragging { cursor: grabbing; transition: none; }
+.card.enter { animation: rise .35s cubic-bezier(.3,1.2,.5,1); }
+.card.shake { animation: shake .4s; }
+.photo { position: relative; flex: 1 1 auto; min-height: 120px; background: var(--amarelo-suave); display: grid; place-items: center; overflow: hidden; }
+.photo svg { width: 78%; max-width: 230px; height: auto; }
+.stamp {
+  position: absolute; top: 16px; padding: 4px 12px; border-radius: 10px; border: 2.5px solid currentColor;
+  font-size: 16px; font-weight: 900; letter-spacing: .08em; opacity: 0; background: rgba(251,245,228,.9);
+}
+.stamp.yes { left: 16px; color: var(--verde); transform: rotate(-10deg); }
+.stamp.no { right: 16px; color: var(--laranja-queimado); transform: rotate(10deg); }
+.body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.toprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.timing { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--tinta-suave); white-space: nowrap; }
+.timing i { font-style: normal; color: #A39A7E; }
+.seal { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; font-weight: 700; }
+.seal.verified { color: var(--verde); }
+.seal.source_declared { color: #7A5200; }
+.seal.unverified { color: var(--laranja-queimado); }
+.dish { margin: 0; font-size: 22px; line-height: 27px; font-weight: 900; letter-spacing: -.01em; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; line-height: 18px; font-weight: 700; color: var(--tinta-suave); }
+.meta .flag { width: 22px; height: 15px; border-radius: 3px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 1px rgba(31,42,31,.14); }
+.meta .flag svg { display: block; width: 100%; height: 100%; }
+.meta i { font-style: normal; color: #A39A7E; }
+/* Curiosity hint as a small round badge next to the flag; its message shows in a bubble */
+.badge { position: relative; appearance: none; padding: 0; margin-left: auto; width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid rgba(25,83,43,.4); background: var(--lima-suave); display: grid; place-items: center; cursor: pointer; transition: transform .1s; }
+.badge:active { transform: scale(.92); }
+.badge svg { width: 15px; height: 15px; }
+.badge::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; border: 2px solid var(--lima); opacity: 0; pointer-events: none; }
+.badge.pulse::before { animation: ring 1.2s ease-out 2; }
+@keyframes ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+.badge:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.tip { position: absolute; bottom: calc(100% + 8px); right: -6px; background: var(--verde); color: var(--creme); font-size: 12px; line-height: 16px; font-weight: 700; padding: 6px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .2s, transform .2s; z-index: 3; }
+.tip b { font-weight: 900; }
+.tip::after { content: ""; position: absolute; top: 100%; right: 14px; border: 5px solid transparent; border-top-color: var(--verde); }
+.badge.show .tip, .badge:hover .tip, .badge:focus-visible .tip { opacity: 1; transform: none; }
+.hint { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint svg { width: 14px; height: 14px; flex: none; opacity: .75; }
+.hint b { font-weight: 800; }
+
+.skel-card { position: absolute; inset: 0 0 16px 0; border-radius: 14px; background: var(--creme-claro); overflow: hidden; display: flex; flex-direction: column; }
+.skel-card .sp { flex: 1; background: linear-gradient(90deg, #F6EDD3 0%, #FFF8E6 50%, #F6EDD3 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skel-card .sb { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.skel-card .sb i { display: block; height: 14px; border-radius: 99px; background: var(--creme-escuro); }
+
+/* Actions (thumb zone) */
+.actions { display: flex; align-items: center; gap: 12px; padding: 20px 20px 14px; }
+.btn-no {
+  width: 56px; height: 56px; flex: none; border-radius: 50%;
+  border: 1.5px solid rgba(25,83,43,.45); background: transparent; color: var(--verde);
+  display: grid; place-items: center; cursor: pointer; transition: transform .1s, background .15s;
+}
+.btn-no:active { transform: scale(.94); background: var(--creme-claro); }
+.cta {
+  appearance: none; border: 0; cursor: pointer; flex: 1; min-height: 56px; border-radius: 14px;
+  background: var(--verde); color: var(--creme); font: inherit; font-size: 17px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  transition: transform .1s, background .2s;
+}
+.cta:active { transform: scale(.98); background: var(--verde-escuro); }
+.cta.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.45); }
+.cta:disabled, .btn-no:disabled { opacity: .5; cursor: default; }
+.btn-no:focus-visible, .cta:focus-visible, .link:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.link { appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--verde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px; align-self: center; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(25,83,43,.25); border-top-color: var(--verde); animation: spin .8s linear infinite; }
+
+/* Full-screen states (empty / offline / failed) */
+.state { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px 14px; }
+.state .art { flex: 1; min-height: 0; display: grid; place-items: center; }
+.state .art svg { width: 170px; height: auto; overflow: visible; }
+.state .copy { display: flex; flex-direction: column; gap: 6px; text-align: center; padding-bottom: 14px; }
+.state .copy h3 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 900; }
+.state .copy p { margin: 0; font-size: 16px; line-height: 24px; color: var(--tinta-suave); }
+.state .copy .overline.alert { color: var(--vermelho); }
+.state .btns { display: flex; flex-direction: column; gap: 4px; }
+
+/* Toast */
+/* Compact pill at the top of the card: the bottom already holds the buttons and the hint bubble */
+.toast {
+  position: absolute; top: 186px; left: 50%; z-index: 5; max-width: calc(100% - 40px);
+  background: var(--verde); color: var(--creme); border-radius: 99px; padding: 5px 5px 5px 10px;
+  font-weight: 800; font-size: 13px; line-height: 18px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap;
+  transform: translateX(-50%); animation: pilldrop .35s cubic-bezier(.3,1.5,.5,1);
+}
+.toast.alert { background: var(--tinta); padding-right: 12px; }
+.toast:not(:has(button)) { padding-right: 12px; }
+.toast svg { flex: none; }
+.toast button { appearance: none; border: 0; background: rgba(243,232,204,.18); color: var(--amarelo); font: inherit; font-weight: 900; cursor: pointer; padding: 2px 10px; border-radius: 99px; }
+.toast button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.toast.leaving { animation: pillout .25s ease forwards; }
+@keyframes pilldrop { from { opacity: 0; transform: translate(-50%, -10px) scale(.95); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pillout { to { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* Tab bar */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 20px; border-top: 1px solid var(--creme-escuro); background: var(--creme); }
+.tab { appearance: none; border: 0; background: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--tinta-suave); font-size: 12px; font-weight: 800; padding: 2px 0; }
+.tab .ic { position: relative; width: 56px; height: 30px; border-radius: 99px; display: grid; place-items: center; transition: background .2s; }
+.tab[aria-current="page"] { color: var(--verde); }
+.tab[aria-current="page"] .ic { background: var(--lima-suave); }
+.tab .dot { position: absolute; top: 2px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--laranja); border: 2px solid var(--creme); transform: scale(0); transition: transform .3s cubic-bezier(.3,1.8,.5,1); }
+.tab .dot.on { transform: scale(1); }
+.tab.bump .ic { animation: bump .5s cubic-bezier(.3,1.6,.5,1); }
+
+/* Pot (same illustration as onboarding) */
+.mp-body, .mp-lid { fill: var(--laranja); }
+.mp-band { fill: var(--amarelo); }
+.mp-dark { fill: var(--laranja-queimado); }
+.mp-shine { stroke: var(--creme); opacity: .45; }
+.mp-lidg { transform-box: view-box; transform-origin: 32px 22px; }
+.mp-burn { opacity: 0; transition: opacity .8s; }
+.mp-steam path, .mp-smoke circle { opacity: 0; }
+.mp-smoke circle { transform-box: fill-box; transform-origin: center; }
+[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out infinite; }
+[data-pot="done"] .mp-steam path { animation: msteam 2.4s ease-out infinite; }
+[data-pot="done"] .mp-steam path:nth-child(2) { animation-delay: .4s; }
+[data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
+[data-pot="burnt"] .mp-burn { opacity: 1; }
+[data-pot="burnt"] .mp-smoke circle, [data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out infinite; }
+.mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
+.mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
+.mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }
+[data-pot="swap"] .mp-pot { animation: mswap 1.2s cubic-bezier(.5,0,.3,1) forwards; }
+[data-pot="swap"] .mp-lidg { transform-origin: 12px 22px; animation: mlidswap 1.2s linear forwards; }
+[data-pot="swap"] .mp-burn { animation: mburnswap 1.2s linear forwards; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes drop { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rise { from { transform: translateY(10px) scale(.94); } to { transform: none; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.18) translateY(-3px); } 100% { transform: scale(1); } }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes msteam { 0%, 20% { opacity: 0; transform: translateY(4px); } 45% { opacity: .8; } 85%, 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes msmoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: .5; } 100% { opacity: 0; transform: translate(-4px, -22px) scale(1.8); } }
+@keyframes mswap { 0%, 10% { transform: translateX(0); } 48% { transform: translateX(80px); } 48.01% { transform: translateX(-80px); } 88% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+@keyframes mlidswap { 0%, 48% { transform: rotate(-12deg) translate(2px, 0); } 48.01%, 100% { transform: none; } }
+@keyframes mburnswap { 0%, 48% { opacity: 1; } 48.01%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen *, .screen { animation: none !important; transition: none !important; }
+  [data-pot="burnt"] .mp-smoke circle, [data-pot="done"] .mp-steam path { opacity: .5; }
+}
+
+/* ───────── Spec panel ───────── */
+.panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; width: 100%; max-width: 560px; }
+.eyebrow { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--page-muted); margin: 0; }
+h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; letter-spacing: -.015em; text-wrap: balance; }
+.lede { margin: 0; color: var(--page-muted); max-width: 60ch; }
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--page-chip); }
+@media (max-width: 400px) { .states { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.states button { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 800; padding: 10px 8px; border-radius: 12px; background: transparent; color: var(--page-muted); display: flex; align-items: center; justify-content: center; gap: 7px; }
+.states button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 1px; }
+.states button[aria-pressed="true"] { background: var(--page-card); color: var(--page-fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.spec { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.spec h2 { margin: 0; font-size: 19px; font-weight: 900; }
+.spec p { margin: 0; color: var(--page-muted); }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.facts li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.facts b { font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--page-fg); background: var(--page-chip); border-radius: 8px; padding: 2px 8px; text-align: center; }
+.facts span { min-width: 0; }
+.decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.decisions li { padding-left: 4px; }
+.decisions strong { font-weight: 900; }
+</style>
+
+<div class="wrap">
+  <div class="phone" aria-label="Pré-visualização da aba Descobrir">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true">
+        <span>9:41</span>
+        <span class="icons"><i style="width:16px;height:10px"></i><i style="width:14px;height:10px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span>
+      </div>
+      <div class="head" id="head">
+        <div class="head-row">
+          <div><span class="overline">RODADA DE HOJE</span><h2 class="title">Descobrir</h2></div>
+          <span class="pos" id="pos"></span>
+        </div>
+        <div class="segs" id="segs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="main" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
+      <div id="toast-slot"></div>
+      <nav class="tabs" aria-label="Abas">
+        <button class="tab" type="button" aria-current="page"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z" fill="currentColor"/></svg></span>Descobrir</button>
+        <button class="tab" type="button" id="tab-kitchen"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.2 8.5a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5Z"/><path d="M2 10h20M8 7c0-1.5 1.8-3 4-3s4 1.5 4 3"/></svg><i class="dot" id="kdot"></i></span>Cozinha</button>
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>Coleção</button>
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></span>Perfil</button>
+      </nav>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div>
+      <p class="eyebrow">Aba principal · Descobrir</p>
+      <h1>Rodada de sugestões</h1>
+      <p class="lede">Uma sugestão por vez, numa rodada de 5. A tela é interativa: arraste o cartão para a direita (quero cozinhar) ou para a esquerda (descartar), ou use os botões. Os pratos e selos de exemplo vêm do catálogo de demonstração do projeto.</p>
+    </div>
+
+    <div class="states" role="group" aria-label="Estado da tela">
+      <button type="button" data-set="loading"><span class="dot" style="background:#E6D7B0"></span>Carregando</button>
+      <button type="button" data-set="round"><span class="dot" style="background:#19532B"></span>Rodada</button>
+      <button type="button" data-set="actionfail"><span class="dot" style="background:#1F2A1F"></span>Ação sem internet</button>
+      <button type="button" data-set="done"><span class="dot" style="background:#9ABC04"></span>Rodada concluída</button>
+      <button type="button" data-set="offline"><span class="dot" style="background:#D42518"></span>Sem internet</button>
+      <button type="button" data-set="failed"><span class="dot" style="background:#4A3B2E"></span>Falha</button>
+    </div>
+
+    <article class="spec" aria-live="polite">
+      <h2 id="spec-title"></h2>
+      <p id="spec-desc"></p>
+      <ul class="facts" id="spec-facts"></ul>
+    </article>
+
+    <div class="spec">
+      <h2>O que muda em relação à tela atual</h2>
+      <ol class="decisions">
+        <li><strong>A rodada vira uma barra de 5 trechos.</strong> Em vez do texto solto “2 de 5”, o topo repete a barra de progresso do onboarding: verde para o que já foi decidido e lima para o cartão atual. O número continua ao lado.</li>
+        <li><strong>Baralho com gesto.</strong> As próximas sugestões aparecem como camadas atrás do cartão, cada uma num tom de creme mais escuro, para o cartão da frente se destacar.</li>
+        <li><strong>Cantos menos arredondados.</strong> Cartão, camadas e botões passam de 24 e 18 px para 14 px de raio; selos e dica continuam em pílula.</li>
+        <li><strong>Gesto.</strong> Arrastar para a direita é “Quero cozinhar” e para a esquerda é descartar. Um carimbo aparece durante o arraste para confirmar a direção.</li>
+        <li><strong>Botões com nome.</strong> O coração sozinho vira o botão verde “Quero cozinhar”, e o X fica como botão redondo de contorno. Continuam fixos no rodapé, na zona do polegar, para decidir várias vezes seguidas sem mudar a mão de lugar.</li>
+        <li><strong>O prato vai para a Cozinha.</strong> Ao aprovar, o cartão encolhe e cai na aba Cozinha, que pula e ganha o ponto laranja de novidade (nunca vermelho, nunca número). O aviso “Foi para Candidatas · Ver” é uma pílula pequena que desce no topo do cartão por 3 s, longe dos botões e do balão da dica.</li>
+        <li><strong>Bandeira na culinária.</strong> A linha de detalhes usa a mesma bandeira do passo 3, com o placeholder quando não houver uma própria.</li>
+        <li><strong>Selo e dica discretos.</strong> O selo de alérgenos é só ícone e texto pequeno, sem fundo. A dica de curiosidade vira um botão redondo com contorno, à direita da linha da bandeira, que pulsa ao chegar (cadeado para evolução misteriosa, brilho para primeira receita da culinária); a mensagem aparece num balão por 2 s quando o cartão chega e de novo ao toque. Assim o nome do prato manda no cartão. O selo mantém a cor do ícone (verde para Verificado, mostarda para Declarado pela fonte e laranja para Não verificado) e fica sempre abaixo da foto. Os textos são os mesmos de hoje, que são fixos por regra (A06).</li>
+        <li><strong>Estados vazios com a panela.</strong> Rodada concluída mostra a panela fumegando; sem internet e falha mostram a panela queimada, trocada por uma nova em “Tentar novamente”.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const main = $('main'), head = $('head');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const FLAGS = {
+    japonesa: '<rect width="40" height="28" fill="#FFFFFF"/><circle cx="20" cy="14" r="8.4" fill="#BC002D"/>',
+    brasileira: '<rect width="40" height="28" fill="#009C3B"/><path d="M4 14 20 3l16 11-16 11Z" fill="#FFDF00"/><circle cx="20" cy="14" r="6.6" fill="#002776"/><path d="M13.6 12.6q7-2.2 12.8 2.4" stroke="#FFFFFF" stroke-width="1.3" fill="none"/>',
+    mexicana: '<rect width="13.4" height="28" fill="#006847"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE1126"/><circle cx="20" cy="14" r="3.2" fill="#8C5A2B"/>',
+    francesa: '<rect width="13.4" height="28" fill="#0055A4"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#EF4135"/>'
+  };
+  const PLACEHOLDER = '<rect width="40" height="28" fill="#E4E5B5"/><path d="M14 6v17" stroke="#19532B" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 7q3.2-1.8 6.4 0t6.4 0v8q-3.2 1.8-6.4 0t-6.4 0Z" fill="#9ABC04" stroke="#19532B" stroke-width="1.2" stroke-linejoin="round"/>';
+  const flag = id => `<span class="flag"><svg viewBox="0 0 40 28" preserveAspectRatio="none" aria-hidden="true">${FLAGS[id] || PLACEHOLDER}</svg></span>`;
+
+  // Photo placeholder: a plate seen from above, tinted per dish (stands in for DishThumb until a photo loads)
+  function plate(c) {
+    return `<svg viewBox="0 0 200 140" aria-hidden="true">
+      <ellipse cx="100" cy="128" rx="74" ry="8" fill="#19532B" opacity=".1"/>
+      <ellipse cx="100" cy="70" rx="86" ry="58" fill="#FBF5E4"/>
+      <ellipse cx="100" cy="70" rx="64" ry="42" fill="none" stroke="#E6D7B0" stroke-width="3"/>
+      <ellipse cx="100" cy="70" rx="52" ry="33" fill="${c[0]}"/>
+      <circle cx="82" cy="62" r="11" fill="${c[1]}"/><circle cx="112" cy="58" r="9" fill="${c[2]}"/>
+      <circle cx="104" cy="82" r="10" fill="${c[1]}"/><circle cx="124" cy="76" r="6" fill="${c[2]}"/>
+      <circle cx="80" cy="82" r="5" fill="${c[2]}"/>
+      <path d="M150 36q10-8 20-2" stroke="#19532B" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <ellipse cx="162" cy="30" rx="6" ry="3.5" fill="#9ABC04" transform="rotate(-20 162 30)"/>
+    </svg>`;
+  }
+
+  const SEAL_ICON = {
+    verified: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="m4.6 7 1.7 1.7 3.2-3.4" stroke="#E4E5B5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    source_declared: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="M4.5 6h5M4.5 8.4h3.5" stroke="#FCEBB0" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    unverified: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="M7 4.3v3.4" stroke="#FDDCC4" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="9.8" r=".95" fill="#FDDCC4"/></svg>'
+  };
+  const SEAL_LABEL = { verified: 'Verificado', source_declared: 'Declarado pela fonte', unverified: 'Não verificado' };
+  const CLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.2l2 1.3"/></svg>';
+  const SPARK = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6Z" fill="#19532B"/></svg>';
+  const UNLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#19532B" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="2" fill="#9ABC04"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/></svg>';
+
+  const ROUND = [
+    { name: 'Onigiri de Salmão Grelhado', cuisine: 'Japonesa', fid: 'japonesa', min: 30, diff: 'Fácil', seal: 'verified', hint: ['first', 'Japonesa'], colors: ['#FBF5E4', '#FB6015', '#1F2A1F'], bg: '#FDDCC4' },
+    { name: 'Moqueca Baiana de Peixe', cuisine: 'Brasileira', fid: 'brasileira', min: 40, diff: 'Média', seal: 'verified', hint: ['evolution'], colors: ['#FFCA26', '#FB6015', '#9ABC04'], bg: '#FCEBB0' },
+    { name: 'Guacamole Fresco com Tortilhas de Milho', cuisine: 'Mexicana', fid: 'mexicana', min: 10, diff: 'Fácil', seal: 'source_declared', hint: null, colors: ['#9ABC04', '#19532B', '#D42518'], bg: '#E4E5B5' },
+    { name: 'Homus de Grão-de-Bico', cuisine: 'Árabe', fid: 'arabe', min: 15, diff: 'Fácil', seal: 'verified', hint: ['first', 'Árabe'], colors: ['#F6DFA4', '#B23E0A', '#9ABC04'], bg: '#F6EDD3' },
+    { name: 'Tacos de Carne com Salsa Fresca', cuisine: 'Mexicana', fid: 'mexicana', min: 25, diff: 'Fácil', seal: 'unverified', hint: null, colors: ['#FFCA26', '#6B3A1E', '#D42518'], bg: '#FCEBB0' }
+  ];
+
+  const POT = id => `<svg viewBox="0 0 64 56" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="28" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A1A08" stop-opacity="0"/><stop offset="1" stop-color="#3A1A08" stop-opacity=".75"/></linearGradient></defs>
+      <ellipse cx="32" cy="54.5" rx="22" ry="1.6" fill="#19532B" opacity=".12"/>
+      <rect x="18" y="51" width="28" height="3" rx="1.5" fill="#19532B"/>
+      <g class="mp-pot">
+        <rect class="mp-dark" x="3" y="26" width="9" height="4" rx="2"/><rect class="mp-dark" x="52" y="26" width="9" height="4" rx="2"/>
+        <path class="mp-body" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z"/>
+        <rect class="mp-band" x="11" y="30" width="42" height="4"/>
+        <path class="mp-shine" d="M16 37v8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path class="mp-burn" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z" fill="url(#${id})"/>
+        <rect class="mp-dark" x="8" y="21" width="48" height="4" rx="2"/>
+<g class="mp-lidg"><path class="mp-lid" d="M12 22q1-10 20-11 19 1 20 11Z"/><rect class="mp-dark" x="28" y="7" width="8" height="5" rx="2.5"/></g>
+        <g class="mp-steam" fill="none" stroke="#19532B" stroke-width="2" stroke-linecap="round" opacity=".45"><path d="M26 10c-3-3 3-5 0-8"/><path d="M38 10c-3-3 3-5 0-8"/></g>
+        <g class="mp-smoke" fill="#4A3B2E"><circle cx="48" cy="17" r="4"/><circle cx="44" cy="18" r="3.5"/><circle cx="51" cy="16" r="3.5"/><circle cx="46" cy="15" r="4.5"/></g>
+      </g>
+    </svg>`;
+
+  const S = { view: 'round', idx: 0, failActions: false, busy: false };
+  let timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function renderHead() {
+    const showPos = S.view === 'round' || S.view === 'loading';
+    head.dataset.hidden = String(!showPos || S.view === 'loading');
+    $('pos').textContent = `${Math.min(S.idx + 1, 5)} de 5`;
+    $('pos').setAttribute('aria-label', `Sugestão ${Math.min(S.idx + 1, 5)} de 5`);
+    [...$('segs').children].forEach((el, i) => { el.className = S.view === 'done' || i < S.idx ? 'done' : i === S.idx ? 'now' : ''; });
+    if (S.view === 'done') head.dataset.hidden = 'false', $('pos').textContent = '5 de 5';
+  }
+
+  function cardHtml(d) {
+    const tipText = !d.hint ? '' : d.hint[0] === 'first' ? `Primeira receita <b>${d.hint[1]}</b>` : 'Abre uma evolução misteriosa';
+    const badge = !d.hint ? '' : `<button type="button" class="badge" id="badge" aria-label="${tipText.replace(/<\/?b>/g, '')}">${d.hint[0] === 'first' ? SPARK : UNLOCK}<span class="tip" aria-hidden="true">${tipText}</span></button>`;
+    return `<article class="card enter" id="card" aria-label="${d.name}">
+      <div class="photo" style="background:${d.bg}">${plate(d.colors)}
+        <span class="stamp yes" id="st-yes">QUERO!</span><span class="stamp no" id="st-no">AGORA NÃO</span></div>
+      <div class="body">
+        <div class="toprow">
+          <span class="seal ${d.seal}" aria-label="Alérgenos: ${SEAL_LABEL[d.seal].toLowerCase()}">${SEAL_ICON[d.seal]}${SEAL_LABEL[d.seal]}</span>
+          <span class="timing">${CLOCK}<span>${d.min} min</span><i>·</i><span>${d.diff}</span></span>
+        </div>
+        <h3 class="dish">${d.name}</h3>
+        <div class="meta">${flag(d.fid)}<span>${d.cuisine}</span>${badge}</div>
+      </div>
+    </article>`;
+  }
+
+  function render() {
+    renderHead();
+    const v = S.view;
+    if (v === 'loading') {
+      main.innerHTML = `<div class="scope" style="visibility:hidden">.</div>
+        <div class="stage"><div class="deck" aria-busy="true" aria-label="Carregando sugestões"><div class="skel-card"><div class="sp"></div><div class="sb"><i style="width:34%"></i><i style="width:80%;height:20px"></i><i style="width:56%"></i></div></div></div></div>
+        <div class="actions"><button class="btn-no" disabled aria-label="Descartar sugestão">${XICON}</button><button class="cta" disabled>${HEART}Quero cozinhar</button></div>`;
+      return;
+    }
+    if (v === 'round') {
+      const d = ROUND[S.idx];
+      const left = ROUND.length - S.idx - 1;
+      main.innerHTML = `<div class="scope"><svg width="16" height="16" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="#9ABC04"/></svg>Checamos os principais alérgenos. Confira sempre o rótulo.</div>
+        <div class="stage"><div class="deck" id="deck">
+          ${left >= 2 ? '<div class="layer l2"></div>' : ''}${left >= 1 ? '<div class="layer l1"></div>' : ''}
+          ${cardHtml(d)}
+        </div></div>
+        <div class="actions">
+          <button class="btn-no" id="no" type="button" aria-label="Descartar sugestão">${XICON}</button>
+          <button class="cta" id="yes" type="button">${HEART}Quero cozinhar</button>
+        </div>`;
+      $('no').addEventListener('click', () => decide('discard'));
+      $('yes').addEventListener('click', () => decide('approve'));
+      bindDrag($('card'));
+      const bd = $('badge');
+      if (bd) {
+        bd.addEventListener('pointerdown', e => e.stopPropagation());
+        bd.addEventListener('click', () => bd.classList.toggle('show'));
+        bd.classList.add('pulse');
+        later(() => bd.classList.add('show'), 450);
+        later(() => bd.classList.remove('show'), 2650);
+      }
+      return;
+    }
+    const states = {
+      done: { pot: 'done', over: 'TUDO PROVADO', title: 'Rodada concluída', msg: 'Novas sugestões na próxima visita.', primary: 'Ir para a Cozinha', link: 'Ajustar perfil' },
+      offline: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Sem conexão', msg: 'Suas receitas baixadas estão na Cozinha.', primary: 'Tentar novamente', link: 'Ir para a Cozinha' },
+      failed: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Algo deu errado', msg: 'Tente de novo em instantes.', primary: 'Tentar novamente', link: '' },
+      swap: { pot: 'swap', over: 'PANELA NOVA', title: 'Buscando sugestões', msg: 'Trocando a panela…', primary: '', link: '' }
+    };
+    const st = states[v];
+    main.innerHTML = `<div class="state" data-pot="${st.pot}">
+        <div class="art">${POT('big-burn')}</div>
+        <div class="copy"><span class="overline${st.alert ? ' alert' : ''}">${st.over}</span><h3>${st.title}</h3><p>${st.msg}</p></div>
+        <div class="btns">
+          ${st.primary ? `<button class="cta" id="primary" type="button">${st.primary}</button>` : `<button class="cta" type="button" aria-busy="true" style="background:#2C6A3E"><span class="spinner" style="border-color:rgba(243,232,204,.35);border-top-color:#FFCA26"></span>Buscando…</button>`}
+          ${st.link ? `<button class="link" id="lnk" type="button">${st.link}</button>` : ''}
+        </div>
+      </div>`;
+    const p = $('primary');
+    if (p) p.addEventListener('click', () => {
+      if (v === 'done') { toast('Abrindo a Cozinha', false); return; }
+      S.view = 'swap'; render();
+      later(() => { S.view = 'loading'; render(); later(() => { S.view = 'round'; S.idx = 0; render(); }, 1200); }, 1200);
+    });
+    const l = $('lnk');
+    if (l) l.addEventListener('click', () => toast(l.textContent === 'Ajustar perfil' ? 'Abrindo o Perfil' : 'Abrindo a Cozinha', false));
+  }
+
+  const XICON = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l10 10M16 6 6 16"/></svg>';
+  const HEART = '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 17s-6.5-3.8-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13.2 10 17 10 17Z" fill="#9ABC04"/></svg>';
+
+  function toast(msg, withAction, alert) {
+    const icon = alert ? '' : '<svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="#9ABC04" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>';
+    $('toast-slot').innerHTML = `<div class="toast${alert ? ' alert' : ''}" role="status">${icon}<span>${msg}</span>${withAction ? '<button type="button" id="tview">Ver</button>' : ''}</div>`;
+    const t = $('toast-slot').firstChild;
+    if (S.view !== 'round') t.style.top = '120px';
+    const b = $('tview'); if (b) b.addEventListener('click', () => toast('Abrindo Candidatas na Cozinha', false));
+    later(() => { if ($('toast-slot').firstChild === t) t.classList.add('leaving'); }, 3000);
+    later(() => { if ($('toast-slot').firstChild === t) $('toast-slot').innerHTML = ''; }, 3250);
+  }
+
+  function next() {
+    S.idx += 1;
+    if (S.idx >= ROUND.length) { S.view = 'done'; S.idx = 5; }
+    S.busy = false;
+    render();
+  }
+
+  function decide(action, fromDrag) {
+    if (S.busy) return;
+    const card = $('card');
+    if (S.failActions) {
+      if (fromDrag) { card.style.transition = 'transform .3s cubic-bezier(.3,1.4,.5,1)'; card.style.transform = ''; setStamp(0); }
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      toast('Sem conexão. Tente de novo.', false, true);
+      return;
+    }
+    S.busy = true;
+    $('no').disabled = true; $('yes').disabled = true;
+    const screenR = $('screen').getBoundingClientRect();
+    if (action === 'approve') {
+      setStamp(1);
+      const tab = $('tab-kitchen').getBoundingClientRect(), cr = card.getBoundingClientRect();
+      const dx = (tab.left + tab.width / 2) - (cr.left + cr.width / 2), dy = (tab.top + 12) - (cr.top + cr.height / 2);
+      const cur = card.style.transform || 'translate(0,0)';
+      const anim = reduce ? null : card.animate([
+        { transform: cur, opacity: 1 },
+        { transform: `translate(${dx * .35}px, ${dy * .2 - 30}px) rotate(6deg) scale(.6)`, opacity: 1, offset: .45 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(12deg) scale(.08)`, opacity: .2 }
+      ], { duration: 650, easing: 'cubic-bezier(.45,0,.6,1)', fill: 'forwards' });
+      later(() => {
+        const t = $('tab-kitchen'); t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump');
+        $('kdot').classList.add('on');
+        next();
+        toast('Foi para Candidatas', true);
+      }, reduce ? 0 : 640);
+    } else {
+      setStamp(-1);
+      const cur = card.style.transform || 'translate(0,0)';
+      if (!reduce) card.animate([{ transform: cur, opacity: 1 }, { transform: `translate(${-screenR.width}px, 40px) rotate(-22deg)`, opacity: .6 }], { duration: 380, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
+      later(next, reduce ? 0 : 360);
+    }
+  }
+
+  function setStamp(dir) {
+    const y = $('st-yes'), n = $('st-no'); if (!y) return;
+    y.style.opacity = dir > 0 ? Math.min(1, dir) : 0;
+    n.style.opacity = dir < 0 ? Math.min(1, -dir) : 0;
+  }
+
+  function bindDrag(card) {
+    let x0 = null, dx = 0;
+    card.addEventListener('pointerdown', e => {
+      if (S.busy) return;
+      x0 = e.clientX; dx = 0; card.setPointerCapture(e.pointerId); card.classList.add('dragging'); card.classList.remove('enter');
+      card.style.transition = 'none';
+    });
+    card.addEventListener('pointermove', e => {
+      if (x0 === null) return;
+      dx = e.clientX - x0;
+      card.style.transform = `translate(${dx}px, ${Math.abs(dx) * .08}px) rotate(${dx / 18}deg)`;
+      setStamp(dx / 90);
+    });
+    const end = () => {
+      if (x0 === null) return;
+      x0 = null; card.classList.remove('dragging');
+      if (dx > 90) decide('approve', true);
+      else if (dx < -90) decide('discard', true);
+      else { card.style.transition = 'transform .3s cubic-bezier(.3,1.4,.5,1)'; card.style.transform = ''; setStamp(0); }
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  }
+
+  const SPEC = {
+    loading: { title: 'Carregando a rodada', desc: 'Um cartão-esqueleto brilha devagar no lugar da sugestão. Os botões aparecem desativados, já na posição final, para nada pular quando o cartão chega.', facts: [['topo', 'A barra da rodada fica oculta até saber quantas sugestões vieram.'], ['esqueleto', 'Mesma altura e cantos do cartão real.']] },
+    round: { title: 'Rodada em andamento', desc: 'Arraste o cartão ou use os botões. Aprovar manda o prato para a aba Cozinha; descartar joga o cartão para a esquerda e o próximo sobe do baralho.', facts: [['arraste', 'Acima de 90 px decide. O cartão inclina 1° a cada 18 px, e o carimbo “QUERO!” ou “AGORA NÃO” acende aos poucos.'], ['aprovar', '0,65 s: o cartão encolhe em arco até a aba Cozinha, que pula e ganha o ponto laranja.'], ['descartar', '0,36 s para a esquerda, girando 22°.'], ['aviso', 'Pílula compacta “✓ Foi para Candidatas · Ver”, no topo do cartão, por 3 s; some subindo.'], ['selo', 'Os 5 cartões de exemplo mostram os 3 selos: Verificado, Declarado pela fonte e Não verificado.']] },
+    actionfail: { title: 'Ação sem internet', desc: 'Nada foi salvo, então o cartão não sai do lugar (ADR-008, estágio 1): ele volta ao centro, balança uma vez e o aviso escuro “Sem conexão. Tente de novo.” aparece. Tente aprovar ou descartar.', facts: [['cartão', 'Volta com mola e balança 8 px para os lados.'], ['aviso', 'Fundo escuro para não confundir com o verde de sucesso.']] },
+    done: { title: 'Rodada concluída', desc: 'As 5 sugestões foram decididas. A panela fumega tampada, a barra fica toda verde e o botão principal leva à Cozinha.', facts: [['texto', '“Rodada concluída · Novas sugestões na próxima visita.”'], ['ações', '“Ir para a Cozinha” e o link “Ajustar perfil”.']] },
+    offline: { title: 'Sem internet', desc: 'A panela queimada do onboarding volta aqui. Em “Tentar novamente” ela sai, entra uma nova, aparece o esqueleto e a rodada recomeça.', facts: [['texto', '“Sem conexão · Suas receitas baixadas estão na Cozinha.”'], ['ações', '“Tentar novamente” e o link “Ir para a Cozinha”.']] },
+    failed: { title: 'Falha', desc: 'Mesma panela queimada, com outro texto e só a ação de tentar de novo.', facts: [['texto', '“Algo deu errado · Tente de novo em instantes.”']] }
+  };
+
+  function setPreset(name) {
+    clearTimers();
+    $('toast-slot').innerHTML = '';
+    Object.assign(S, { view: name === 'actionfail' ? 'round' : name, idx: 0, failActions: name === 'actionfail', busy: false });
+    if (name === 'round' || name === 'actionfail') S.idx = 1;
+    $('kdot').classList.toggle('on', name === 'round' || name === 'done');
+    render();
+    document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
+    const sp = SPEC[name];
+    $('spec-title').textContent = sp.title;
+    $('spec-desc').textContent = sp.desc;
+    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+  }
+  document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
+  setPreset('round');
+})();
+</script>
