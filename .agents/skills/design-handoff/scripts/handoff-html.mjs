@@ -4,6 +4,7 @@
 //   pull  <downloaded.html> <repo.html>   strip the viewer shell and tool-only meta tags, write repo copy
 //   check <downloaded.html> <repo.html>   same transform, compare only (exit 0 equal, 1 different, no write)
 //   push  <repo.html> <publish.html>      re-add the tool-only meta tags so the page renders as before
+//   sha   <repo.html>                     print the hash recorded at pull time (detects local edits since then)
 //
 // The publishing tool wraps every page in its own document skeleton on line 1 and a closing
 // `</body></html>`; the repo keeps only the authored source, so diffs show real design changes.
@@ -35,12 +36,17 @@ function write(path, text) {
 }
 
 const [mode, from, to] = process.argv.slice(2);
-if (!['pull', 'check', 'push'].includes(mode) || !from || !to) {
-  console.error('usage: handoff-html.mjs pull|check|push <from> <to>');
+if (!['pull', 'check', 'push', 'sha'].includes(mode) || !from || (mode !== 'sha' && !to)) {
+  console.error('usage: handoff-html.mjs pull|check|push <from> <to> | sha <file>');
   process.exit(2);
 }
 
 const source = readFileSync(from, 'utf8');
+
+if (mode === 'sha') {
+  console.log(sha(source));
+  process.exit(0);
+}
 
 if (mode === 'push') {
   write(to, toPublishForm(source));
