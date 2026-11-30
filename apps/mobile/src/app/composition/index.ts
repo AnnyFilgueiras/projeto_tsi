@@ -66,6 +66,29 @@ import { createCandidatesReader } from '../../features/recipe/data/candidates-re
 import { createCookingStateRepository } from '../../features/recipe/data/cooking-state-repository';
 import { createRecipeRepository } from '../../features/recipe/data/recipe-repository';
 import { createRecipeFeature, type RecipeFeature } from '../../features/recipe/domain';
+import { createRoutineGateway } from '../../features/routine/data/routine-gateway';
+import {
+  createRoutineRepository,
+  routineProjectors,
+} from '../../features/routine/data/routine-repository';
+import {
+  createAddRoutineItem,
+  type AddRoutineItem,
+} from '../../features/routine/domain/add-routine-item';
+import { createCreatePlan, type CreatePlan } from '../../features/routine/domain/create-plan';
+import {
+  createLoadCurrentPlan,
+  type LoadCurrentPlan,
+} from '../../features/routine/domain/load-current-plan';
+import {
+  createRemoveRoutineItem,
+  type RemoveRoutineItem,
+} from '../../features/routine/domain/remove-routine-item';
+import {
+  createRescheduleRoutineItem,
+  type RescheduleRoutineItem,
+} from '../../features/routine/domain/reschedule-routine-item';
+import type { RoutinePlanView } from '../../features/routine/domain/routine-types';
 import { readMobileConfig, type MobileConfig } from './config';
 import {
   approvalMarksKitchenNews,
@@ -94,12 +117,24 @@ export interface MobileDependencies {
   readonly suggestions: SuggestionRound;
   /** LoadRecipe / StartCooking / saveStep (#80) and LoadKitchen for the Kitchen tab (#81). */
   readonly recipe: RecipeFeature;
+  /** Routine plan & item use cases (UC05, RN12, ADR-008 Stage 1). */
+  readonly routine: RoutineDependencies;
   /** Rating (#83), Celebration (#84) and Collection (#85): all offline-first reads of the local copy. */
   readonly progress: ProgressDependencies;
   /** "News" dot on the Kitchen tab after an approval (§1.1 rule 4); memory only. */
   readonly kitchenNews: KitchenNews;
   /** Best-effort background refresh of the offline copy; never throws (offline is normal). */
   readonly syncInBackground: () => Promise<void>;
+}
+
+export interface RoutineDependencies {
+  readonly createPlan: CreatePlan;
+  readonly addItem: AddRoutineItem;
+  readonly rescheduleItem: RescheduleRoutineItem;
+  readonly removeItem: RemoveRoutineItem;
+  readonly loadCurrentPlan: LoadCurrentPlan;
+  /** Offline read port with `dishName` resolved, ready to feed ReminderScheduler (A1, A8). */
+  readonly listPlans: () => Promise<readonly RoutinePlanView[]>;
 }
 
 export interface ProgressDependencies {
@@ -171,8 +206,12 @@ export async function createMobileDependencies(
   const operationEnqueuer = createDirectOnlineOperationEnqueuer({
     http,
     localDatabase,
-    // Feature projectors are registered here as features land (MVP-04E/F).
-    projectors: { 'rating.register': projectRatingRegistered, ...restrictionProjectors },
+    // Feature projectors are registered here as features land (MVP-04E/F, MVP-05D).
+    projectors: {
+      'rating.register': projectRatingRegistered,
+      ...restrictionProjectors,
+      ...routineProjectors,
+    },
     newOperationId: newUuidV7,
     now,
   });
@@ -203,6 +242,10 @@ export async function createMobileDependencies(
   const cookingState = createCookingStateRepository(localDatabase);
   const profileRepository = createProfileRepository(localDatabase);
   const progressRepository = createProgressRepository(localDatabase);
+  const routineRepository = createRoutineRepository(localDatabase);
+  const routineGateway = createRoutineGateway({ http, sessions });
+  // Hook wired by composition so routine writes can trigger reminder rescheduling once reminders land (A1, A8).
+  const onRoutineChanged = (): void => {};
 
   return {
     http,
@@ -244,6 +287,33 @@ export async function createMobileDependencies(
       candidates: createCandidatesReader(localDatabase),
       now,
     }),
+    routine: {
+      createPlan: createCreatePlan({
+        gateway: routineGateway,
+        store: routineRepository,
+        newId: newUuidV7,
+        onRoutineChanged,
+      }),
+      addItem: createAddRoutineItem({
+        gateway: routineGateway,
+        store: routineRepository,
+        newId: newUuidV7,
+        onRoutineChanged,
+      }),
+      rescheduleItem: createRescheduleRoutineItem({
+        enqueuer: operationEnqueuer,
+        onRoutineChanged,
+      }),
+      removeItem: createRemoveRoutineItem({
+        enqueuer: operationEnqueuer,
+        onRoutineChanged,
+      }),
+      loadCurrentPlan: createLoadCurrentPlan({
+        store: routineRepository,
+        now,
+      }),
+      listPlans: () => routineRepository.listPlansWithItems(),
+    },
     progress: {
       registerRating: createRegisterRating({
         enqueuer: operationEnqueuer,

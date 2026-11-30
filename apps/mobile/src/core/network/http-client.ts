@@ -30,6 +30,16 @@ export const API_ROUTES = {
     path: '/v1/suggestions/{suggestionId}/discard',
     authenticated: true,
   },
+  createPlan: {
+    method: 'POST',
+    path: '/v1/plans',
+    authenticated: true,
+  },
+  createRoutineItem: {
+    method: 'POST',
+    path: '/v1/plans/{planId}/items',
+    authenticated: true,
+  },
 } as const satisfies Partial<Record<keyof operations, ApiRoute>>;
 
 export interface ApiRoute {

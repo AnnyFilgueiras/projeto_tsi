@@ -87,4 +87,29 @@ export const LOCAL_MIGRATIONS: readonly Migration[] = [
       )`,
     ],
   },
+  {
+    version: 3,
+    name: 'stage-1-routine-plans',
+    statements: [
+      // UC05 / RN12: end_date is stored locally so offline LoadCurrentPlan can match today's date
+      // without recomputing on every read; shopping_list stays nullable until the shopping list track.
+      `CREATE TABLE plans_local (
+        id TEXT PRIMARY KEY,
+        period TEXT NOT NULL CHECK (period IN ('week', 'fortnight')),
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        shopping_list TEXT
+      )`,
+      `CREATE TABLE routine_items_local (
+        id TEXT PRIMARY KEY,
+        plan_id TEXT NOT NULL REFERENCES plans_local (id) ON DELETE CASCADE,
+        dish_id TEXT NOT NULL,
+        prep_date TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('planned', 'completed')),
+        UNIQUE (plan_id, dish_id)
+      )`,
+      `CREATE INDEX routine_items_local_plan_prep_idx
+       ON routine_items_local (plan_id, prep_date, id)`,
+    ],
+  },
 ];

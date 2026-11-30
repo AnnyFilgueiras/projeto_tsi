@@ -284,4 +284,79 @@ describe('DownloadSetSync (ADR-008 layer 1, UC10, A05)', () => {
 
     expect(meta().downloadSetVersion).toBeUndefined();
   });
+
+  it('UC05 / RN12: writes routine plans and items from the download set and clears them when plans is empty', async () => {
+    let pullCount = 0;
+    const { downloader } = sync({
+      'GET /v1/sync/download-set': () => {
+        pullCount += 1;
+        if (pullCount === 1) {
+          return {
+            status: 200,
+            body: downloadSet({
+              version: 'v3',
+              recipesToDownload: [],
+              plans: [
+                {
+                  id: 'plan-1',
+                  period: 'week',
+                  startDate: '2026-11-29',
+                  shoppingList: null,
+                  items: [
+                    { id: 'item-1', dishId: DISH_A, prepDate: '2026-11-30', status: 'planned' },
+                    { id: 'item-2', dishId: DISH_B, prepDate: '2026-12-03', status: 'planned' },
+                  ],
+                },
+              ],
+            }),
+          };
+        }
+        return {
+          status: 200,
+          body: downloadSet({
+            version: 'v4',
+            recipesToDownload: [],
+            plans: [],
+          }),
+        };
+      },
+    });
+
+    await downloader.pull();
+    expect(
+      db.rows('SELECT id, period, start_date, end_date, shopping_list FROM plans_local'),
+    ).toEqual([
+      {
+        id: 'plan-1',
+        period: 'week',
+        start_date: '2026-11-29',
+        end_date: '2026-12-05',
+        shopping_list: null,
+      },
+    ]);
+    expect(
+      db.rows(
+        'SELECT id, plan_id, dish_id, prep_date, status FROM routine_items_local ORDER BY prep_date',
+      ),
+    ).toEqual([
+      {
+        id: 'item-1',
+        plan_id: 'plan-1',
+        dish_id: DISH_A,
+        prep_date: '2026-11-30',
+        status: 'planned',
+      },
+      {
+        id: 'item-2',
+        plan_id: 'plan-1',
+        dish_id: DISH_B,
+        prep_date: '2026-12-03',
+        status: 'planned',
+      },
+    ]);
+
+    await downloader.pull();
+    expect(db.rows('SELECT * FROM plans_local')).toEqual([]);
+    expect(db.rows('SELECT * FROM routine_items_local')).toEqual([]);
+  });
 });

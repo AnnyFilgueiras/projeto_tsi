@@ -149,6 +149,30 @@ async function writeLayerOne(tx: SqlExecutor, set: DownloadSet): Promise<void> {
     );
   }
 
+  // Full replacement: plans that aged out or items removed on the server must disappear locally.
+  await tx.execute('DELETE FROM routine_items_local');
+  await tx.execute('DELETE FROM plans_local');
+  for (const plan of set.plans) {
+    await tx.execute(
+      `INSERT INTO plans_local (id, period, start_date, end_date, shopping_list)
+       VALUES (?, ?, ?, ?, ?)`,
+      [
+        plan.id,
+        plan.period,
+        plan.startDate,
+        computePlanEndDate(plan.startDate, plan.period),
+        plan.shoppingList ? JSON.stringify(plan.shoppingList) : null,
+      ],
+    );
+    for (const item of plan.items) {
+      await tx.execute(
+        `INSERT INTO routine_items_local (id, plan_id, dish_id, prep_date, status)
+         VALUES (?, ?, ?, ?, ?)`,
+        [item.id, plan.id, item.dishId, item.prepDate, item.status],
+      );
+    }
+  }
+
   await tx.execute('DELETE FROM ratings_local');
   for (const rating of set.ratings) {
     await tx.execute(
@@ -170,4 +194,16 @@ async function writeLayerOne(tx: SqlExecutor, set: DownloadSet): Promise<void> {
       [award.definitionId, award.unlockedAt],
     );
   }
+}
+
+// UC05: week spans 7 inclusive days (startDate..startDate+6); fortnight spans 14 (startDate..startDate+13).
+function computePlanEndDate(startDate: string, period: 'week' | 'fortnight'): string {
+  const [yearStr, monthStr, dayStr] = startDate.split('-');
+  const shifted = new Date(
+    Date.UTC(Number(yearStr), Number(monthStr) - 1, Number(dayStr) + (period === 'week' ? 6 : 13)),
+  );
+  const year = String(shifted.getUTCFullYear()).padStart(4, '0');
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
