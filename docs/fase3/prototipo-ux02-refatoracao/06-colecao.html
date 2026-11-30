@@ -648,7 +648,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     seg.style.display = S.view === 'failed' || S.view === 'swap' ? 'none' : '';
     if (S.view === 'loading') { main.innerHTML = `<div class="content" aria-busy="true">${'<div class="skel"></div>'.repeat(5)}</div>`; return; }
     if (S.view === 'failed' || S.view === 'swap' || (S.empty && S.seg !== 'badges')) {
-      const st = S.view === 'failed' ? { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Algo deu errado', msg: 'Tente de novo.', a: 'Tentar novamente' }
+      const st = S.view === 'failed' ? { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Não deu para abrir sua coleção', msg: 'Tente de novo.', a: 'Tentar novamente' }
         : S.view === 'swap' ? { pot: 'swap', over: 'PANELA NOVA', title: 'Abrindo a coleção', msg: 'Trocando a panela…' }
         : { pot: 'empty', over: 'PANELA VAZIA', title: 'Sua coleção começa no primeiro prato avaliado.', msg: '', a: 'Descobrir pratos', b: 'Ir para a Cozinha' };
       main.innerHTML = `<div class="state" data-pot="${st.pot}"><div class="art">${st.pot === 'empty' ? `<div class="abandoned">${POT('big')}${ABANDONED}</div>` : POT('big')}</div>
@@ -734,7 +734,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     loading: { title: 'Carregando', desc: 'Cinco linhas-esqueleto no lugar da lista enquanto a coleção é lida do aparelho.', facts: [['resumo', 'Os números do topo só aparecem quando há algo para somar.']] },
     empty: { title: 'Vazia', desc: 'Nenhum prato avaliado ainda. A mesma panela esquecida da Cozinha vazia (desbotada, teia embaixo da alça, aranha balançando e poeira) no centro, a frase de hoje e dois botões: “Descobrir pratos” e “Ir para a Cozinha”, agora com contorno em vez de link sublinhado.', facts: [['resumo', 'Escondido: zeros são ruído.']] },
     emptybadges: { title: 'Vazia · Badges', desc: 'Mesmo sem nenhum prato, a seção Badges mostra todos os marcos com “0 de N”, para a pessoa saber o que pode conquistar (RN04).', facts: [['marcos', 'Os 11 marcos do catálogo, todos com cadeado.']] },
-    failed: { title: 'Falha', desc: 'A leitura local falhou. A panela queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Algo deu errado · Tente de novo.”']] },
+    failed: { title: 'Falha', desc: 'A leitura local falhou. A panela queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Não deu para abrir sua coleção · Tente de novo.”']] },
     font200: { title: 'Fonte 200%', desc: 'A letra do sistema no dobro. As quatro abas deixam de caber e passam a rolar para o lado, com a aba escolhida sempre à vista e um esmaecido na borda indicando que há mais. Em 100% as quatro cabem sem rolar (a maior, “Culinárias”, mede 67 px numa célula de 73 px).', facts: [['abas', 'ScrollView horizontal só quando o texto não cabe; nada é cortado nem reticenciado.'], ['histórico', 'Nome, número da nota e data quebram em linhas; o cartão cresce.']] }
   };
   // What TalkBack reads, per state (decision 2: the HTML stays visual; the RN props live here).
@@ -747,7 +747,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     loading: [['leitor', '“Carregando a coleção” anunciado uma vez (accessibilityState={ busy }).']],
     empty: [['leitor', 'Panela, teia e aranha ocultas; lê o título e os dois botões.']],
     emptybadges: [['leitor', 'Cada marco: “Primeiro Fogo, 0 de 1”.']],
-    failed: [['leitor', '“Algo deu errado. Tente de novo.” anunciado como alerta (announceForAccessibility).']],
+    failed: [['leitor', '“Não deu para abrir sua coleção. Tente de novo.” anunciado como alerta (announceForAccessibility).']],
     font200: [['leitor', 'Mesma leitura de “Histórico”.']]
   };
   A11Y.longchain = A11Y.twochains = A11Y.cuisines;

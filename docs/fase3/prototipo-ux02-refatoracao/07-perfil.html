@@ -513,7 +513,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     wrap.querySelector('.cf-bd').addEventListener('click', () => $('cf-keep').click());
     $('cf-t').focus();
   }
-  const errorNote = kind => `<div class="note" data-pot="burnt">${POT('nb')}<span><b>PANELA QUEIMADA</b>${kind === 'offline' ? 'Sem conexão. Nada foi alterado.' : 'Algo deu errado. Tente novamente.'}</span></div>`;
+  const errorNote = kind => `<div class="note" data-pot="burnt">${POT('nb')}<span><b>PANELA QUEIMADA</b>${kind === 'offline' ? 'Sem conexão. Nada foi alterado.' : 'Não deu para salvar. Tente novamente.'}</span></div>`;
 
   // Every write goes through here: the first one after "Sem internet" fails, the retry works.
   function submit(body, busyLabel, okLabel, onDone, danger) {
