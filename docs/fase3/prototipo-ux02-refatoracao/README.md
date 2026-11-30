@@ -1,4 +1,4 @@
-# Panelada — protótipos da refatoração de UI (UX-02, #69)
+# Panelada — protótipos da refatoração de UI (UX-02, #69; UX-03, #120)
 
 Protótipos interativos em HTML. Abra cada arquivo no navegador: o celular à esquerda é clicável e o painel à direita traz o seletor de estados, a especificação das animações e "O que muda em relação à tela atual".
 
@@ -8,10 +8,11 @@ Protótipos interativos em HTML. Abra cada arquivo no navegador: o celular à es
 | 02-restricoes.html | Onboarding · passo 2 (alergias e intolerâncias) | `RestrictionsStep.tsx`, `components/AllergenPicker.tsx`, `ConsentCard.tsx` |
 | 03-culinarias.html | Onboarding · passo 3 (culinárias) | `PreferencesStep.tsx` |
 | 04-descobrir.html | Aba Descobrir | `features/suggestions/ui/DiscoverScreen.tsx`, `SuggestionCard.tsx` |
-| 05-cozinha.html | Aba Cozinha | `features/recipe/ui/kitchen/*` |
+| 05-cozinha.html | Aba Cozinha, com o Plano da semana | `features/recipe/ui/kitchen/*`; dados do plano em `features/routine/domain/*` |
 | 06-colecao.html | Aba Coleção | `features/progress/ui/collection/*` |
 | 07-perfil.html | Aba Perfil | `features/profile/ui/ProfileScreen.tsx`, folhas de adicionar/remover |
 | 08-receita.html | Receita → Avaliação → Celebração | `features/recipe/ui/RecipeScreen.tsx`, `progress/ui/rating/*`, `progress/ui/celebration/*` |
+| 09-lembretes.html | Lembretes (aberta pela linha do Perfil) e textos das notificações | `features/reminders/domain/reminder-scheduler.ts` (a tela ainda não existe) |
 
 ## Identidade visual
 
@@ -21,6 +22,8 @@ Protótipos interativos em HTML. Abra cada arquivo no navegador: o celular à es
 - Mascote: a panela laranja. Carregando = tampa levantando e vapor; erro = panela queimada (base escura, tampa de lado, fumaça); "Tentar novamente" = a panela queimada sai e entra uma nova.
 - A panela é um componente compartilhado: veja `PANELA.md` (estados, animações, onde fica em `shared/ui` e como as telas a disparam).
 - Ações principais no rodapé, na zona do polegar.
+
+A especificação do Plano da semana e dos Lembretes (anatomia, estados, fluxos e textos das notificações) está em `docs/fase3/ux-onda1b.md`. A revisão de acessibilidade está em `ACESSIBILIDADE.md`.
 
 Textos marcados como "sugestão" nos painéis não existem no app; textos de alérgenos seguem o fixo de `shared/ui/allergen/copy.ts` (A06).
 
