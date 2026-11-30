@@ -18,9 +18,9 @@
   --laranja: #FB6015;
   --laranja-suave: #FDDCC4;
   --laranja-queimado: #B23E0A;
-  --vermelho: #D42518;
+  --vermelho: #B8231A;
   --tinta: #1F2A1F;
-  --tinta-suave: #5B6450;
+  --tinta-suave: #4F5745;
 
   /* Showcase page (theme-aware) */
   --page-bg: #EDEAE0;
@@ -72,7 +72,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .title { margin: 2px 0 0; font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.01em; }
 
 /* Summary: dishes · cuisines + continents bar */
-.summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--tinta-suave); }
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
 .summary b { color: var(--tinta); font-weight: 900; font-variant-numeric: tabular-nums; }
 .conts { display: flex; align-items: center; gap: 8px; flex: none; }
 .conts .bars { display: grid; grid-template-columns: repeat(5, 10px); gap: 3px; }
@@ -83,7 +83,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 /* Segmented control (no counters: RN12) */
 .seg { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-radius: 14px; background: var(--creme-escuro); }
 .seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(25% - 2px); border-radius: 10px; background: var(--creme-claro); transition: transform .3s cubic-bezier(.3,1.2,.5,1); }
-.seg button { position: relative; appearance: none; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 800; color: var(--tinta-suave); padding: 9px 2px; cursor: pointer; }
+.seg button { position: relative; appearance: none; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--tinta-suave); padding: 9px 2px; cursor: pointer; }
 .seg button[aria-selected="true"] { color: var(--verde); }
 .seg button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 10px; }
 
@@ -96,7 +96,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .flag { width: 28px; height: 20px; border-radius: 4px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 1px rgba(31,42,31,.14); }
 .flag svg { display: block; width: 100%; height: 100%; }
 .bar { display: block; height: 8px; border-radius: 99px; background: var(--creme-escuro); overflow: hidden; }
-.bar i { display: block; height: 100%; width: 0; background: var(--verde); border-radius: 99px; transition: width .7s cubic-bezier(.3,1,.4,1); }
+.bar i { display: block; height: 100%; width: 0; background: var(--verde); border-radius: 99px; transition: width .3s cubic-bezier(.3,1,.4,1); }
 
 /* Cuisines */
 .cuisine { overflow: hidden; }
@@ -104,14 +104,14 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .cuisine > button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: -3px; border-radius: 14px; }
 .crow { display: flex; align-items: center; gap: 10px; }
 .cname { flex: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 900; }
-.cstat { font-size: 13px; font-weight: 800; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.cstat { font-size: 14px; font-weight: 800; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 .cstat.done { color: var(--verde); display: inline-flex; align-items: center; gap: 4px; }
 .chev { width: 18px; height: 18px; color: var(--tinta-suave); transition: transform .25s; }
 .cuisine.open .chev { transform: rotate(180deg); }
 .cuisine.idle .cname { color: var(--tinta-suave); }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 12px 12px; }
 .chainwrap { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
-.chainlabel { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 14px; font-weight: 900; letter-spacing: .12em; color: var(--verde); }
+.chainlabel { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .12em; color: var(--verde); }
 .chainlabel svg { width: 14px; height: 14px; }
 .chainrow { display: flex; align-items: flex-start; gap: 2px; padding: 8px; border-radius: 10px; background: rgba(154, 188, 4, .12); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .chainrow::-webkit-scrollbar { display: none; }
@@ -122,40 +122,40 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .chainlabel { white-space: nowrap; min-width: 0; }
 .chainbase { min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; font-weight: 800; color: var(--tinta-suave); }
 .chainwrap + .chainwrap { padding-top: 2px; }
-.sublabel { display: block; padding: 2px 12px 8px; font-size: 11px; line-height: 14px; font-weight: 900; letter-spacing: .12em; color: var(--tinta-suave); }
+.sublabel { display: block; padding: 2px 12px 8px; font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .12em; color: var(--tinta-suave); }
 button.chainlabel { appearance: none; border: 0; background: none; font-family: inherit; width: 100%; padding: 6px 2px; cursor: pointer; text-align: left; border-radius: 10px; transition: background .2s, padding .2s; }
 button.chainlabel:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .chainwrap.closed button.chainlabel { background: rgba(154, 188, 4, .12); padding: 10px; }
-.chainmeta { margin-left: auto; font-size: 11px; font-weight: 800; letter-spacing: 0; color: var(--tinta-suave); display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.chainmeta { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 0; color: var(--tinta-suave); display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .chaindots { display: inline-flex; gap: 3px; margin-right: 4px; }
-.chaindots i { width: 8px; height: 8px; border-radius: 50%; background: #CDBF98; }
+.chaindots i { width: 8px; height: 8px; border-radius: 50%; background: #8C8370; }
 .chaindots i.on { background: var(--verde); }
-.chaindots i.ready { background: var(--lima); }
+.chaindots i.ready { background: var(--lima); box-shadow: inset 0 0 0 1.5px var(--verde); }
 button.chain-title { appearance: none; border: 0; background: none; font-family: inherit; width: 100%; text-align: left; cursor: pointer; border-radius: 8px; }
 button.chain-title:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 .chain-title .ct { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; letter-spacing: 0; font-size: 15px; line-height: 20px; color: var(--tinta); }
 .chain-title .chainmeta { flex: none; white-space: nowrap; margin-left: 0; }
 .chain.closed .cchev { transform: none; }
-.ndot.todo { background: var(--creme-claro); color: var(--verde); border: 1.5px dashed #CDBF98; }
+.ndot.todo { background: var(--creme-claro); color: var(--verde); border: 1.5px dashed #8C8370; }
 .chain.closed { padding-bottom: 14px; }
 .chain.closed .chain-title { padding-bottom: 0; }
 .nodes { display: flex; flex-direction: column; }
 .cchev { width: 16px; height: 16px; flex: none; color: var(--tinta-suave); transform: rotate(180deg); transition: transform .25s; }
 .chainwrap.closed .cchev { transform: none; }
 .chainwrap.closed { padding-bottom: 8px; }
-.chaincount { margin-left: auto; font-size: 11px; font-weight: 800; letter-spacing: 0; color: var(--tinta-suave); display: inline-flex; align-items: center; gap: 3px; }
+.chaincount { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 0; color: var(--tinta-suave); display: inline-flex; align-items: center; gap: 3px; }
 .chainrow .step { margin-top: 26px; width: 20px; height: 20px; }
 .chainrow .step.done { color: var(--verde); }
 .chainrow .tile .tn { -webkit-line-clamp: 3; }
 .chainrow .step.todo { color: #B9AC86; }
-.chainrow .lvl { font-size: 10px; line-height: 12px; font-weight: 900; letter-spacing: .08em; color: #A39A7E; }
+.chainrow .lvl { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .08em; color: var(--tinta-suave); }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; animation: pop .3s cubic-bezier(.3,1.6,.5,1) both; }
 .tile .pic { width: 100%; aspect-ratio: 1; max-width: 76px; border-radius: 10px; display: grid; place-items: center; }
 .tile .pic svg { width: 86%; height: auto; }
-.tile .pic.pending { background: transparent; border: 1.5px dashed #CDBF98; }
+.tile .pic.pending { background: transparent; border: 1.5px dashed #8C8370; }
 .tile .pic.pending { background: #FCEBB0; }
 .tile .pic.mystery { background: var(--creme-escuro); color: var(--tinta-suave); font-size: 26px; font-weight: 900; }
-.tile .tn { font-size: 12px; line-height: 15px; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .tn { font-size: 14px; line-height: 19px; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tile .tn.muted { color: var(--tinta-suave); font-weight: 700; }
 .stars { display: inline-flex; gap: 1px; }
 .stars svg { width: 12px; height: 12px; }
@@ -170,25 +170,25 @@ button.node:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2
 .ndot.completed { background: var(--verde); color: var(--creme); }
 .ndot.unlocked { background: var(--lima-suave); color: var(--verde); border: 1.5px solid var(--lima); }
 .ndot.locked { background: var(--creme-escuro); color: var(--tinta-suave); font-weight: 900; font-size: 18px; }
-.ndot.unlocked::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--lima); opacity: 0; animation: ring 2.4s ease-out infinite; }
+.ndot.unlocked::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--lima); opacity: 0; animation: ring 2.4s ease-out 2; }
 .link-line { width: 2px; height: 14px; margin-left: 19px; background: var(--creme-escuro); border-radius: 2px; }
 .link-line.done { background: var(--verde); }
 .nname { font-size: 15px; line-height: 19px; font-weight: 900; }
 .nname.mystery { color: var(--tinta-suave); font-style: italic; }
-.nstat { font-size: 13px; line-height: 17px; font-weight: 700; color: var(--tinta-suave); }
+.nstat { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
 .nstat.go { color: var(--verde); }
-.nlevel { font-size: 11px; font-weight: 900; letter-spacing: .08em; color: #A39A7E; }
+.nlevel { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: var(--tinta-suave); }
 .arrow { width: 18px; height: 18px; color: var(--verde); }
 
 /* Badges */
 .medals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .medal { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 12px 6px 10px; }
 .medal .disc { position: relative; width: 56px; height: 56px; border-radius: 50%; background: var(--amarelo); box-shadow: inset 0 0 0 4px #E8AE00; display: grid; place-items: center; overflow: hidden; }
-.medal .disc::after { content: ""; position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; background: rgba(255,255,255,.55); transform: rotate(20deg); animation: shine 3.2s ease-in-out infinite; }
+.medal .disc::after { content: ""; position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; background: rgba(255,255,255,.55); transform: rotate(20deg); animation: shine 3.2s ease-in-out 1; }
 .medal:nth-child(2) .disc::after { animation-delay: .4s; } .medal:nth-child(3) .disc::after { animation-delay: .8s; } .medal:nth-child(4) .disc::after { animation-delay: 1.2s; }
 .medal .disc svg { width: 28px; height: 28px; position: relative; z-index: 1; }
-.medal .mname { font-size: 13px; line-height: 16px; font-weight: 900; }
-.medal .mdate { font-size: 11px; line-height: 14px; font-weight: 700; color: var(--tinta-suave); }
+.medal .mname { font-size: 14px; line-height: 19px; font-weight: 900; }
+.medal .mdate { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--tinta-suave); }
 button.medal { appearance: none; border: 1px solid rgba(25, 83, 43, .14); font: inherit; color: inherit; cursor: pointer; }
 button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .goal { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; }
@@ -196,8 +196,8 @@ button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 
 .goal .disc svg { width: 20px; height: 20px; }
 .goal .gtop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .goal .gname { font-size: 15px; line-height: 19px; font-weight: 900; }
-.goal .gnum { font-size: 13px; font-weight: 800; color: var(--verde); font-variant-numeric: tabular-nums; flex: none; }
-.goal .gdesc { font-size: 13px; line-height: 17px; color: var(--tinta-suave); margin: 2px 0 6px; }
+.goal .gnum { font-size: 14px; font-weight: 800; color: var(--verde); font-variant-numeric: tabular-nums; flex: none; }
+.goal .gdesc { font-size: 14px; line-height: 19px; color: var(--tinta-suave); margin: 2px 0 6px; }
 
 /* History */
 .search { position: relative; display: block; flex: none; }
@@ -212,8 +212,8 @@ button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 
 .hist .pic { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; }
 .hist .pic svg { width: 46px; height: auto; }
 .hist .hname { font-size: 15px; line-height: 19px; font-weight: 900; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.hist .hmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; font-weight: 700; color: var(--tinta-suave); margin-top: 2px; }
-.touch { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--verde); }
+.hist .hmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; font-weight: 700; color: var(--tinta-suave); margin-top: 2px; }
+.touch { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; color: var(--verde); }
 .touch svg { width: 13px; height: 13px; }
 
 .toast { position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 7; background: var(--verde); color: var(--creme); border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.5,.5,1); }
@@ -235,7 +235,7 @@ button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 
 
 .btn { appearance: none; border: 0; cursor: pointer; min-height: 52px; border-radius: 14px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--verde); color: var(--creme); width: 100%; transition: transform .1s, background .2s; }
 .btn:active { transform: scale(.98); background: var(--verde-escuro); }
-.btn.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.45); }
+.btn.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.7); }
 .btn:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 
 /* Skeleton + full states */
@@ -250,12 +250,12 @@ button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 
 .abandoned > svg:first-child { filter: saturate(.55) brightness(.97); }
 .abandoned .web { position: absolute; inset: 0; width: 100%; height: 100%; }
 .web .strand { fill: none; stroke: #8C8370; stroke-width: .35; stroke-linecap: round; opacity: .75; }
-.web .spider { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: swing 3.2s ease-in-out infinite alternate; }
-.web .spider .bob { animation: bob 2.4s ease-in-out infinite alternate; }
+.web .spider { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: swing 3.2s ease-in-out 1 alternate; }
+.web .spider .bob { animation: bob 2.4s ease-in-out 2 alternate; }
 /* The silk stretches with the bob (same timing), so the spider never comes loose from it */
-.web .spider .silk { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: stretch 2.4s ease-in-out infinite alternate; }
+.web .spider .silk { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: stretch 2.4s ease-in-out 2 alternate; }
 @keyframes stretch { from { transform: scaleY(1); } to { transform: scaleY(1.2315); } }
-.web .dust circle { fill: #A39A7E; opacity: 0; animation: dust 4.8s ease-in-out infinite; }
+.web .dust circle { fill: #A39A7E; opacity: 0; animation: dust 4.8s ease-in-out 1; }
 .web .dust circle:nth-child(2) { animation-delay: 1.2s; }
 .web .dust circle:nth-child(3) { animation-delay: 2.4s; }
 .web .dust circle:nth-child(4) { animation-delay: 3.6s; }
@@ -283,10 +283,10 @@ button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 
 .mp-lidg { transform-box: view-box; transform-origin: 32px 22px; }
 .mp-burn { opacity: 0; }
 .mp-smoke circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
-[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out infinite; }
+[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out 1; }
 [data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
 [data-pot="burnt"] .mp-burn { opacity: 1; }
-[data-pot="burnt"] .mp-smoke circle, [data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out infinite; }
+[data-pot="burnt"] .mp-smoke circle, [data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out 2; }
 .mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
 .mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
 .mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }
@@ -402,9 +402,9 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <li><strong>Trilha de evolução dentro da culinária.</strong> Quando os pratos de uma culinária formam uma cadeia (como Aglio e Olio → Carbonara → mistério na Italiana), eles aparecem numa faixa verde clara com o rótulo “TRILHA DE EVOLUÇÃO”, o nível de cada um e setas entre eles. A seta é cheia e verde depois de um prato feito, e tracejada quando o anterior ainda não foi cozinhado.</li>
         <li><strong>Culinárias com bandeira.</strong> Cada culinária repete a bandeira do onboarding. Abrir mostra os pratos em miniatura: feitos com a nota em estrelas, pendentes com contorno tracejado e evoluções ainda secretas como “?”. Culinárias ainda não começadas ficam com o nome mais apagado.</li>
         <li><strong>Evoluções recolhíveis.</strong> Na aba Evoluções, o título de cada trilha também recolhe e abre o cartão, com bolinhas dos níveis e “1 de 2”, para a lista não crescer demais quando houver muitas trilhas.</li>
-        <li><strong>Evoluções como trilha.</strong> Cada cadeia é uma linha vertical de níveis: verde quando concluído, lima com um anel pulsando quando está pronto para cozinhar e “?” quando é mistério. O mistério nunca mostra o nome (#86) e leva ao prato que o revela, sem frase de dica, porque a própria trilha já deixa isso claro.</li>
+        <li><strong>Evoluções como trilha.</strong> Cada cadeia é uma linha vertical de níveis: verde quando concluído, lima com um anel que pulsa duas vezes quando está pronto para cozinhar e “?” quando é mistério. O mistério nunca mostra o nome (#86) e leva ao prato que o revela, sem frase de dica, porque a própria trilha já deixa isso claro.</li>
         <li><strong>Placeholder de medalha.</strong> Hoje o app não tem arte própria para cada badge (o componente usa o mesmo ícone genérico, mas já aceita uma imagem opcional). Badge sem arte mostra a panela laranja do Panelada sobre a medalha amarela; quando houver arte, ela entra no lugar. No exemplo, Primeiro Fogo e Toque Pessoal têm arte e Chegando na Arábia e Grandes Civilizações usam o placeholder.</li>
-        <li><strong>Badges como medalhas.</strong> As conquistadas são medalhas amarelas com um brilho passando de tempos em tempos e abrem os detalhes ao toque. Os próximos marcos mostram a descrição e o progresso “4 de 5” com barra.</li>
+        <li><strong>Badges como medalhas.</strong> As conquistadas são medalhas amarelas com um brilho que passa uma vez ao abrir a seção e abrem os detalhes ao toque. Os próximos marcos mostram a descrição e o progresso “4 de 5” com barra.</li>
         <li><strong>Histórico em cartões, com busca.</strong> Uma barra de busca no topo procura pelo nome do prato. Cada cartão tem miniatura, nome, data e estrelas, com “Toque pessoal” quando houve alteração. O toque abre a folha com relato, alterações e “Ver receita”.</li>
         <li><strong>Sem links sublinhados.</strong> “Ir para a Cozinha” no estado vazio vira botão com contorno, como pedido nas outras telas.</li>
         <li><strong>Sem contadores nas seções</strong> (RN12), e os critérios dos badges continuam visíveis mesmo antes do primeiro prato (RN04).</li>
@@ -704,8 +704,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   });
 
   const SPEC = {
-    cuisines: { title: 'Culinárias', desc: 'Uma linha por culinária, com bandeira, “Faltam 2” e a barra de pratos feitos. Toque para abrir a grade de pratos. A Italiana já vem aberta.', facts: [['feito', 'Miniatura do prato com a nota em estrelas.'], ['pendente', 'Foto em cores normais, com contorno tracejado e sem estrelas; o nome fica em cinza.'], ['mistério', 'Evolução ainda secreta: quadrado com “?” e “Prato misterioso”.'], ['barras', 'Enchem em 0,7 s quando a seção abre.']] },
-    evolutions: { title: 'Evoluções', desc: 'Cada cadeia vira uma trilha de níveis. O nível pronto para cozinhar pulsa e leva à receita; o mistério leva ao prato que o revela. Toque no título de uma trilha para recolher ou abrir: recolhida, ela vira uma linha com bolinhas dos níveis e “1 de 2”. As trilhas do Pão de Queijo e da Moqueca são exemplos e já vêm recolhidas.', facts: [['recolher', 'Bolinhas: verde = concluído, lima = pronto para cozinhar, bege = pendente ou mistério.'], ['concluído', 'Círculo verde com check.'], ['pronto', 'Círculo lima com cadeado aberto e anel pulsando a cada 2,4 s.'], ['mistério', '“?” e “Prato misterioso”, sem texto de dica: a trilha já mostra que o nível anterior libera o próximo. O nome nunca aparece (#86). O leitor de tela ainda ouve “Conclua … para revelar”.']] },
+    cuisines: { title: 'Culinárias', desc: 'Uma linha por culinária, com bandeira, “Faltam 2” e a barra de pratos feitos. Toque para abrir a grade de pratos. A Italiana já vem aberta.', facts: [['feito', 'Miniatura do prato com a nota em estrelas.'], ['pendente', 'Foto em cores normais, com contorno tracejado e sem estrelas; o nome fica em cinza.'], ['mistério', 'Evolução ainda secreta: quadrado com “?” e “Prato misterioso”.'], ['barras', 'Enchem em 0,3 s quando a seção abre.']] },
+    evolutions: { title: 'Evoluções', desc: 'Cada cadeia vira uma trilha de níveis. O nível pronto para cozinhar pulsa e leva à receita; o mistério leva ao prato que o revela. Toque no título de uma trilha para recolher ou abrir: recolhida, ela vira uma linha com bolinhas dos níveis e “1 de 2”. As trilhas do Pão de Queijo e da Moqueca são exemplos e já vêm recolhidas.', facts: [['recolher', 'Bolinhas: verde = concluído, lima = pronto para cozinhar, bege = pendente ou mistério.'], ['concluído', 'Círculo verde com check.'], ['pronto', 'Círculo lima com cadeado aberto e anel que pulsa duas vezes (2,4 s cada) e para.'], ['mistério', '“?” e “Prato misterioso”, sem texto de dica: a trilha já mostra que o nível anterior libera o próximo. O nome nunca aparece (#86). O leitor de tela ainda ouve “Conclua … para revelar”.']] },
     badges: { title: 'Badges', desc: 'Medalhas conquistadas no topo, com um brilho passando em sequência. Toque numa medalha para ver a descrição. Os próximos marcos mostram o progresso.', facts: [['medalha', 'Disco amarelo com borda dourada e ícone do marco.'], ['marco', 'Cadeado, descrição e “4 de 5” com barra.']] },
     history: { title: 'Histórico', desc: 'Cada preparo é um cartão, do mais novo ao mais antigo, com uma busca no topo para achar um preparo antigo. Toque para abrir a folha com relato, alterações e “Ver receita”.', facts: [['busca', 'Procura só pelo nome do prato, sem acentos. Ex.: “grao” acha o Homus de Grão-de-Bico; todos os preparos daquele prato aparecem.'], ['toque', '“Toque pessoal” com lápis quando há alterações.'], ['folha', 'Data, nome, estrelas, relato e alterações, só as seções que têm texto.']] },
     longchain: { title: 'Trilha longa (exemplo)', desc: 'Uma Italiana hipotética com uma cadeia de 5 níveis e mais 3 pratos soltos. A trilha fica no topo; os pratos fora da cadeia vêm logo abaixo, na grade normal, sob “OUTROS PRATOS”. Ela não quebra de linha: rola para o lado, mantendo a leitura da esquerda para a direita.', facts: [['rolagem', 'A faixa desliza na horizontal e encaixa em cada prato. Até 3 níveis cabem sem rolar.'], ['pistas', '“5 níveis →” no rótulo, o prato seguinte cortado na borda e um esmaecido na borda direita, que some quando chega ao fim.'], ['outros', 'Bruschetta, Risoto e Tiramisù são pratos de exemplo fora da cadeia, na grade de 3 colunas de sempre.'], ['mistério', 'Do nível 4 em diante, “?” e “Prato misterioso”. Na aba Evoluções a mesma cadeia aparece na vertical, que comporta qualquer tamanho.']] },

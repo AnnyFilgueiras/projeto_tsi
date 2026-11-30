@@ -15,9 +15,9 @@
   --amarelo: #FFCA26;
   --laranja: #FB6015;
   --laranja-queimado: #B23E0A;
-  --vermelho: #D42518;
+  --vermelho: #B8231A;
   --tinta: #1F2A1F;
-  --tinta-suave: #5B6450;
+  --tinta-suave: #4F5745;
 
   /* Showcase page (theme-aware) */
   --page-bg: #EDEAE0;
@@ -80,7 +80,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .back:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .back[hidden] { display: grid !important; visibility: hidden; }
 .progress { flex: 1; margin-right: 48px; height: 10px; border-radius: 99px; background: var(--creme-escuro); overflow: hidden; }
-.progress span { display: block; height: 100%; width: 66.66%; background: var(--verde); border-radius: 99px; transition: width .8s cubic-bezier(.3,1.2,.5,1); }
+.progress span { display: block; height: 100%; width: 66.66%; background: var(--verde); border-radius: 99px; transition: width .3s cubic-bezier(.3,1.2,.5,1); }
 
 /* ───────── Scrolling content ───────── */
 .content {
@@ -127,12 +127,12 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .chip:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .chip .chk {
   width: 20px; height: 20px; flex: none; border-radius: 50%;
-  border: 1.5px solid #CDBF98; background: var(--creme-claro);
+  border: 1.5px solid #8C8370; background: var(--creme-claro);
   display: grid; place-items: center;
 }
 .chip .chk svg { opacity: 0; transform: scale(.4); transition: opacity .15s, transform .2s cubic-bezier(.3,1.8,.5,1); }
 .chip .lbl { display: flex; flex-direction: column; font-size: 15px; line-height: 19px; font-weight: 700; min-width: 0; }
-.chip small { font-size: 12px; line-height: 15px; font-weight: 700; color: var(--laranja-queimado); }
+.chip small { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--laranja-queimado); }
 .chip[aria-pressed="true"] { background: #E4E5B5; border-color: rgba(25,83,43,.35); color: var(--verde); }
 .chip[aria-pressed="true"] .chk { background: var(--verde); border-color: var(--verde); }
 .chip[aria-pressed="true"] .chk svg { opacity: 1; transform: scale(1); }
@@ -194,7 +194,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .cta:active { transform: scale(.98); background: var(--verde-escuro); }
 .cta:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 .cta[aria-busy="true"] { cursor: progress; background: #2C6A3E; }
-.cta.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.45); }
+.cta.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.7); }
 .cta.secondary:active { background: var(--creme-claro); }
 .cta.done { background: var(--lima); color: var(--verde-escuro); }
 .cta .count { background: var(--lima); color: var(--verde-escuro); border-radius: 99px; padding: 0 9px; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -219,14 +219,14 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .mp-steam path, .mp-smoke circle { opacity: 0; }
 .mp-smoke circle { transform-box: fill-box; transform-origin: center; }
 
-.footer[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out infinite; }
+.footer[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out 1; }
 .footer[data-pot="saving"] .mp-lidg { animation: mlid 1.4s cubic-bezier(.45,0,.25,1) infinite; }
 .footer[data-pot="saving"] .mp-steam path { animation: msteam 1.4s ease-out infinite; }
 .footer[data-pot="saving"] .mp-steam path:nth-child(2) { animation-delay: .12s; }
 .footer[data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
 .footer[data-pot="burnt"] .mp-burn { opacity: 1; }
 .footer[data-pot="burnt"] .mp-smoke circle,
-.footer[data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out infinite; }
+.footer[data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out 2; }
 .mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
 .mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
 .mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }

@@ -16,9 +16,9 @@
   --amarelo: #FFCA26;
   --laranja: #FB6015;
   --laranja-queimado: #B23E0A;
-  --vermelho: #D42518;
+  --vermelho: #B8231A;
   --tinta: #1F2A1F;
-  --tinta-suave: #5B6450;
+  --tinta-suave: #4F5745;
 
   /* Showcase page (theme-aware) */
   --page-bg: #EDEAE0;
@@ -118,10 +118,10 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .flag.placeholder::after { box-shadow: inset 0 0 0 1px rgba(25, 83, 43, .3); }
 .row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .row .name { font-size: 16px; line-height: 20px; font-weight: 800; }
-.row .where { font-size: 13px; line-height: 17px; font-weight: 700; color: var(--tinta-suave); }
+.row .where { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
 .row .tick {
   width: 22px; height: 22px; flex: none; border-radius: 50%;
-  border: 1.5px solid #CDBF98; background: var(--creme-claro); display: grid; place-items: center;
+  border: 1.5px solid #8C8370; background: var(--creme-claro); display: grid; place-items: center;
   transition: background .15s, border-color .15s;
 }
 .row .tick svg { opacity: 0; transform: scale(.4); transition: opacity .15s, transform .2s cubic-bezier(.3,1.8,.5,1); }
@@ -155,7 +155,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .cta:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 .cta:disabled { background: var(--creme-escuro); color: var(--tinta-suave); cursor: default; transform: none; }
 .cta[aria-busy="true"] { cursor: progress; background: #2C6A3E; }
-.cta.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.45); }
+.cta.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.7); }
 .cta.secondary:active { background: var(--creme-claro); }
 .cta.done { background: var(--lima); color: var(--verde-escuro); }
 .cta .count { background: var(--lima); color: var(--verde-escuro); border-radius: 99px; padding: 0 9px; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -180,14 +180,14 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .mp-burn { opacity: 0; transition: opacity .8s; }
 .mp-steam path, .mp-smoke circle { opacity: 0; }
 .mp-smoke circle { transform-box: fill-box; transform-origin: center; }
-.footer[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out infinite; }
+.footer[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out 1; }
 .footer .mini.gulp .mp-lidg { animation: gulp .7s cubic-bezier(.3,1.4,.5,1); }
 .footer[data-pot="saving"] .mp-lidg { animation: mlid 1.4s cubic-bezier(.45,0,.25,1) infinite; }
 .footer[data-pot="saving"] .mp-steam path { animation: msteam 1.4s ease-out infinite; }
 .footer[data-pot="saving"] .mp-steam path:nth-child(2) { animation-delay: .12s; }
 .footer[data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
 .footer[data-pot="burnt"] .mp-burn { opacity: 1; }
-.footer[data-pot="burnt"] .mp-smoke circle, .footer[data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out infinite; }
+.footer[data-pot="burnt"] .mp-smoke circle, .footer[data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out 2; }
 .mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
 .mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
 .mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }
@@ -455,8 +455,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       { transform: `translate(${(x0 + x1) / 2}px, ${peak}px) scale(.8) rotate(-20deg)`, offset: .45 },
       { transform: `translate(${x1}px, ${rimY - 30}px) scale(.5) rotate(0deg)`, offset: .75 },
       { transform: `translate(${x1}px, ${rimY - 2}px) scale(.5) rotate(0deg)` }
-    ], { duration: 800, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-    setTimeout(() => { const m = $('mini'); if (m) { m.classList.remove('gulp'); void m.getBoundingClientRect(); m.classList.add('gulp'); } }, 360);
+    ], { duration: 500, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+    setTimeout(() => { const m = $('mini'); if (m) { m.classList.remove('gulp'); void m.getBoundingClientRect(); m.classList.add('gulp'); } }, 230);
     anim.onfinish = () => clip.remove();
   }
 
@@ -506,7 +506,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     picking: {
       title: 'Escolhendo',
       desc: 'Ao marcar uma linha, a bandeira faz um arco até a minipanela, que abre a tampa e engole. Desmarcar só tira a marcação. A linha da culinária Árabe mostra o placeholder de bandeira.',
-      facts: [['voo', '0,7 s em arco: sobe 60 px, inclina 45° e encolhe até sumir dentro da panela.'], ['tampa', 'Abre 9 px e inclina 8° quando a bandeira chega, depois fecha com um quique.'], ['linha', 'Marcada: fundo verde-lima suave, contorno fino e check verde à direita.'], ['busca', 'Procura nome, país e região, sem acentos. Itens marcados continuam visíveis.'], ['botão', '“Ver sugestões” com a contagem.']]
+      facts: [['voo', '0,5 s em arco: sobe 60 px, inclina 45° e encolhe até sumir dentro da panela.'], ['tampa', 'Abre 9 px e inclina 8° quando a bandeira chega, depois fecha com um quique.'], ['linha', 'Marcada: fundo verde-lima suave, contorno fino e check verde à direita.'], ['busca', 'Procura nome, país e região, sem acentos. Itens marcados continuam visíveis.'], ['botão', '“Ver sugestões” com a contagem.']]
     },
     saving: {
       title: 'Salvando',

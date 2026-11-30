@@ -100,7 +100,7 @@ pot.retry();                         // dispara swap → loading
 Ficam na tela, mas usam a panela como alvo:
 
 - **Bandeira/prato voando para a panela** (Culinárias, Descobrir → Cozinha): a tela mede a "boca" da panela (`Pot` expõe `measureOpening()`), faz o voo e chama `gulp`. Tudo abaixo da borda é recortado, para o objeto sumir exatamente na boca.
-- **Panelinha sobre a barra do passo a passo:** a barra anda 1,6 s e a panela (`size="rider"`, `state="cooking"`) balança e solta vapor enquanto se move.
+- **Panelinha sobre a barra do passo a passo:** a barra anda em 0,5 s (`MOTION_FEEDBACK_MS`) e a panela (`size="rider"`, `state="cooking"`) balança e solta vapor enquanto se move.
 
 ## 7. Como implementar
 
@@ -109,11 +109,23 @@ Ficam na tela, mas usam a panela como alvo:
 - **Movimento reduzido:** `Pot` usa o `useReducedMotion()` que já existe em `shared/ui/motion.ts` e mostra uma pose parada por estado: tampa levantada no `loading`, tampa de lado e fumaça parada no `burnt`.
 - **Acessibilidade:** a ilustração é decorativa (`accessibilityElementsHidden`) quando a tela já diz o estado em texto. Quando não diz, recebe um `accessibilityLabel`.
 
-## 8. Ponto a decidir: limite de 300 ms
+## 8. Limites de tempo (decidido na UX-02, #69)
 
-`shared/ui/motion.ts` define `MOTION_DURATION_MS = 300` como "a animação mais longa permitida pelo §1.6". Várias animações da panela passam disso: o ciclo do carregamento (3,4 s), a troca de panela (1,2–2,0 s), a base escurecendo (~1 s) e a barra do passo a passo (1,6 s).
+O §1.6 de `ux-onda1a.md` passa a ter três faixas, e `shared/ui/motion.ts` ganha uma constante para cada uma:
 
-Sugestão: registrar uma exceção no §1.6 para a **ilustração da panela** (animações ambientes, que não bloqueiam a interação), mantendo o limite de 300 ms para transições de interface (folhas, botões, troca de abas). Precisa ser confirmado pelo time antes da implementação.
+| Constante | Valor | Vale para |
+|---|---|---|
+| `MOTION_DURATION_MS` | 300 | Transições de interface: folhas, abas, botões, barras de progresso |
+| `MOTION_FEEDBACK_MS` | 500 | Resposta a um toque: voo do cartão e da bandeira, avanço da barra do passo a passo |
+| `MOTION_AMBIENT_MAX_MS` | 5000 | Teto de loops ambientes da panela (respirar, vapor, fumaça da panela queimada, aranha, brilho das medalhas) |
+
+A ilustração da panela não tem teto de duração por animação (o ciclo do carregamento de 3,4 s, a troca de panela de 1,2 a 2,0 s e a base escurecendo continuam valendo), desde que:
+
+- nunca bloqueie toque (a tela responde durante a animação);
+- tenha uma pose parada quando o sistema pede "reduzir movimento";
+- pare sozinha em até ~5 s quando for ambiente (WCAG 2.2.2). O **carregamento** é a única exceção e pode seguir em loop enquanto durar.
+
+Nos protótipos, os loops ambientes usam número de repetições em vez de `infinite` (por exemplo, `breathe 3.6s ease-in-out 1`).
 
 ## 9. Onde cada estado aparece
 

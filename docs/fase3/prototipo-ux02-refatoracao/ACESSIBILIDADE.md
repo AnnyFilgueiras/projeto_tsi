@@ -34,10 +34,10 @@ Dos critérios A e AA, 45 se aplicam às telas (o 3.2.6 só quando houver ajuda)
 | 1.3.1 Informações e relações | A | Grupos de alergia, abas e listas expostos como estrutura (cabeçalho, aba, lista), não só pelo visual |
 | 1.3.2 Sequência com significado | A | Ordem de leitura igual à visual: nos cartões, selo, tempo, nome, culinária |
 | 1.3.3 Características sensoriais | A | Instruções não dependem só de forma ou posição ("toque no círculo verde") |
-| 1.3.4 Orientação | AA | O app funciona em retrato e paisagem, útil com o celular apoiado na bancada |
+| 1.3.4 Orientação | AA | **Não conformidade declarada:** o app fica travado em retrato (`apps/mobile/app.json`). Ver "Não conformidades declaradas" |
 | 1.3.5 Identificar o propósito da entrada | AA | Futuros campos Nome e E-mail do Perfil com tipo declarado, para preenchimento automático |
 | 1.4.1 Uso de cor | A | Selos de alérgenos, chips marcados e erros com ícone e texto além da cor |
-| 1.4.3 Contraste mínimo | AA | Texto ≥ 4,5:1; 3 combinações de texto falham (tabela de contraste) |
+| 1.4.3 Contraste mínimo | AA | Texto ≥ 4,5:1; as 3 combinações de texto que falhavam foram corrigidas nos tokens (tabela de contraste) |
 | 1.4.4 Redimensionar texto | AA | Fonte do sistema até 200% sem cortar texto nem perder função |
 | 1.4.5 Imagens de texto | AA | Nenhum texto dentro de imagem; os carimbos "QUERO!" e os rótulos são texto real |
 | 1.4.10 Refluxo | AA | A WCAG2ICT adapta o critério a software; na prática, com fonte grande o conteúdo quebra linha em vez de rolar para os lados |
@@ -110,16 +110,16 @@ Estes requisitos não vêm da WCAG nem de Nielsen: vêm das personas do projeto 
 
 ## Contraste medido
 
-Das 24 combinações de cor usadas nas telas, 6 ficam abaixo do mínimo e precisam de ajuste. Todas têm correção com tons da própria paleta, sem mudar a identidade visual.
+Das 24 combinações de cor usadas nas telas, 6 ficavam abaixo do mínimo. As 6 foram corrigidas nos protótipos (30/11/2026) com tons da própria paleta, sem mudar a identidade visual.
 
-| Elemento | Cor / fundo | Medido | Mínimo | Correção proposta |
+| Elemento | Cor / fundo | Medido | Mínimo | Correção aplicada |
 | --- | --- | --- | --- | --- |
-| Rótulo "PANELA QUEIMADA" | #D42518 / creme #F3E8CC | 4,22:1 | 4,5:1 | Vermelho #B8231A: 5,23:1 |
-| "NÍVEL 1", separadores "·", "Seu nome aparece aqui" | #A39A7E / creme claro #FBF5E4 | 2,58:1 | 4,5:1 | Usar o cinza-esverdeado #5B6450: 5,70:1 |
-| Aba inativa e textos sobre creme escuro | #5B6450 / #E6D7B0 | 4,35:1 | 4,5:1 | Cinza #4F5745: 5,29:1 |
+| Rótulo "PANELA QUEIMADA" | #D42518 / creme #F3E8CC | 4,22:1 | 4,5:1 | Token `--vermelho` (#B8231A): 5,23:1; o #D42518 fica só nas ilustrações |
+| "NÍVEL 1", separadores "·", "Seu nome aparece aqui" | #A39A7E / creme claro #FBF5E4 | 2,58:1 | 4,5:1 | Token `--tinta-suave` (#4F5745): 6,93:1 |
+| Aba inativa e textos sobre creme escuro | #5B6450 / #E6D7B0 | 4,35:1 | 4,5:1 | `--tinta-suave` passa a ser #4F5745 em todo o app: 5,29:1 |
 | Círculo de marcação vazio (chips, linhas, consentimento) | #CDBF98 / creme claro | 1,68:1 | 3:1 | Contorno #8C8370: 3,45:1 |
-| Contorno do botão secundário | verde a 45% / creme | 2,47:1 | 3:1 | Verde a 70% (#5A805B): 3,69:1 |
-| Trecho atual da barra da rodada (Descobrir) | lima #9ABC04 / #E6D7B0 | 1,54:1 | 3:1 | Lima escuro #5F7A02: 3,44:1, ou contorno verde no trecho |
+| Contorno do botão secundário | verde a 45% / creme | 2,47:1 | 3:1 | Verde a 70% (#5A805B): 3,69:1; vale também para o contorno dos botões redondos de dica e cadeado (3,55:1 sobre lima suave) |
+| Trecho atual da barra da rodada (Descobrir) | lima #9ABC04 / #E6D7B0 | 1,54:1 | 3:1 | Lima com contorno verde de 2 px: 6,36:1 (o mesmo contorno vale para o ponto lima das trilhas) |
 
 Quatro casos ficam abaixo do mínimo, mas são aceitáveis:
 
@@ -156,28 +156,28 @@ Para o TalkBack e o VoiceOver funcionarem bem, cada elemento precisa de nome, pa
 
 ## Aplicação tela a tela
 
-São 18 achados: 7 de prioridade alta, que devem entrar já na implementação, 8 médios e 3 baixos. A coluna "Referência" cita o critério da WCAG, a heurística (H1–H10) ou o requisito das personas (P1–P6).
+São 18 achados: 7 de prioridade alta, que devem entrar já na implementação, 8 médios e 3 baixos. Entram na UX-02 (#69) 17 deles; a ajuda "?" (H10) virou uma issue Could, bloqueada pela Coleção. A coluna "Status" mostra o que já está nos protótipos. A coluna "Referência" cita o critério da WCAG, a heurística (H1–H10) ou o requisito das personas (P1–P6).
 
-| Tela | Achado | Referência | Correção | Prioridade |
-| --- | --- | --- | --- | --- |
-| Todas | Textos de 10 a 12 px ("NÍVEL", "Em breve", selos, contadores, nomes nas grades) são pequenos para ler a 50 cm | 1.4.4, P2 | Nada abaixo de 12 px; corpo ≥ 16 px; textos de apoio ≥ 14 px; rótulos em maiúsculas de 11–12 px só quando curtos | Alta |
-| Todas | Com a fonte do sistema em 200%, quebram as pílulas de uma linha, o nome do prato no topo da receita, as 4 abas da Coleção e os resumos dos rodapés | 1.4.4, 1.4.10, 1.4.12 | Permitir duas linhas, abas roláveis e botões que crescem em altura; testar cada tela a 200% | Alta |
-| Todas | 6 combinações de cor abaixo do contraste mínimo | 1.4.3, 1.4.11 | Aplicar as correções da tabela de contraste nos tokens do tema | Alta |
-| Receita (passo a passo) | Seguir a receita de longe, com as mãos ocupadas | P1, P2, P3 | Botão "Aa" para letra grande (24–28 px); Anterior e Próximo com 56 dp; tela acesa durante o preparo | Alta |
-| Perfil | O X que remove uma restrição tem 32 px (passa nos 24 px da WCAG, não nos 48 dp do projeto) | 2.5.8, P3 | Área de toque de 48 dp (`hitSlop`), sem mudar o desenho | Alta |
-| Cozinha | O alerta de compatibilidade só aparece ao tocar no selo | P4, 1.4.1, 4.1.2 | Com alerta, o próprio selo diz "Compatibilidade não confirmada", em texto e no leitor de tela; validar contra o §1.4c | Alta |
-| Descobrir | Cartão lido aos pedaços pelo leitor e arraste sem alternativa no leitor | 1.3.1, 2.5.7, 4.1.2 | Cartão lido como um item, com as ações "Quero cozinhar" e "Descartar" disponíveis no leitor | Alta |
-| Descobrir | Descartar uma sugestão não pode ser desfeito | H3 | "Desfazer" no aviso por alguns segundos depois de descartar | Média |
-| Descobrir, Perfil | Dica de curiosidade e consentimento só com ícone e balão temporário | 1.4.13, H6 | Balão abre ao toque e fica até tocar fora; rótulo completo no leitor (já no protótipo); avaliar uma palavra ao lado do ícone | Média |
-| Descobrir | O aviso "Foi para Candidatas" some em 3 s levando o atalho "Ver" | 2.2.1, 4.1.3 | O mesmo caminho existe pela aba Cozinha; anunciar o aviso; com leitor de tela ativo, mantê-lo até o próximo gesto | Média |
-| Avaliação | Meia estrela exige tocar na metade esquerda, cerca de 23 px | 2.5.8, H7 | Tocar de novo na mesma estrela alterna entre cheia e meia; no leitor, ajuste de 0,5 em 0,5 | Média |
-| Coleção (Histórico) | Estrelas de 12 px sem o número da nota | 1.1.1, 1.4.4 | Mostrar o número ao lado ("4,0") | Média |
-| Todas com folhas | Foco ao abrir e fechar as folhas | 2.4.3, 2.1.2 | Foco no título ao abrir e de volta no botão ao fechar; botão voltar do Android fecha a folha | Média |
-| Todas com a panela | Animações em loop por mais de 5 s (panela, vapor, aranha, brilho das medalhas) e durações acima dos 300 ms do §1.6 | 2.2.2, H8 | Parar os loops após alguns ciclos ou com "reduzir movimento"; exceção no §1.6 só para a ilustração (ver PANELA.md); nunca bloquear toques | Média |
-| Todas | O nome da tela nem sempre é anunciado ao chegar nela | 2.4.2 | Cada tela anuncia o título ("Descobrir", "Cozinha", "Avaliar prato") como cabeçalho | Média |
-| Erros | "PANELA QUEIMADA" é uma metáfora e pode não ser entendida por todos | H2 | Usar só como rótulo; o título diz o problema em linguagem direta ("Sem conexão por aqui") | Baixa |
-| Restrições, Culinárias | Ícone ou bandeira voando até a panela | 2.2.2, P6 | Não atrasar o próximo toque; desligar com "reduzir movimento" (já no protótipo) | Baixa |
-| Descobrir, Coleção | Não há explicação de evoluções, trilhas e badges para quem chega | H10, 3.2.6 | Ajuda curta, sempre no mesmo lugar (por exemplo, um "?" no topo da Coleção) | Baixa |
+| Tela | Achado | Referência | Correção | Prioridade | Status |
+| --- | --- | --- | --- | --- | --- |
+| Todas | Textos de 10 a 12 px ("NÍVEL", "Em breve", selos, contadores, nomes nas grades) são pequenos para ler a 50 cm | 1.4.4, P2 | Nada abaixo de 12 px; corpo ≥ 16 px; textos de apoio ≥ 14 px; rótulos em maiúsculas de 11–12 px só quando curtos | Alta | Aplicado |
+| Todas | Com a fonte do sistema em 200%, quebram as pílulas de uma linha, o nome do prato no topo da receita, as 4 abas da Coleção e os resumos dos rodapés | 1.4.4, 1.4.10, 1.4.12 | Permitir duas linhas, abas roláveis e botões que crescem em altura; testar cada tela a 200% | Alta | Pendente |
+| Todas | 6 combinações de cor abaixo do contraste mínimo | 1.4.3, 1.4.11 | Aplicar as correções da tabela de contraste nos tokens do tema | Alta | Aplicado |
+| Receita (passo a passo) | Seguir a receita de longe, com as mãos ocupadas | P1, P2, P3 | Botão "Aa" para letra grande (24–28 px); Anterior e Próximo com 56 dp; tela acesa durante o preparo | Alta | Pendente |
+| Perfil | O X que remove uma restrição tem 32 px (passa nos 24 px da WCAG, não nos 48 dp do projeto) | 2.5.8, P3 | Área de toque de 48 dp (`hitSlop`), sem mudar o desenho | Alta | Pendente |
+| Cozinha | O alerta de compatibilidade só aparece ao tocar no selo | P4, 1.4.1, 4.1.2 | Com alerta, o próprio selo diz "Compatibilidade não confirmada", em texto e no leitor de tela; validar contra o §1.4c | Alta | Pendente |
+| Descobrir | Cartão lido aos pedaços pelo leitor e arraste sem alternativa no leitor | 1.3.1, 2.5.7, 4.1.2 | Cartão lido como um item, com as ações "Quero cozinhar" e "Descartar" disponíveis no leitor | Alta | Pendente |
+| Descobrir | Descartar uma sugestão não pode ser desfeito | H3 | "Desfazer" no aviso por alguns segundos depois de descartar | Média | Pendente |
+| Descobrir, Perfil | Dica de curiosidade e consentimento só com ícone e balão temporário | 1.4.13, H6 | Balão abre ao toque e fica até tocar fora; rótulo completo no leitor (já no protótipo); avaliar uma palavra ao lado do ícone | Média | Pendente |
+| Descobrir | O aviso "Foi para Candidatas" some em 3 s levando o atalho "Ver" | 2.2.1, 4.1.3 | O mesmo caminho existe pela aba Cozinha; anunciar o aviso; com leitor de tela ativo, mantê-lo até o próximo gesto | Média | Pendente |
+| Avaliação | Meia estrela exige tocar na metade esquerda, cerca de 23 px | 2.5.8, H7 | Tocar de novo na mesma estrela alterna entre cheia e meia; no leitor, ajuste de 0,5 em 0,5 | Média | Pendente |
+| Coleção (Histórico) | Estrelas de 12 px sem o número da nota | 1.1.1, 1.4.4 | Mostrar o número ao lado ("4,0") | Média | Pendente |
+| Todas com folhas | Foco ao abrir e fechar as folhas | 2.4.3, 2.1.2 | Foco no título ao abrir e de volta no botão ao fechar; botão voltar do Android fecha a folha | Média | Pendente |
+| Todas com a panela | Animações em loop por mais de 5 s (panela, vapor, aranha, brilho das medalhas) e durações acima dos 300 ms do §1.6 | 2.2.2, H8 | Parar os loops após alguns ciclos ou com "reduzir movimento"; exceção no §1.6 só para a ilustração (ver PANELA.md); nunca bloquear toques | Média | Aplicado |
+| Todas | O nome da tela nem sempre é anunciado ao chegar nela | 2.4.2 | Cada tela anuncia o título ("Descobrir", "Cozinha", "Avaliar prato") como cabeçalho | Média | Pendente |
+| Erros | "PANELA QUEIMADA" é uma metáfora e pode não ser entendida por todos | H2 | Usar só como rótulo; o título diz o problema em linguagem direta ("Sem conexão por aqui") | Baixa | Pendente |
+| Restrições, Culinárias | Ícone ou bandeira voando até a panela | 2.2.2, P6 | Não atrasar o próximo toque; desligar com "reduzir movimento" (já no protótipo) | Baixa | Pendente |
+| Descobrir, Coleção | Não há explicação de evoluções, trilhas e badges para quem chega | H10, 3.2.6 | Ajuda curta, sempre no mesmo lugar (por exemplo, um "?" no topo da Coleção) | Baixa | Fora (issue Could) |
 
 ## O que as telas já atendem
 
@@ -193,3 +193,12 @@ Estas decisões já estão nos protótipos e devem ser mantidas na implementaç�
 - **Busca tolerante:** as buscas ignoram acentos ("japao" acha Japonesa) e mantêm visíveis os itens já marcados (H6 e H7).
 - **Progresso numerado:** "Passo 2 de 3", "2 de 5" e "Faltam 2" sempre acompanham as barras (H1).
 - **Avaliação acessível pelo teclado:** as estrelas já funcionam como controle ajustável, com setas de 0,5 em 0,5 (2.1.1 e 4.1.2).
+
+## Não conformidades declaradas
+
+- **1.3.4 Orientação (AA):** o app fica travado em retrato (`apps/mobile/app.json`). A paisagem ajudaria com o celular apoiado na bancada, mas exige revisar o layout de todas as telas. Fica registrada como não conformidade e vira uma issue Could, "Suporte a paisagem", começando pela Receita.
+
+## Limites de tempo das animações
+
+O §1.6 de `docs/fase3/ux-onda1a.md` passou a ter três faixas (detalhes em `PANELA.md` §8): transição de interface ≤ 300 ms, feedback de ação ≤ 500 ms e ilustração da panela sem teto, desde que não bloqueie toque, tenha pose parada com "reduzir movimento" e pare os loops ambientes em ~5 s. Só o carregamento segue em loop.
+

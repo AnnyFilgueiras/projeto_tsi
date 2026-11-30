@@ -11,10 +11,10 @@
   --creme: #F3E8CC;
   --amarelo: #FFCA26;
   --laranja: #FB6015;
-  --vermelho: #D42518;
+  --vermelho: #B8231A;
   --creme-escuro: #E6D7B0;
   --tinta: #1F2A1F;
-  --tinta-suave: #5B6450;
+  --tinta-suave: #4F5745;
 
   /* Showcase page (theme-aware) */
   --page-bg: #EDEAE0;
@@ -177,7 +177,7 @@ body {
 .glow { opacity: 0; transition: opacity .6s; }
 
 /* Idle: lid breathes, nothing else moves */
-.screen[data-state="idle"] .lid { animation: breathe 3.6s ease-in-out infinite; }
+.screen[data-state="idle"] .lid { animation: breathe 3.6s ease-in-out 1; }
 
 /* Loading: flame lights, mitt reaches for the knob, lifts the lid, steam escapes */
 .screen[data-state="loading"] .flame { transform: scale(1); }
@@ -192,20 +192,20 @@ body {
 .screen[data-state="offline"] .flame,
 .screen[data-state="failed"] .flame { transform: scale(.7); }
 .screen[data-state="offline"] .flame-inner,
-.screen[data-state="failed"] .flame-inner { animation: flicker .6s ease-in-out infinite alternate; }
+.screen[data-state="failed"] .flame-inner { animation: flicker .6s ease-in-out 8 alternate; }
 .screen[data-state="offline"] .burn,
 .screen[data-state="failed"] .burn { opacity: 1; }
 .screen[data-state="offline"] .lid,
 .screen[data-state="failed"] .lid { transform-origin: 66px 118px; transform: rotate(-9deg) translate(8px, -2px); }
 .screen[data-state="offline"] .smoke circle,
-.screen[data-state="failed"] .smoke circle { animation: smoke 3.2s ease-out infinite; }
+.screen[data-state="failed"] .smoke circle { animation: smoke 3.2s ease-out 1; }
 /* Swap (after “Tentar novamente”): mitt grabs the handle and carries the burned pot away; a fresh pot slides in */
 .screen[data-state="swap"] .pot { animation: pot-swap 2s cubic-bezier(.5,0,.3,1) forwards; }
 .screen[data-state="swap"] .hand { animation: hand-swap 2s cubic-bezier(.5,0,.3,1) forwards; }
 .screen[data-state="swap"] .lid { transform-origin: 66px 118px; animation: lid-swap 2s linear forwards; }
 .screen[data-state="swap"] .burn { animation: burn-swap 2s linear forwards; }
 .screen[data-state="swap"] .smoke { animation: smoke-out 2s linear forwards; }
-.screen[data-state="swap"] .smoke circle { animation: smoke 3.2s ease-out infinite; }
+.screen[data-state="swap"] .smoke circle { animation: smoke 3.2s ease-out 1; }
 .smoke circle:nth-child(2) { animation-delay: .55s !important; }
 .smoke circle:nth-child(3) { animation-delay: 1.1s !important; }
 .smoke circle:nth-child(4) { animation-delay: 1.65s !important; }
@@ -525,7 +525,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <div class="swatch"><b style="background:#F3E8CC"></b><strong>Creme</strong><code>#F3E8CC</code><span>Fundo da tela e texto sobre verde</span></div>
         <div class="swatch"><b style="background:#FFCA26"></b><strong>Amarelo</strong><code>#FFCA26</code><span>Faixa da panela, miolo da chama, punho da luva</span></div>
         <div class="swatch"><b style="background:#FB6015"></b><strong>Laranja</strong><code>#FB6015</code><span>Corpo e tampa da panela, chama</span></div>
-        <div class="swatch"><b style="background:#D42518"></b><strong>Vermelho</strong><code>#D42518</code><span>Só em erro: rótulo “Panela queimada”</span></div>
+        <div class="swatch"><b style="background:#B8231A"></b><strong>Vermelho</strong><code>#B8231A</code><span>Só em erro: rótulo “Panela queimada”</span></div>
       </div>
       <p class="hint">No app, a ilustração pode ser feita com <code>react-native-svg</code> animado por Reanimated (cada grupo vira um <code>Animated.G</code>), ou exportada como Lottie/Rive com três estados nomeados: <code>idle</code>, <code>loading</code> e <code>burnt</code>.</p>
     </div>
@@ -555,7 +555,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       note: 'Sem cadastro nem senha.',
       title: 'Repouso',
       desc: 'Fogo apagado, panela parada. A tampa “respira” 2 px para mostrar que a ilustração está viva sem roubar atenção do botão.',
-      steps: [['0–3,6 s', 'Tampa sobe 2 px e volta, em loop suave (ease-in-out).']]
+      steps: [['0–3,6 s', 'Tampa sobe 2 px e volta uma vez (ease-in-out) e para: loops ambientes não passam de ~5 s (WCAG 2.2.2).']]
     },
     loading: {
       overline: 'PANELADA',
@@ -584,7 +584,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       steps: [
         ['0–0,6 s', 'Tampa gira 9° a partir da borda esquerda e assenta com um pequeno quique.'],
         ['0–1,2 s', 'Base da panela escurece de baixo para cima.'],
-        ['contínuo', 'Fumaça sai da fresta da tampa; chama baixa, tremulando devagar.'],
+        ['até ~5 s', 'Fumaça sai da fresta da tampa; chama baixa, tremulando devagar. Depois a cena para na pose queimada.'],
         ['texto', 'Título “Sem conexão por aqui” e orientação para conferir Wi-Fi ou dados móveis.']
       ]
     },
@@ -599,8 +599,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       steps: [
         ['0–0,6 s', 'Tampa gira 9° a partir da borda esquerda e assenta com um pequeno quique.'],
         ['0–1,2 s', 'Base da panela escurece de baixo para cima (gradiente marrom sobre o laranja).'],
-        ['contínuo', 'Fumaça sai da fresta da tampa: 6 baforadas a cada 0,55 s, que sobem, crescem e somem.'],
-        ['contínuo', 'Chama abaixa para 70% e tremula devagar; sem luva nem ondas de calor.']
+        ['até ~5 s', 'Fumaça sai da fresta da tampa: 6 baforadas a cada 0,55 s, que sobem, crescem e somem.'],
+        ['até ~5 s', 'Chama abaixa para 70% e tremula devagar; sem luva nem ondas de calor.']
       ]
     }
   };
