@@ -4,7 +4,7 @@ Nov 29, 2026
 
 As telas propostas já acertam no essencial: uma ação principal por vez, ações no rodapé, estado mostrado por ícone e texto, respeito a "reduzir movimento" e confirmação antes de remover dados. Faltam ajustes em três frentes: 6 combinações de cor abaixo do contraste mínimo, textos pequenos demais para quem lê de longe e a compatibilidade com leitores de tela, que precisa ser especificada tela a tela.
 
-Os critérios seguem a WCAG 2.2 nível AA e as heurísticas de Nielsen, citadas de memória. O contraste foi calculado com a fórmula da WCAG sobre as cores reais dos protótipos.
+Os critérios seguem a WCAG 2.2 nível AA, conferida na fonte, e as heurísticas de Nielsen. O contraste foi calculado com a fórmula da WCAG sobre as cores reais dos protótipos.
 
 ## Quem usa
 
@@ -22,7 +22,7 @@ Além das personas, as telas precisam funcionar para pessoas acima de 60 anos, p
 
 A análise usa três fontes, cada uma com um papel: a WCAG 2.2 nos níveis A e AA, lida pela WCAG2ICT (a orientação da W3C para software fora da web, como apps); as 10 heurísticas de Nielsen; e os requisitos que vêm do contexto de uso das personas. A versão anterior desta seção misturava as fontes e deixava critérios de fora.
 
-A lista de critérios foi montada de memória, porque o site da W3C não pôde ser acessado nesta sessão. Antes de citar em trabalho acadêmico, confira números e nomes em w3.org/TR/WCAG22 e w3.org/TR/wcag2ict-22.
+Números, níveis e nomes conferidos em 30/11/2026: são 55 critérios A e AA (31 A e 24 AA; o 4.1.1 foi removido na 2.2). Os nomes seguem a [tradução autorizada em português do Brasil](https://www.w3.org/Translations/WCAG22-pt-BR/) (Ceweb.br, 27/03/2025); a aplicação a apps segue a [WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/) (W3C Group Note, 11/12/2025).
 
 ### WCAG 2.2, níveis A e AA
 
@@ -30,51 +30,51 @@ Dos critérios A e AA, 45 se aplicam às telas (o 3.2.6 só quando houver ajuda)
 
 | Critério | Nível | Onde e o que exige nas telas |
 | --- | --- | --- |
-| 1.1.1 Conteúdo não textual | A | Fotos dos pratos com o nome do prato; bandeiras, panela, confete e teia marcadas como decorativas; medalhas e selos com texto |
-| 1.3.1 Informações e relações | A | Grupos de alergia, abas e listas expostos como estrutura (cabeçalho, aba, lista), não só pelo visual |
-| 1.3.2 Sequência com significado | A | Ordem de leitura igual à visual: nos cartões, selo, tempo, nome, culinária |
-| 1.3.3 Características sensoriais | A | Instruções não dependem só de forma ou posição ("toque no círculo verde") |
+| 1.1.1 Conteúdo Não Textual | A | Fotos dos pratos com o nome do prato; bandeiras, panela, confete e teia marcadas como decorativas; medalhas e selos com texto |
+| 1.3.1 Informações e Relações | A | Grupos de alergia, abas e listas expostos como estrutura (cabeçalho, aba, lista), não só pelo visual |
+| 1.3.2 Sequência com Significado | A | Ordem de leitura igual à visual: nos cartões, selo, tempo, nome, culinária |
+| 1.3.3 Características Sensoriais | A | Instruções não dependem só de forma ou posição ("toque no círculo verde") |
 | 1.3.4 Orientação | AA | **Não conformidade declarada:** o app fica travado em retrato (`apps/mobile/app.json`). Ver "Não conformidades declaradas" |
-| 1.3.5 Identificar o propósito da entrada | AA | Futuros campos Nome e E-mail do Perfil com tipo declarado, para preenchimento automático |
-| 1.4.1 Uso de cor | A | Selos de alérgenos, chips marcados e erros com ícone e texto além da cor |
-| 1.4.3 Contraste mínimo | AA | Texto ≥ 4,5:1; as 3 combinações de texto que falhavam foram corrigidas nos tokens (tabela de contraste) |
-| 1.4.4 Redimensionar texto | AA | Fonte do sistema até 200% sem cortar texto nem perder função |
-| 1.4.5 Imagens de texto | AA | Nenhum texto dentro de imagem; os carimbos "QUERO!" e os rótulos são texto real |
-| 1.4.10 Refluxo | AA | A WCAG2ICT adapta o critério a software; na prática, com fonte grande o conteúdo quebra linha em vez de rolar para os lados |
-| 1.4.11 Contraste não textual | AA | Contornos, círculos de marcação e barras ≥ 3:1; 3 falham (tabela de contraste) |
-| 1.4.12 Espaçamento de texto | AA | Aumentar entrelinha e espaçamento não corta texto; no app, vale como teste junto com o 1.4.4 |
-| 1.4.13 Conteúdo em foco ou toque | AA | Os balões da dica e do cadeado podem ser fechados, ficam visíveis enquanto lidos e não escondem outro conteúdo |
+| 1.3.5 Identificar o Propósito de Entrada | AA | Futuros campos Nome e E-mail do Perfil com tipo declarado, para preenchimento automático |
+| 1.4.1 Uso de Cores | A | Selos de alérgenos, chips marcados e erros com ícone e texto além da cor |
+| 1.4.3 Contraste (Mínimo) | AA | Texto ≥ 4,5:1; as 3 combinações de texto que falhavam foram corrigidas nos tokens (tabela de contraste) |
+| 1.4.4 Redimensionar Texto | AA | Fonte do sistema até 200% sem cortar texto nem perder função |
+| 1.4.5 Imagens de Texto | AA | Nenhum texto dentro de imagem; os carimbos "QUERO!" e os rótulos são texto real |
+| 1.4.10 Realinhar | AA | A WCAG2ICT adapta o critério a software; na prática, com fonte grande o conteúdo quebra linha em vez de rolar para os lados |
+| 1.4.11 Contraste Não textual | AA | Contornos, círculos de marcação e barras ≥ 3:1; as 3 que falhavam foram corrigidas (tabela de contraste) |
+| 1.4.12 Espaçamento de Texto | AA | Aumentar entrelinha e espaçamento não corta texto; no app, vale como teste junto com o 1.4.4 |
+| 1.4.13 Conteúdo em foco por mouse ou teclado | AA | Os balões da dica e do cadeado podem ser fechados, ficam visíveis enquanto lidos e não escondem outro conteúdo |
 | 2.1.1 Teclado | A | Tudo funciona com teclado externo e com acesso por botão (switch), inclusive descartar e aprovar sugestões |
-| 2.1.2 Sem armadilha de teclado | A | Folhas inferiores sempre podem ser fechadas pelo teclado e pelo botão voltar |
+| 2.1.2 Sem Bloqueio do Teclado | A | Folhas inferiores sempre podem ser fechadas pelo teclado e pelo botão voltar |
 | 2.2.1 Tempo ajustável | A | Avisos temporários ("Foi para Candidatas") não são o único caminho para a ação |
-| 2.2.2 Pausar, parar, ocultar | A | Animações em loop por mais de 5 s ao lado de conteúdo (panela respirando, vapor, aranha, brilho das medalhas) precisam de forma de parar |
-| 2.3.1 Três flashes | A | Nada pisca mais de 3 vezes por segundo, nem o confete da celebração |
-| 2.4.2 Título da página | A | Pela WCAG2ICT vale para o título do app ou da tela; cada tela anuncia seu título ("Descobrir", "Cozinha") |
-| 2.4.3 Ordem do foco | A | Foco segue a ordem lógica; ao abrir uma folha vai para ela e volta ao fechar |
-| 2.4.4 Finalidade do link | A | Botões com nome claro fora de contexto ("Ver" vira "Ver Candidatas" no leitor) |
-| 2.4.6 Cabeçalhos e rótulos | AA | Títulos de seção e rótulos de campo descrevem o conteúdo ("Relato pessoal", "Sua nota") |
-| 2.4.7 Foco visível | AA | Contorno amarelo de foco em todo elemento interativo (já nos protótipos) |
-| 2.4.11 Foco não encoberto | AA | O foco não fica escondido sob o rodapé fixo, a barra de abas ou um aviso |
-| 2.5.1 Gestos de ponteiro | A | Gestos de mais de um dedo ou de trajeto têm alternativa de um toque |
-| 2.5.2 Cancelamento do ponteiro | A | A ação dispara ao soltar o dedo; arrastar o cartão de volta cancela |
-| 2.5.3 Rótulo no nome | A | O nome lido pelo leitor contém o texto visível do botão |
-| 2.5.4 Ativação por movimento | A | Nenhuma ação por sacudir ou inclinar o celular |
+| 2.2.2 Colocar em Pausa, Parar, Ocultar | A | Animações em loop por mais de 5 s ao lado de conteúdo (panela respirando, vapor, aranha, brilho das medalhas) precisam de forma de parar |
+| 2.3.1 Três Flashes ou Abaixo do Limite | A | Nada pisca mais de 3 vezes por segundo, nem o confete da celebração |
+| 2.4.2 Página com Título | A | A WCAG2ICT troca por "Software com título", onde a plataforma tem título de tela; cada tela anuncia seu título ("Descobrir", "Cozinha") |
+| 2.4.3 Ordem do Foco | A | Foco segue a ordem lógica; ao abrir uma folha vai para ela e volta ao fechar |
+| 2.4.4 Finalidade do Link (Em contexto) | A | Botões com nome claro fora de contexto ("Ver" vira "Ver Candidatas" no leitor) |
+| 2.4.6 Cabeçalhos e Rótulos | AA | Títulos de seção e rótulos de campo descrevem o conteúdo ("Relato pessoal", "Sua nota") |
+| 2.4.7 Foco Visível | AA | Contorno amarelo de foco em todo elemento interativo (já nos protótipos) |
+| 2.4.11 Foco não Obscurecido (Mínimo) | AA | O foco não fica escondido sob o rodapé fixo, a barra de abas ou um aviso |
+| 2.5.1 Gestos de Acionamento | A | Gestos de mais de um dedo ou de trajeto têm alternativa de um toque |
+| 2.5.2 Cancelamento de Acionamento | A | A ação dispara ao soltar o dedo; arrastar o cartão de volta cancela |
+| 2.5.3 Rótulo em Nome | A | O nome lido pelo leitor contém o texto visível do botão |
+| 2.5.4 Atuação por Movimento | A | Nenhuma ação por sacudir ou inclinar o celular |
 | 2.5.7 Movimentos de arrastar | AA | Arrastar o cartão de Descobrir tem os botões como alternativa (já atendido) |
-| 2.5.8 Tamanho do alvo (mínimo) | AA | Mínimo de 24 × 24 px; o projeto adota 48 dp, mais exigente, como as diretrizes do Android |
-| 3.1.1 Idioma da página | A | App declarado em português para o leitor usar a voz certa |
-| 3.1.2 Idioma das partes | AA | Nomes estrangeiros ("Spaghetti alla Carbonara", "Pad Thai") podem ser marcados no idioma de origem; a WCAG2ICT aceita isso de forma mais flexível em software |
-| 3.2.1 Em foco | A | Focar um elemento não muda de tela nem abre nada |
-| 3.2.2 Em entrada | A | Marcar um chip ou uma cozinha não salva nem navega sozinho |
-| 3.2.3 Navegação consistente | AA | A WCAG2ICT o aplica a "conjuntos de software"; no app, abas e voltar sempre no mesmo lugar |
-| 3.2.4 Identificação consistente | AA | O mesmo nome e ícone para a mesma função em todas as telas ("Tentar novamente", selos) |
-| 3.2.6 Ajuda consistente | A | Se houver ajuda (explicação dos selos, das trilhas), fica sempre no mesmo lugar |
-| 3.3.1 Identificação de erro | A | Erros descritos em texto: consentimento faltando, sem conexão, falha |
-| 3.3.2 Rótulos ou instruções | A | "Sua nota (obrigatória)", "Relato (opcional)", busca com rótulo |
-| 3.3.3 Sugestão de erro | AA | O erro diz como resolver ("Marque o consentimento para salvar", "Confira o Wi-Fi") |
-| 3.3.4 Prevenção de erro (dados) | AA | Remover restrição pede confirmação (dado de saúde) |
-| 3.3.7 Entrada redundante | A | O que foi preenchido não é pedido de novo após erro (seleção e avaliação mantidas) |
-| 4.1.2 Nome, função, valor | A | Todo controle com nome, papel e estado no leitor de tela (seção Leitores de tela) |
-| 4.1.3 Mensagens de status | AA | Carregando, salvo, erro e "Foi para Candidatas" anunciados sem mover o foco |
+| 2.5.8 Tamanho do Alvo (Mínimo) | AA | Mínimo de 24 × 24 px; o projeto adota 48 dp, mais exigente, como as diretrizes do Android |
+| 3.1.1 Idioma da Página | A | App declarado em português para o leitor usar a voz certa |
+| 3.1.2 Idioma das Partes | AA | Nomes estrangeiros ("Spaghetti alla Carbonara", "Pad Thai") podem ser marcados no idioma de origem; a WCAG2ICT aplica o critério direto, e só a norma europeia EN 301 549 o dispensa em software |
+| 3.2.1 Em Foco | A | Focar um elemento não muda de tela nem abre nada |
+| 3.2.2 Em Entrada | A | Marcar um chip ou uma cozinha não salva nem navega sozinho |
+| 3.2.3 Navegação Consistente | AA | A WCAG2ICT o aplica só a "conjuntos de software" (raros); mantido como boa prática entre as telas: abas e voltar sempre no mesmo lugar |
+| 3.2.4 Identificação Consistente | AA | Pela WCAG2ICT, também só para conjuntos de software; mantido como boa prática: o mesmo nome e ícone para a mesma função em todas as telas ("Tentar novamente", selos) |
+| 3.2.6 Ajuda Consistente | A | Pela WCAG2ICT, também só para conjuntos de software; mantido como boa prática: se houver ajuda (explicação dos selos, das trilhas), fica sempre no mesmo lugar |
+| 3.3.1 Identificação do Erro | A | Erros descritos em texto: consentimento faltando, sem conexão, falha |
+| 3.3.2 Rótulos ou Instruções | A | "Sua nota (obrigatória)", "Relato (opcional)", busca com rótulo |
+| 3.3.3 Sugestão de Erro | AA | O erro diz como resolver ("Marque o consentimento para salvar", "Confira o Wi-Fi") |
+| 3.3.4 Prevenção de erros (legais, financeiros, de dados) | AA | Remover restrição pede confirmação (dado de saúde) |
+| 3.3.7 Entrada Redundante | A | O que foi preenchido não é pedido de novo após erro (seleção e avaliação mantidas) |
+| 4.1.2 Nome, Função, Valor | A | Todo controle com nome, papel e estado no leitor de tela (seção Leitores de tela) |
+| 4.1.3 Mensagens de Status | AA | Carregando, salvo, erro e "Foi para Candidatas" anunciados sem mover o foco |
 
 Não se aplicam: 1.2.1 a 1.2.5 (áudio e vídeo), 1.4.2 (controle de áudio), 2.1.4 (atalhos de tecla), 2.4.1 (pular blocos; a WCAG2ICT o trata como específico de conjuntos de páginas), 2.4.5 (várias formas de achar uma página; idem), 3.3.8 (autenticação; o MVP usa conta anônima, mas passa a valer quando houver login). O 4.1.1 foi retirado na WCAG 2.2.
 
