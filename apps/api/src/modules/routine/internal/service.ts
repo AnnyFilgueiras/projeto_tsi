@@ -2,12 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseClient } from '../../../db/client.js';
 import { executeIdempotentHttpMutation } from '../../../shared/http-idempotency.js';
 import { businessRuleProblem, notFoundProblem, ProblemError } from '../../../shared/problem.js';
-import type { Tx } from '../../../shared/tx.js';
-import type {
-  RoutinePublicPort,
-  SuggestionExclusions,
-  SuggestionRecord,
-} from '../public/routine-public.js';
+import type { SuggestionExclusions, SuggestionRecord } from '../public/routine-public.js';
 import type { InsertSuggestionInput, RoutineSuggestionStore } from './repository.js';
 
 export interface RoutineSuggestionServiceDeps {
@@ -20,7 +15,7 @@ export interface RoutineSuggestionServiceDeps {
  * Owns the suggestion lifecycle (`presented` -> `candidate` | `discarded`) and its
  * idempotent online transitions (UC02, RN11, P05).
  */
-export class RoutineSuggestionService implements RoutinePublicPort {
+export class RoutineSuggestionService {
   private readonly dbClient: DatabaseClient;
   private readonly store: RoutineSuggestionStore;
   private readonly clock: () => Date;
@@ -219,9 +214,5 @@ export class RoutineSuggestionService implements RoutinePublicPort {
 
   async listCandidateSuggestions(accountId: string): Promise<readonly SuggestionRecord[]> {
     return this.store.listCandidateSuggestions(accountId);
-  }
-
-  async deleteData(accountId: string, tx: Tx): Promise<void> {
-    await this.store.deleteData(accountId, tx);
   }
 }

@@ -353,13 +353,14 @@ export function buildApp(deps: BuildAppDeps) {
 
     const routineModule = createRoutineModule({
       dbClient: deps.dbClient,
+      authGuard,
       clock: deps.clock,
     });
 
     const syncModule = createSyncModule({
       dbClient: deps.dbClient,
       authGuard,
-      appliers: [...profileModule.appliers, ...progressModule.appliers],
+      appliers: [...profileModule.appliers, ...progressModule.appliers, ...routineModule.appliers],
       downloadSetPorts: {
         profileQuery: profileModule.query,
         restrictionsForOwnerSync: profileModule.restrictionsForOwnerSync,
@@ -391,6 +392,7 @@ export function buildApp(deps: BuildAppDeps) {
 
     identityModule.registerRoutes(app);
     profileModule.registerRoutes(app);
+    routineModule.registerRoutes(app);
     syncModule.registerRoutes(app);
     catalogModule.registerRoutes(app);
     suggestionSearchModule.registerRoutes(app);

@@ -1,7 +1,7 @@
 import type { Tx } from '../../../shared/tx.js';
-import type { SuggestionStatus } from '../internal/schema.js';
+import type { PlanPeriod, RoutineItemStatus, SuggestionStatus } from '../internal/schema.js';
 
-export type { SuggestionStatus };
+export type { PlanPeriod, RoutineItemStatus, SuggestionStatus };
 
 export interface SuggestionRecord {
   readonly id: string;
@@ -18,11 +18,23 @@ export interface SuggestionExclusions {
   readonly discardedDishIdsInSession: readonly string[];
 }
 
+export interface RoutineItemDto {
+  readonly id: string;
+  readonly dishId: string;
+  readonly prepDate: string;
+  readonly status: RoutineItemStatus;
+}
+
+export interface RoutinePlanDto {
+  readonly id: string;
+  readonly period: PlanPeriod;
+  readonly startDate: string;
+  readonly items: readonly RoutineItemDto[];
+  readonly shoppingList: null;
+}
+
 /**
- * Public facade for the routine module (P06, S1, RN11).
- *
- * Wave 1A exposes the suggestion lifecycle (`presented`, `candidate`, `discarded`).
- * Meal plans, routine items, and shopping lists extend this boundary in Wave 1B.
+ * Public facade for the routine module (P06, S1, RN11, RN12).
  */
 export interface RoutinePublicPort {
   getSuggestionExclusions(accountId: string, sessionKey: string): Promise<SuggestionExclusions>;
@@ -43,5 +55,6 @@ export interface RoutinePublicPort {
     idempotencyKey: string,
   ): Promise<void>;
   listCandidateSuggestions(accountId: string): Promise<readonly SuggestionRecord[]>;
+  listActivePlans(accountId: string, referenceNow?: Date): Promise<readonly RoutinePlanDto[]>;
   deleteData(accountId: string, tx: Tx): Promise<void>;
 }
