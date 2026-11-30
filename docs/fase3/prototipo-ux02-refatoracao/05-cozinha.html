@@ -254,6 +254,8 @@ button.seal { appearance: none; border: 0; background: none; font-family: inheri
 .ask { margin: 0 !important; font-size: 16px !important; font-weight: 800; }
 .pick { width: 100%; min-height: 56px; appearance: none; font: inherit; color: var(--tinta); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 1.5px solid transparent; background: var(--creme); }
 .pick[aria-checked="true"] { border-color: var(--verde); background: var(--creme-claro); }
+.pick:disabled { cursor: default; background: transparent; }
+.pick:disabled .mini, .pick:disabled .radio { opacity: .4; }
 .radio { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid #8C8370; }
 .pick[aria-checked="true"] .radio { border-color: var(--verde); background: var(--verde); box-shadow: inset 0 0 0 4px var(--creme-claro); }
 .chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px; scrollbar-width: none; }
@@ -407,7 +409,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <li><strong>Ações lado a lado, na largura do cartão.</strong> “Concluir” (contorno) e “Continuar” (verde) dividem a largura meio a meio, com 40 px de altura e área de toque de 48 dp (<code>hitSlop</code>). Os dois parecem botões, e o principal continua sendo o verde.</li>
         <li><strong>O alerta aparece sem toque.</strong> Um prato com alerta de compatibilidade mostra “Compatibilidade não confirmada” no próprio cartão, num aviso compacto com contorno tijolo, igual ao da Receita (§1.4c). O selo continua abrindo a folha com o motivo. Os textos são os fixos de hoje (A06); só a explicação de “Verificado” é nova.</li>
         <li><strong>Sem contadores nas seções</strong> (RN12), para a lista não parecer uma pilha de tarefas atrasadas.</li>
-        <li><strong>Plano da semana numa faixa de dias.</strong> Entre o título e as seções, uma faixa rolável a partir de hoje (até 15 dias) com miniaturas dos pratos de cada dia. Hoje fica sempre em verde. Pratos de dias que passaram ficam num item “Pendentes”, sem vermelho, sem número e sem “atrasado” (RN12, RNF09).</li>
+        <li><strong>Plano da semana numa faixa de dias.</strong> Entre o título e as seções, uma faixa rolável a partir de hoje (até 14 dias) com miniaturas dos pratos de cada dia. Hoje fica sempre em verde. Pratos de dias que passaram ficam num item “Pendentes”, sem vermelho, sem número e sem “atrasado” (RN12, RNF09).</li>
       </ol>
     </div>
   </section>
@@ -576,14 +578,16 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       return { id: 'plan-2', period: 'week', startDate: s, endDate: planEnd(s, 'week'), items: [item('onigiri', s), item('ratatouille', '2026-12-05'), item('guaca', '2026-12-06')] };
     }
     const s = '2026-11-26';
-    const items = [item('homus', '2026-11-27', 'completed'), item('padthai', TODAY), item('onigiri', TOMORROW),
-      item('guaca', '2026-12-03'), item('homus', '2026-12-03'), item('ratatouille', '2026-12-05'), item('tacos', '2026-12-08')];
-    if (kind === 'pending') items.push(item('guaca', '2026-11-28'), item('onigiri', '2026-11-29'));
+    // The API accepts each dish once per plan, so the sample never repeats one; "pending" moves two dishes to past days.
+    // Ratatouille stays out so "Adicionar prato" shows one free candidate next to the ones already in the plan.
+    const past = kind === 'pending';
+    const items = [item('padthai', TODAY), item('onigiri', TOMORROW), item('guaca', past ? '2026-11-28' : '2026-12-03'),
+      item('homus', past ? '2026-11-29' : '2026-12-03'), item('tacos', '2026-12-08')];
     return { id: 'plan-1', period: 'fortnight', startDate: s, endDate: planEnd(s, 'fortnight'), items };
   }
   const pendingItems = () => S.plan ? S.plan.items.filter(i => i.prepDate < TODAY && i.status === 'planned') : [];
   // The strip, and the dates offered to add or reschedule: from today (or the plan start, if later) to the plan end
-  const planDays = () => S.plan ? range(S.plan.startDate > TODAY ? S.plan.startDate : TODAY, S.plan.endDate).slice(0, 15) : [];
+  const planDays = () => S.plan ? range(S.plan.startDate > TODAY ? S.plan.startDate : TODAY, S.plan.endDate) : [];
 
   const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
   const HISTORY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4.5l3 1.8"/></svg>';
@@ -749,9 +753,13 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const cur = iso === current;
     return `<button type="button" class="chip" role="radio" aria-checked="${iso === sel}" data-act="${act}" data-iso="${iso}" data-k="${act}-${iso}" aria-label="${spoken(iso)}${cur ? ', dia atual' : ''}"${cur ? ' disabled' : ''}><span>${shortLabel(iso)}</span><b>${dnum(iso)}</b></button>`;
   }).join('')}</div>`;
+  // The one place that knows "one dish per plan" (API rule); drop it when the plan accepts repeats.
+  const inPlan = id => S.plan ? S.plan.items.find(i => i.dishId === id) : null;
   const pick = id => {
     const d = DISHES[id];
-    return `<button type="button" class="pick" role="radio" aria-checked="${P.pick === id}" data-act="pick" data-id="${id}" data-k="pick-${id}"><span class="mini" style="background:${d.bg}" aria-hidden="true">${plate(d.colors)}</span><span class="pn">${d.name}</span><span class="radio" aria-hidden="true"></span></button>`;
+    const taken = inPlan(id);
+    const sub = taken ? `<span class="pd">No plano · ${shortLabel(taken.prepDate)} ${dnum(taken.prepDate)}</span>` : '';
+    return `<button type="button" class="pick" role="radio" aria-checked="${P.pick === id}" data-act="pick" data-id="${id}" data-k="pick-${id}"${taken ? ` disabled aria-label="${d.name}, no plano em ${spoken(taken.prepDate)}"` : ''}><span class="mini" style="background:${d.bg}" aria-hidden="true">${plate(d.colors)}</span><span class="pn">${d.name}${sub}</span><span class="radio" aria-hidden="true"></span></button>`;
   };
   function row(it, withDate) {
     const d = DISHES[it.dishId];
@@ -777,7 +785,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     } else if (P.mode === 'add') {
       html = `${backBtn()}<h3 id="sheet-t">Adicionar prato</h3>
         <p class="flabel" id="lbl-dish">Candidata</p>
-        ${S.candidates.length ? `<div class="picks" role="radiogroup" aria-labelledby="lbl-dish">${S.candidates.map(pick).join('')}</div>` : '<p class="sub">Nenhuma candidata. Aprove pratos em Descobrir.</p>'}
+        ${S.candidates.length ? `<div class="picks" role="radiogroup" aria-labelledby="lbl-dish">${S.candidates.map(pick).join('')}</div>${S.candidates.every(inPlan) ? '<p class="sub">Todas as candidatas já estão no plano.</p>' : ''}` : '<p class="sub">Nenhuma candidata. Aprove pratos em Descobrir.</p>'}
         <p class="flabel" id="lbl-day">Dia</p>${chips(planDays(), P.pickDay, 'lbl-day', 'pickday')}
         ${noteFor('add')}
         ${P.busy === 'add' ? busyBtn('add-go', 'Adicionando…') : `<button class="btn full" type="button" data-act="doadd" data-k="add-go"${P.pick && P.pickDay ? '' : ' disabled'}>Adicionar</button>`}`;
@@ -916,7 +924,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     failed: { title: 'Falha', desc: 'A leitura local falhou. A panela grande queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Não deu para abrir sua cozinha · Tente de novo.”'], ['leitor', '“Não deu para abrir sua cozinha. Tente de novo” anunciado como alerta.']] },
 
     noplan: { title: 'Plano · Sem plano', desc: 'Nenhum plano contém hoje e não há plano futuro. No lugar da faixa, um convite. “Criar plano” abre a folha: duração Semana ou Quinzena e o dia de início (hoje por padrão, até 6 dias à frente).', facts: [['convite', '“Planeje seus pratos” + botão “Criar plano”. Mesma altura da faixa, então as seções não pulam.'], ['folha', '“Novo plano” · Duração: Semana | Quinzena · Começa: Hoje 30, Amanhã 1, Qua 2… · “Até domingo, 6 de dezembro” · botão “Criar plano” → “Criando…” → aviso “Plano criado”.'], ['dados', '`createPlan({ period: "week" | "fortnight", startDate })`; o fim sai de `computePlanEndDate` (início + 6 ou + 13). Períodos não se sobrepõem: se a API recusar (`rejected`), “Já existe um plano nessas datas.”'], ['foco', 'Ao criar, a folha fecha e o foco vai para o dia de início na faixa.']] },
-    withplan: { title: 'Plano · Com plano', desc: 'Plano de quinzena de 26/11 a 9/12. A faixa começa hoje (o que vier por último entre hoje e o início do plano) e rola com encaixe por dia até o fim do plano. Toque num dia para ver os pratos, reagendar, remover ou adicionar.', facts: [['faixa', '58 × 84 px por dia, rótulo “Hoje”, “Amanhã” ou dia da semana, com o número sempre embaixo. Hoje em verde, independente de lembretes. Faixa com 88 px no total.'], ['miniaturas', 'Até 3 por dia; com mais, 2 e “+N”. Dia vazio mostra um círculo tracejado. Prato cozinhado mostra um visto.'], PLAN_SR, ['folha do dia', 'Título com a data (“Segunda, 30 de novembro”), etiqueta “Hoje”/“Amanhã”, cada prato com “Reagendar” e “Remover”, e “Adicionar prato” no fim. Dia sem pratos: “Nada planejado.”'], ['remover', 'Pede confirmação na própria linha: “Tirar do plano?” · Cancelar | Remover → “Removendo…” → aviso “Removido do plano”.'], ['offline', 'Ler o plano funciona sem rede: a faixa vem da cópia local (`loadCurrentPlan`).']] },
+    withplan: { title: 'Plano · Com plano', desc: 'Plano de quinzena de 26/11 a 9/12. A faixa começa hoje (o que vier por último entre hoje e o início do plano) e rola com encaixe por dia até o fim do plano. Toque num dia para ver os pratos, reagendar, remover ou adicionar.', facts: [['faixa', '58 × 84 px por dia, rótulo “Hoje”, “Amanhã” ou dia da semana, com o número sempre embaixo. Hoje em verde, independente de lembretes. Faixa com 88 px no total.'], ['miniaturas', 'Até 3 por dia; com mais, 2 e “+N”. Dia vazio mostra um círculo tracejado. Prato cozinhado mostra um visto.'], PLAN_SR, ['folha do dia', 'Título com a data (“Segunda, 30 de novembro”), etiqueta “Hoje”/“Amanhã”, cada prato com “Reagendar” e “Remover”, e “Adicionar prato” no fim. Dia sem pratos: “Nada planejado.”'], ['remover', 'Pede confirmação na própria linha: “Tirar do plano?” · Cancelar | Remover → “Removendo…” → aviso “Removido do plano”.'], ['adicionar', 'Cada prato entra uma vez por plano (regra da API): na lista de candidatas, o que já está no plano fica apagado e desabilitado, com “No plano · Qui 3”. Se todas estiverem, “Todas as candidatas já estão no plano.”'], ['offline', 'Ler o plano funciona sem rede: a faixa vem da cópia local (`loadCurrentPlan`).']] },
     emptyplan: { title: 'Plano · Plano vazio', desc: 'Existe um plano de semana começando hoje, ainda sem pratos. Cada dia mostra só o círculo tracejado. Toque num dia e em “Adicionar prato”.', facts: [['adicionar', 'Folha “Adicionar prato”: Voltar · Candidata (lista com miniatura e nome, uma escolha) · Dia (chips do período, já marcado o dia tocado) · botão “Adicionar” (desabilitado até escolher a candidata) → “Adicionando…” → volta ao dia escolhido com o aviso “Adicionado para quarta, 2”.'], ['sem candidatas', '“Nenhuma candidata. Aprove pratos em Descobrir.”'], ['leitor', 'Candidatas e dias como grupos de opção (`accessibilityRole="radio"` com `accessibilityState={{ checked }}`); o aviso de sucesso é anunciado.']] },
     planloading: { title: 'Plano · Carregando', desc: 'A cópia local do plano ainda está sendo lida. Seis dias-esqueleto ocupam o lugar da faixa, com a mesma altura.', facts: [['leitor', 'Faixa com `accessibilityState={{ busy: true }}` e rótulo “Carregando o plano”.']] },
     planoffline: { title: 'Plano · Sem rede (ação)', desc: 'O plano aparece normalmente, porque a leitura é local. A primeira escrita falha: adicionar, reagendar, remover ou criar mostram o aviso na própria folha e nada muda. Tocar de novo no mesmo botão funciona.', facts: [['aviso', '“PANELA QUEIMADA · Sem conexão. Nada mudou.”, logo acima do botão da ação (na remoção, dentro da linha).'], ['dados', 'Os casos de uso devolvem `offline` com um `retry`; o botão reenvia com o mesmo id e a mesma chave (`Idempotency-Key`/`opId`), então tocar duas vezes não duplica.'], ['leitor', 'O aviso é anunciado como alerta e o foco fica no botão da ação.']] },

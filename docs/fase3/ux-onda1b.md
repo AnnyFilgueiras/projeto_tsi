@@ -22,7 +22,7 @@ Uma faixa entre o título "Cozinha" e o seletor `Em preparo | Candidatas`, com 1
 ### 1.2 Anatomia
 
 - **Faixa:** 88 px de altura, de borda a borda (o conteúdo começa alinhado aos 20 px da tela). Rola na horizontal com encaixe por dia. Em 360 dp cabem cerca de 5 dias, e o 6º aparece cortado, como dica de que há mais.
-- **Período mostrado:** começa no que vier por último entre **hoje** e o **início do plano** e vai até o fim do plano (no máximo 15 dias, numa quinzena). Dias que já passaram não aparecem.
+- **Período mostrado:** começa no que vier por último entre **hoje** e o **início do plano** e vai até o fim do plano (no máximo 14 dias, numa quinzena). Dias que já passaram não aparecem.
 - **Dia (58 × 84 px):** rótulo em cima (14 px), número embaixo (20 px) e uma linha de miniaturas dos pratos (22 px, sobrepostas).
   - Rótulos: "Hoje", "Amanhã" e depois o dia da semana abreviado ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"). O número aparece sempre, porque numa quinzena o mesmo dia da semana se repete.
   - Até 3 miniaturas; com mais, 2 miniaturas e "+N".
@@ -67,6 +67,7 @@ Uma faixa entre o título "Cozinha" e o seletor `Em preparo | Candidatas`, com 1
 **Adicionar prato**
 1. Na folha do dia, "Adicionar prato".
 2. Vista "Adicionar prato": "Voltar"; "Candidata" com a lista das candidatas (uma escolha); "Dia" com chips dos dias do plano a partir de hoje, já marcado o dia tocado; botão "Adicionar", desabilitado até escolher a candidata.
+   - A API aceita cada prato uma vez por plano. A candidata que já está no plano fica apagada e desabilitada, com "No plano · Qui 3" (leitor: "Guacamole Fresco com Tortilhas de Milho, no plano em quinta, 3 de dezembro"). Se todas estiverem no plano: "Todas as candidatas já estão no plano." A regra fica num predicado só no app, para sair quando o plano aceitar pratos repetidos (ver §4).
 3. "Adicionar" vira "Adicionando…".
 4. Deu certo: a folha vai para o dia escolhido (pode não ser o tocado) e anuncia "Adicionado para quarta, 2" ("para hoje" e "para amanhã" quando for o caso). A faixa atualiza.
 5. Sem rede: aviso inline; nada muda; o mesmo botão reenvia com o mesmo `retry` (`itemId` e `Idempotency-Key`).
@@ -176,6 +177,8 @@ Regras:
 - **Plano futuro:** a faixa começa no 1º dia do plano e "Hoje" não aparece. Falta decidir se vale um rótulo ("Começa qui, 3") ou se basta a faixa.
 - **Próximo plano:** não há entrada na faixa para criar o plano seguinte quando o atual termina ou quando só existe um futuro (por exemplo, um "+" no fim da faixa).
 - **Prato concluído e plano:** concluir um prato em "Em preparo" deveria marcar o item do dia como `completed`? Hoje o plano não se liga a "Em preparo".
+- **Prato repetido no plano:** a API recusa o mesmo prato duas vezes no mesmo plano ("Este prato já está incluído neste plano de rotina."). É indesejado: quem cozinha pode querer repetir um prato na semana. Vai para uma issue própria (API e mobile); até lá, vale a candidata desabilitada do §1.4.
+- **Pendentes de um plano encerrado:** `loadCurrentPlan()` devolve um plano só, e reagendar só aceita datas dentro do plano do próprio prato. Os pratos `planned` de um plano que já terminou somem sem aviso. Também é indesejado e vai para uma issue própria (API e mobile): mostrar esses pratos em Pendentes e permitir movê-los para o plano vigente.
 - **Erro genérico (`failed`)** nas ações do plano: sugestão "Não deu para salvar. Tente de novo.", não simulada no protótipo.
 - **Permissão negada no Perfil:** a linha "Lembretes" mostra só momentos e horário; decidir se indica também que as notificações estão bloqueadas.
 - **Fonte em 200%:** documentada nos protótipos, a conferir no emulador.
