@@ -85,8 +85,8 @@ R4.
 - Lembretes sobrevivem ao reinício do emulador.
 - Fluxo de permissão negada no Android 13+.
 - Comportamento das notificações agendadas no emulador de referência.
-- Janela de 14 dias e reagendamento ao abrir.
-- Leitura da RN13 sobre a regra "uma de cada tipo".
+- Janela de 14 dias e reagendamento ao abrir. *(decidido — verificar no emulador na trilha)*
+- Leitura da RN13 sobre a regra "uma de cada tipo". *(decidido — verificar no emulador na trilha)*
 
 ## Quando revisitar
 
@@ -100,3 +100,15 @@ R4.
 
 ## Detalhamento (2.6 — 07/10/2026)
 - As preferências de lembrete sincronizam como a operação `reminders.set` (campos `enabled`, `types`, `frequency` — ADR-015). Os valores de `frequency` são definidos na implementação; o RNF07 limita a 2 notificações por dia.
+
+## Detalhamento (Fase 3 — Onda 1B — 29/11/2026)
+
+Detalha o contrato `RemindersPayload` (`openapi.yaml` v1.4.0, `DOCS-02`) e fecha decisões pendentes antes da implementação do applier `reminders.set` na API e do agendador no app (`US08`, `RN13`, `RNF07`, `RNF09`, `A05`, `A07`, `ADR-015`). Valor padrão para perfil sem configuração: `{ active: false, types: ["preparation"], frequency: ["on_day"], time: "09:00" }`.
+
+1. **Momentos relativos à data de preparo:** `frequency` passa a ser uma lista obrigatória (`minItems: 1`, `uniqueItems: true`) com os valores `on_day` (no dia, 0), `day_before` (véspera, −1) e `two_days_before` (2 dias antes, −2). "Início da semana/plano" fica fora da v1.
+2. **Agrupamento por tipo no mesmo dia local:** tudo o que cai no mesmo dia local vira **uma única notificação por tipo** (`purchase` ou `preparation`), com o texto listando os pratos e o dia de cada um. Assim, o teto de 2 notificações por dia (`RNF07`) vale para qualquer combinação de momentos e de pratos.
+3. **Horário local configurável:** novo campo obrigatório `time` (`HH:MM`, 24 h, padrão `09:00`), aplicado a todos os momentos, mantendo o disparo sem alarme exato (item 5 da decisão). Alterar o horário reagenda todas as notificações pendentes.
+4. **Janela e estratégia de reagendamento:** confirma a janela de **14 dias** (antes hipótese no item 4 da decisão) e o reagendamento no modelo "cancela tudo e agenda de novo" ao abrir o app, ao alterar a rotina e ao alterar a configuração de lembretes.
+5. **Disparos já passados:** qualquer disparo cujo horário local já tenha passado no momento do agendamento é descartado (não há notificação atrasada).
+6. **Correção de nome de campo do detalhamento 2.6:** o campo booleano em `RemindersPayload` chama-se `active` (conforme `openapi.yaml` e `ADR-015`), e não `enabled`.
+7. **Conformidade com `RNF07`:** a cláusula "padrão de 1 por evento" continua atendida porque o valor padrão de `frequency` contém apenas `on_day`; ativar mais momentos é escolha explícita do usuário.

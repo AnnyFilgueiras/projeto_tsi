@@ -897,11 +897,22 @@ export interface components {
     RevokeRestrictionPayload: {
       restrictionType: string;
     };
+    /** @description Preferências de lembretes locais (US08, RN13, RNF07, ADR-009). Valor padrão para perfil sem configuração: { active: false, types: ["preparation"], frequency: ["on_day"], time: "09:00" }. */
     RemindersPayload: {
       active: boolean;
       types: ('purchase' | 'preparation')[];
-      /** @description Valores a definir na implementação do app; RNF07 limita a 2 notificações por dia. */
-      frequency?: string;
+      /**
+       * @description Momentos relativos à data do evento (no dia, véspera e/ou 2 dias antes). Tudo o que cair no mesmo dia local é agrupado em uma única notificação por tipo (purchase/preparation), mantendo o teto de 2 notificações por dia do RNF07 com qualquer combinação de momentos e pratos.
+       * @default [
+       *       "on_day"
+       *     ]
+       */
+      frequency: ('on_day' | 'day_before' | 'two_days_before')[];
+      /**
+       * @description Horário local do disparo no formato HH:MM (24 h), aplicado a todos os momentos configurados. Padrão 09:00 (ADR-009).
+       * @default 09:00
+       */
+      time: string;
     };
     RatingOp: {
       /** Format: uuid */

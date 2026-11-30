@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: API Panelada
-  version: 1.3.0
+  version: 1.4.0
   summary: Contrato da API do Panelada (fonte da verdade, validado na Fase 2.8)
   description: 'Contrato de sessão e contas, sincronização, conjunto baixado, sugestão e busca, rotas de curadoria,
     erros e idempotência. Gerado na 2.6; v1.1 na 2.7 (identificadores em inglês, ADR-015; marcos de badge estendidos
     para 8 variantes conforme framework 6D + Octalysis, ADR-016); v1.2 na validação formal da 2.8 (`ProposalData`
     permitindo `verified` em respostas, RDC 727/2022 conferida e higiene de descrições); v1.3 na Fase 3 (`DishSummary`
-    passa a expor `allergenState` obrigatório, MVP-04C1).
+    passa a expor `allergenState` obrigatório, MVP-04C1); v1.4 na Fase 3 (`RemindersPayload` passa a exigir `frequency`
+    como lista de momentos e `time` em `HH:MM`, DOCS-02).
 
 
     **Convenções.** JSON em UTF-8. Erros em `application/problem+json` (RFC 9457). Identificadores UUID. Datas em
@@ -1903,6 +1904,8 @@ components:
       additionalProperties: false
     RemindersPayload:
       type: object
+      description: 'Preferências de lembretes locais (US08, RN13, RNF07, ADR-009). Valor padrão para perfil sem
+        configuração: { active: false, types: ["preparation"], frequency: ["on_day"], time: "09:00" }.'
       properties:
         active:
           type: boolean
@@ -1914,11 +1917,31 @@ components:
             - purchase
             - preparation
         frequency:
+          type: array
+          items:
+            type: string
+            enum:
+            - on_day
+            - day_before
+            - two_days_before
+          minItems: 1
+          uniqueItems: true
+          default:
+          - on_day
+          description: Momentos relativos à data do evento (no dia, véspera e/ou 2 dias antes). Tudo o que cair no
+            mesmo dia local é agrupado em uma única notificação por tipo (purchase/preparation), mantendo o teto de 2
+            notificações por dia do RNF07 com qualquer combinação de momentos e pratos.
+        time:
           type: string
-          description: Valores a definir na implementação do app; RNF07 limita a 2 notificações por dia.
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          default: '09:00'
+          description: Horário local do disparo no formato HH:MM (24 h), aplicado a todos os momentos configurados.
+            Padrão 09:00 (ADR-009).
       required:
       - active
       - types
+      - frequency
+      - time
       additionalProperties: false
     RatingOp:
       type: object
