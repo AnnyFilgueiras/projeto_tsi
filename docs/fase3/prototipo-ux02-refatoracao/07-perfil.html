@@ -90,7 +90,8 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .rchip .ic svg { width: 100%; height: 100%; }
 .rchip .t { display: flex; flex-direction: column; font-size: 14px; line-height: 19px; font-weight: 800; }
 .rchip .t small { font-size: 12px; line-height: 16px; font-weight: 700; opacity: .8; }
-.rchip button { appearance: none; border: 0; background: transparent; color: var(--verde); width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; cursor: pointer; }
+.rchip button { position: relative; appearance: none; border: 0; background: transparent; color: var(--verde); width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; cursor: pointer; }
+.rchip button::after { content: ""; position: absolute; inset: -8px; }
 .rchip button:active { background: rgba(25,83,43,.12); }
 .consent { display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
 .scope { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 19px; color: var(--tinta-suave); padding-top: 10px; border-top: 1px solid var(--creme-escuro); }
@@ -128,16 +129,34 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 
 /* Consent lock: a small badge whose message opens in a bubble (same pattern as Descobrir's hint) */
 .ttl { display: inline-flex; align-items: center; gap: 8px; }
-.lockbadge { position: relative; appearance: none; padding: 0; width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1.5px solid rgba(25,83,43,.7); background: var(--lima-suave); color: var(--verde); display: grid; place-items: center; cursor: pointer; transition: transform .1s; }
+.lockbadge { position: relative; appearance: none; font: inherit; font-size: 14px; line-height: 19px; font-weight: 800; padding: 0 10px 0 8px; height: 28px; flex: none; margin-left: auto; border-radius: 99px; border: 1.5px solid rgba(25,83,43,.7); background: var(--lima-suave); color: var(--verde); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: transform .1s; }
+.lockbadge::after { content: ""; position: absolute; inset: -10px 0; }
 .lockbadge:active { transform: scale(.92); }
 .lockbadge:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .lockbadge .tip { position: absolute; top: calc(100% + 8px); left: -86px; width: 200px; z-index: 3; background: var(--verde); color: var(--creme); font-size: 14px; line-height: 19px; font-weight: 700; padding: 7px 10px; border-radius: 8px; white-space: normal; text-align: left; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .2s, transform .2s; }
 .lockbadge .tip b { font-weight: 900; }
 .lockbadge .tip::after { content: ""; position: absolute; bottom: 100%; left: 94px; border: 5px solid transparent; border-bottom-color: var(--verde); }
-.scope { align-items: center; }
+.scope { align-items: center; flex-wrap: wrap; }
+.scope > span:not(.tip) { flex: 1 1 180px; }
 .lockbadge.up .tip { top: auto; bottom: calc(100% + 8px); left: auto; right: -6px; transform: translateY(4px); }
 .lockbadge.up .tip::after { bottom: auto; top: 100%; left: auto; right: 14px; border-bottom-color: transparent; border-top-color: var(--verde); }
 .lockbadge.show .tip, .lockbadge:hover .tip, .lockbadge:focus-visible .tip { opacity: 1; transform: none; }
+
+/* Reminders entry (opens 09-lembretes) */
+.navrow { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: left; width: 100%; min-height: 56px; padding: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; border-radius: 10px; }
+.navrow:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 4px; }
+.navrow .bell { width: 40px; height: 40px; border-radius: 50%; background: var(--lima-suave); color: var(--verde); display: grid; place-items: center; flex: none; }
+.navrow .nr-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.navrow .nr-n { font-size: 17px; line-height: 22px; font-weight: 900; }
+.navrow .nr-s { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.navrow .go { color: var(--verde); flex: none; }
+
+/* "Descartar alterações?" dialog, above the sheet */
+.cf-bd { position: absolute; inset: 0; z-index: 11; background: rgba(14, 53, 25, .45); animation: fade .2s; }
+.cf { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); z-index: 12; background: var(--creme-claro); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; animation: fade .2s; }
+.cf h3 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 900; }
+.cf h3:focus, .sheet h3:focus { outline: none; }
+.cf .acts { display: flex; flex-direction: column; gap: 8px; }
 
 /* Buttons */
 .btn { appearance: none; border: 0; cursor: pointer; min-height: 52px; border-radius: 14px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--verde); color: var(--creme); width: 100%; transition: transform .1s, background .2s; }
@@ -303,7 +322,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       <button type="button" data-set="removelast"><span class="dot" style="background:#B23E0A"></span>Remover a última</button>
       <button type="button" data-set="add"><span class="dot" style="background:#9ABC04"></span>Adicionar</button>
       <button type="button" data-set="cuisines"><span class="dot" style="background:#FFCA26"></span>Editar cozinhas</button>
-      <button type="button" data-set="offline"><span class="dot" style="background:#D42518"></span>Sem internet</button>
+      <button type="button" data-set="discard"><span class="dot" style="background:#FFCA26"></span>Sair com mudança</button>
+      <button type="button" data-set="offline"><span class="dot" style="background:#B8231A"></span>Sem internet</button>
       <button type="button" data-set="failed"><span class="dot" style="background:#4A3B2E"></span>Falha ao abrir</button>
     </div>
 
@@ -316,11 +336,12 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     <div class="spec">
       <h2>O que muda em relação à tela atual</h2>
       <ol class="decisions">
-        <li><strong>Restrições com a cara do passo 2.</strong> Cada restrição ativa é um chip verde-lima com o ícone do grupo (garrafa de leite, amendoim, castanha…), o tipo embaixo quando houver (“intolerância”) e um X de 32 px para remover.</li>
-        <li><strong>Consentimento num cadeado.</strong> A linha “Protegidas · consentimento em …” vira um cadeado redondo à direita do aviso de alérgenos, no rodapé do cartão, no mesmo padrão do selo de dica de Descobrir: a mensagem aparece num balão ao toque e o leitor de tela lê o texto completo.</li>
+        <li><strong>Restrições com a cara do passo 2.</strong> Cada restrição ativa é um chip verde-lima com o ícone do grupo (garrafa de leite, amendoim, castanha…), o tipo embaixo quando houver (“intolerância”) e um X de 32 px para remover, com área de toque de 48 dp.</li>
+        <li><strong>Consentimento num cadeado com nome.</strong> A linha “Protegidas · consentimento em …” vira uma etiqueta com cadeado e a palavra “Protegidas”, no rodapé do cartão. A data aparece num balão ao toque e o leitor de tela lê o texto completo. A palavra evita ter de lembrar o que o ícone quer dizer (H6).</li>
         <li><strong>Remover sempre confirma numa folha</strong> com o texto de hoje: “Remover Amendoim? Pratos com amendoim podem voltar às sugestões.” Na última restrição, a folha avisa em laranja que o consentimento também será retirado.</li>
         <li><strong>Adicionar abre a mesma busca e os mesmos chips do onboarding</strong>, só com o que ainda não está ativo. O botão mostra quantos itens serão salvos.</li>
-        <li><strong>Cozinhas preferidas viram bandeiras.</strong> O cartão mostra as escolhidas com bandeira e nome. “Editar” abre a lista com busca do passo 3, e a escolha só é salva em “Salvar”. Hoje cada toque num chip salva na hora, o que gera várias chamadas e erros soltos.</li>
+        <li><strong>Cozinhas preferidas viram bandeiras.</strong> O cartão mostra as escolhidas com bandeira e nome. “Editar” abre a lista com busca do passo 3, e a escolha só é salva em “Salvar”, que só aparece quando algo mudou. Sair com mudança pergunta “Descartar alterações?”. Hoje cada toque num chip salva na hora, o que gera várias chamadas e erros soltos.</li>
+        <li><strong>Lembretes a um toque.</strong> Uma linha nova, abaixo das cozinhas, mostra o estado em poucas palavras (“No dia, 09:00”, “Desligados”) e abre a tela Lembretes.</li>
         <li><strong>Erros com a minipanela queimada</strong> dentro da folha, com o texto de hoje (“Sem conexão. Nada foi alterado.”). A folha não fecha, então nada se perde.</li>
         <li><strong>Conta no topo, com espaço reservado.</strong> No MVP a conta é anônima, então o cartão abre a tela com um avatar tracejado, “Seu nome aparece aqui” em cinza, “Conta anônima neste aparelho” e a última sincronização. A foto fica no próprio avatar, marcada por uma câmera pequena no canto. Embaixo, linhas de Nome e E-mail com um traço pontilhado e o selo “Em breve”, prontas para quando a conta chegar.</li>
         <li><strong>Aviso de alcance discreto.</strong> “Checamos os principais alérgenos. Confira sempre o rótulo.” fica no rodapé do cartão de restrições, em texto pequeno, como nas outras abas.</li>
@@ -394,9 +415,18 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <g class="mp-smoke" fill="#4A3B2E"><circle cx="48" cy="17" r="4"/><circle cx="44" cy="18" r="3.5"/><circle cx="51" cy="16" r="3.5"/><circle cx="46" cy="15" r="4.5"/></g>
       </g>
     </svg>`;
+  const BELL = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 1.5h-13Z"/><path d="M8.5 17.5a1.8 1.8 0 0 0 3 0"/></svg>';
+  // Same rule as 09-lembretes: one moment by name, two joined, three counted.
+  const MOMENT = { on_day: 'No dia', day_before: 'Na véspera', two_days_before: '2 dias antes' };
+  function remSummary() {
+    const r = S.rem; if (!r.active) return 'Desligados';
+    const m = ['on_day', 'day_before', 'two_days_before'].filter(k => r.moments.includes(k));
+    const when = m.length === 1 ? MOMENT[m[0]] : m.length === 2 ? `${MOMENT[m[0]]} e ${MOMENT[m[1]].toLowerCase()}` : '3 avisos';
+    return `${when}, ${r.time}`;
+  }
   const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-  const S = { view: 'ready', restrictions: [], cuisines: [], failNext: false };
+  const S = { view: 'ready', restrictions: [], cuisines: [], failNext: false, rem: { active: true, moments: ['on_day'], time: '09:00' } };
   let timers = [];
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
@@ -432,11 +462,14 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <div class="card-head"><h3 id="h-r">Restrições</h3>${r.length ? `<button class="mini-btn" type="button" data-open="add">${PLUS}Adicionar</button>` : ''}</div>
         ${restr}
         ${r.length ? '' : `<button class="btn" type="button" data-open="add">${PLUS}Adicionar restrição</button>`}
-        <div class="scope">${SHIELD}<span style="flex:1">Checamos os principais alérgenos. Confira sempre o rótulo.</span>${r.length ? `<button type="button" class="lockbadge up" aria-label="Protegidas. Consentimento em 20/11/2026 às 14:32" aria-expanded="false">${LOCK}<span class="tip" aria-hidden="true"><b>Protegidas</b><br>Consentimento em 20/11/2026 às 14:32</span></button>` : ''}</div>
+        <div class="scope">${SHIELD}<span>Checamos os principais alérgenos. Confira sempre o rótulo.</span>${r.length ? `<button type="button" class="lockbadge up" aria-label="Protegidas. Consentimento em 20/11/2026 às 14:32" aria-expanded="false">${LOCK}Protegidas<span class="tip" aria-hidden="true">Consentimento em 20/11/2026 às 14:32</span></button>` : ''}</div>
       </section>
       <section class="card" aria-labelledby="h-c">
         <div class="card-head"><h3 id="h-c">Cozinhas preferidas</h3><button class="mini-btn" type="button" data-open="cuisines">${PEN}Editar</button></div>
         ${S.cuisines.length ? `<div class="cflags">${S.cuisines.map(id => `<span class="cflag">${flag(id)}${CNAME[id]}</span>`).join('')}</div>` : '<p class="muted">Nenhuma escolhida. Sugerimos de todas as culinárias.</p>'}
+      </section>
+      <section class="card" style="padding:8px 14px">
+        <button type="button" class="navrow" data-open="reminders" aria-label="Lembretes, ${remSummary()}"><span class="bell" aria-hidden="true">${BELL}</span><span class="nr-t" aria-hidden="true"><span class="nr-n">Lembretes</span><span class="nr-s">${remSummary()}</span></span><svg class="go" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
       </section>
     </div>`;
   }
@@ -451,19 +484,34 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 
   /* ───── Sheets ───── */
   let closeSheet = () => {};
-  function openSheet(build) {
+  // guard(): return true to keep the sheet open (it shows "Descartar alterações?" instead).
+  function openSheet(build, guard) {
     const slot = $('sheet-slot');
+    const opener = document.activeElement;
     slot.innerHTML = `<div class="backdrop" id="backdrop"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t"><span class="grab" aria-hidden="true"></span><div id="sheet-body" style="display:flex;flex-direction:column;gap:12px;min-height:0;flex:1"></div></div>`;
-    const onKey = e => { if (e.key === 'Escape') closeSheet(); };
-    closeSheet = () => {
+    const onKey = e => { if (e.key === 'Escape' && !$('cf')) closeSheet(); };
+    closeSheet = force => {
+      if (!force && guard && guard()) return;
       document.removeEventListener('keydown', onKey);
       const sh = $('sheet'); if (!sh) return;
       sh.classList.add('out'); $('backdrop').classList.add('out');
-      setTimeout(() => { slot.innerHTML = ''; }, reduce ? 0 : 200);
+      setTimeout(() => { slot.innerHTML = ''; if (opener && opener.isConnected) opener.focus(); }, reduce ? 0 : 200);
     };
     document.addEventListener('keydown', onKey);
     $('backdrop').addEventListener('click', () => closeSheet());
     build($('sheet-body'));
+    $('sheet-t').tabIndex = -1; $('sheet-t').focus();
+  }
+  function confirmDiscard(onDrop) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="cf-bd"></div><div class="cf" id="cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t"><h3 id="cf-t" tabindex="-1">Descartar alterações?</h3><div class="acts"><button class="btn danger" id="cf-drop" type="button">Descartar</button><button class="btn secondary" id="cf-keep" type="button">Continuar editando</button></div></div>`;
+    $('screen').appendChild(wrap);
+    const back = document.activeElement;
+    const done = () => { wrap.remove(); };
+    $('cf-keep').addEventListener('click', () => { done(); if (back && back.isConnected) back.focus(); });
+    $('cf-drop').addEventListener('click', () => { done(); onDrop(); });
+    wrap.querySelector('.cf-bd').addEventListener('click', () => $('cf-keep').click());
+    $('cf-t').focus();
   }
   const errorNote = kind => `<div class="note" data-pot="burnt">${POT('nb')}<span><b>PANELA QUEIMADA</b>${kind === 'offline' ? 'Sem conexão. Nada foi alterado.' : 'Algo deu errado. Tente novamente.'}</span></div>`;
 
@@ -497,11 +545,10 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         if ($('sheet-ok').getAttribute('aria-busy')) return;
         submit(body, 'Removendo…', 'Remover', () => {
           const chip = main.querySelector(`.rchip[data-code="${code}"]`);
-          const finish = () => { S.restrictions = S.restrictions.filter(c => c !== code); render(); toast(`${it.label} removido. As sugestões foram atualizadas.`); };
+          const finish = () => { S.restrictions = S.restrictions.filter(c => c !== code); render(); toast(`${it.label} removido. As sugestões foram atualizadas.`); const a = main.querySelector('[data-open="add"]'); if (a) a.focus(); };
           if (chip && !reduce) { chip.classList.add('leaving'); setTimeout(finish, 280); } else finish();
         });
       });
-      $('sheet-ok').focus();
     });
   }
 
@@ -538,26 +585,42 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     });
   }
 
-  function cuisinesSheet() {
-    let chosen = [...S.cuisines];
+  function cuisinesSheet(preset) {
+    let chosen = preset ? [...preset] : [...S.cuisines];
+    const key = a => [...a].sort().join();
+    const dirty = () => key(chosen) !== key(S.cuisines);
+    let busy = false;
     openSheet(body => {
       body.innerHTML = `<h3 id="sheet-t">Cozinhas preferidas</h3>
         <label class="search">${SEARCH}<input id="cq" type="search" placeholder="Buscar culinária" autocomplete="off" aria-label="Buscar culinária"></label>
         <div class="scroll" id="clist"></div>
-        <div class="actions"><button class="btn" id="sheet-ok" type="button">Salvar</button><button class="btn secondary" id="sheet-cancel" type="button">Cancelar</button></div>`;
+        <div class="actions" id="cacts"></div>`;
       const list = () => {
         const term = norm($('cq').value.trim());
         const rows = CUISINES.filter(([id, n]) => !term || chosen.includes(id) || norm(n).includes(term));
         $('clist').innerHTML = rows.map(([id, n]) => `<button type="button" class="lrow" data-c="${id}" aria-pressed="${chosen.includes(id)}">${flag(id)}<span class="n">${n}</span><span class="chk">${CHECK('#F3E8CC')}</span></button>`).join('') || '<p class="muted">Nenhuma culinária com esse nome.</p>';
       };
-      list();
+      // Without a change there is nothing to save: only "Fechar".
+      const acts = () => {
+        $('cacts').innerHTML = dirty()
+          ? '<button class="btn" id="sheet-ok" type="button">Salvar</button><button class="btn secondary" id="sheet-cancel" type="button">Cancelar</button>'
+          : '<button class="btn secondary" id="sheet-cancel" type="button">Fechar</button>';
+        $('sheet-cancel').addEventListener('click', () => closeSheet());
+        const ok = $('sheet-ok');
+        if (ok) ok.addEventListener('click', () => {
+          if (ok.getAttribute('aria-busy')) return;
+          busy = true;
+          submit(body, 'Salvando…', 'Salvar', () => { busy = false; S.cuisines = CUISINES.map(c => c[0]).filter(id => chosen.includes(id)); render(); toast('Cozinhas salvas. As sugestões foram atualizadas.'); });
+          later(() => { busy = false; }, 1400);
+        });
+      };
+      list(); acts();
       $('cq').addEventListener('input', list);
-      $('clist').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c; chosen = chosen.includes(c) ? chosen.filter(x => x !== c) : [...chosen, c]; list(); });
-      $('sheet-cancel').addEventListener('click', () => closeSheet());
-      $('sheet-ok').addEventListener('click', () => {
-        if ($('sheet-ok').getAttribute('aria-busy')) return;
-        submit(body, 'Salvando…', 'Salvar', () => { S.cuisines = CUISINES.map(c => c[0]).filter(id => chosen.includes(id)); render(); toast('Cozinhas salvas. As sugestões foram atualizadas.'); });
-      });
+      $('clist').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c; const was = dirty(); chosen = chosen.includes(c) ? chosen.filter(x => x !== c) : [...chosen, c]; list(); if (was !== dirty()) acts(); const again = $('clist').querySelector(`[data-c="${c}"]`); if (again) again.focus(); });
+    }, () => {
+      if (busy || !dirty()) return false;
+      confirmDiscard(() => closeSheet(true));
+      return true;
     });
   }
 
@@ -567,6 +630,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     main.querySelectorAll('.lockbadge.show').forEach(x => { x.classList.remove('show'); x.setAttribute('aria-expanded', 'false'); });
     const rm = e.target.closest('[data-remove]'); if (rm) { removeSheet(rm.dataset.remove); return; }
     const op = e.target.closest('[data-open]'); if (!op) return;
+    if (op.dataset.open === 'reminders') { toast('Abrindo Lembretes'); return; }
     if (op.dataset.open === 'add') addSheet(); else cuisinesSheet();
   });
 
@@ -575,13 +639,27 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     S.cuisines = ['japonesa', 'brasileira', 'marroquina'];
   }
 
+  // What TalkBack reads, per state (decision 2: the HTML stays visual; the RN props live here).
+  const A11Y_ALL = [['título', '“Perfil” com accessibilityRole="header": é lido primeiro ao abrir a aba.'], ['folhas', 'Ao abrir, o foco vai para o título da folha; ao fechar, volta ao botão que a abriu (depois de remover, vai para “Adicionar”).']];
+  const A11Y = {
+    full: [['leitor', 'Chip: “Lactose, intolerância”; X: “Remover Lactose, botão”. Cadeado: “Protegidas. Consentimento em 20/11/2026 às 14:32, botão”. Lembretes: “Lembretes, No dia, 09:00, botão”.'], ['cartões', 'Cada cartão tem o título como cabeçalho (“Restrições”, “Cozinhas preferidas”). As bandeiras ficam ocultas.']],
+    none: [['leitor', 'Panela oculta; lê o convite e “Adicionar restrição, botão”. Lembretes: “Lembretes, Desligados, botão”.']],
+    remove: [['leitor', 'Foco em “Remover Amendoim?”; depois “Removendo…” com accessibilityState={ busy }; o aviso final é anunciado (announceForAccessibility).']],
+    removelast: [['leitor', 'O aviso laranja é lido logo depois do texto: “Seu consentimento também será retirado.”']],
+    add: [['leitor', 'Cada chip é caixa de marcação: “Soja, caixa de marcação, não marcada”. O botão lê a contagem: “Salvar, 2 itens”.']],
+    cuisines: [['leitor', 'Cada linha é caixa de marcação: “Japonesa, caixa de marcação, marcada”. A bandeira fica oculta.']],
+    discard: [['leitor', 'O diálogo é accessibilityViewIsModal; o foco vai para “Descartar alterações?”.']],
+    offline: [['leitor', '“Sem conexão. Nada foi alterado.” anunciado como alerta; o foco fica no botão “Tentar novamente”.']],
+    failed: [['leitor', '“Não foi possível abrir seu perfil.” anunciado como alerta.']]
+  };
   const SPEC = {
-    full: { title: 'Com restrições', desc: 'Três cartões: conta (no topo, com espaços reservados para os dados futuros), restrições e cozinhas preferidas. Toque no X de uma restrição para remover, em “Adicionar” para incluir outras e em “Editar” para mudar as cozinhas.', facts: [['chip', 'Verde-lima com o ícone do grupo, o nome, o tipo embaixo (quando houver) e um X de 32 px.'], ['LGPD', 'Cadeado redondo à direita do aviso “Checamos os principais alérgenos”, no rodapé do cartão. Ao toque, um balão mostra “Protegidas · consentimento em 20/11/2026 às 14:32”.'], ['avisos', 'Depois de cada mudança: “… As sugestões foram atualizadas.”']] },
+    full: { title: 'Com restrições', desc: 'Três cartões: conta (no topo, com espaços reservados para os dados futuros), restrições e cozinhas preferidas. Toque no X de uma restrição para remover, em “Adicionar” para incluir outras e em “Editar” para mudar as cozinhas.', facts: [['chip', 'Verde-lima com o ícone do grupo, o nome, o tipo embaixo (quando houver) e um X desenhado com 32 px; a área de toque tem 48 dp (hitSlop={8}).'], ['LGPD', 'Cadeado com a palavra “Protegidas” no rodapé do cartão. Ao toque, um balão mostra “Consentimento em 20/11/2026 às 14:32”.'], ['lembretes', 'Linha de entrada com o estado atual (“No dia, 09:00” ou “Desligados”); abre a tela Lembretes (09).'], ['avisos', 'Depois de cada mudança: “… As sugestões foram atualizadas.”']] },
     none: { title: 'Sem restrições', desc: 'O cartão mostra a panela tampada e o convite de hoje, com o botão verde “Adicionar restrição”. Ao adicionar a primeira, a folha pede o consentimento antes de salvar.', facts: [['texto', '“Alguém tem alergia ou intolerância? Adicione para filtrarmos as sugestões.”'], ['LGPD', 'Sem restrições, não há consentimento guardado; ele volta a ser pedido na primeira inclusão.']] },
     remove: { title: 'Remover', desc: 'A folha de confirmação com o texto de hoje. “Remover” é laranja queimado, para diferenciar de uma ação positiva, e “Cancelar” tem contorno.', facts: [['texto', '“Remover Amendoim? Pratos com amendoim podem voltar às sugestões.”'], ['depois', 'O chip encolhe e some; aparece “Amendoim removido. As sugestões foram atualizadas.”']] },
     removelast: { title: 'Remover a última', desc: 'Quando sobra uma restrição só, a folha avisa em laranja, com cadeado, que o consentimento também será retirado (RN09).', facts: [['aviso', '“Seu consentimento também será retirado.”']] },
     add: { title: 'Adicionar', desc: 'A mesma busca e os mesmos chips do passo 2, só com o que ainda não está ativo. O botão “Salvar” mostra quantos itens serão adicionados.', facts: [['busca', 'Ignora acentos; itens marcados continuam visíveis.'], ['botão', 'Desativado até marcar algo (e aceitar o consentimento, se for a primeira restrição).']] },
-    cuisines: { title: 'Editar cozinhas', desc: 'A lista com bandeiras e busca do passo 3. As escolhas só são salvas em “Salvar”, de uma vez.', facts: [['lista', 'Linha com bandeira, nome e check; marcada fica verde-lima.'], ['salvar', 'Uma chamada só, em vez de uma por toque como hoje.']] },
+    cuisines: { title: 'Editar cozinhas', desc: 'A lista com bandeiras e busca do passo 3. Sem mudança, a folha só tem “Fechar”; ao marcar ou desmarcar algo, aparecem “Salvar” e “Cancelar”. A escolha vai de uma vez.', facts: [['lista', 'Linha com bandeira, nome e check; marcada fica verde-lima.'], ['salvar', 'Uma chamada só: PUT /v1/profile/preferences com a lista inteira de cozinhas, em vez de uma por toque como hoje.'], ['sair', 'Cancelar, tocar fora, voltar do sistema ou Esc com mudança perguntam “Descartar alterações?”.']] },
+    discard: { title: 'Sair com mudança', desc: 'A pessoa marcou a Italiana e tentou sair sem salvar. Um diálogo pergunta “Descartar alterações?”: “Descartar” fecha a folha sem salvar; “Continuar editando” volta para a lista com a escolha intacta.', facts: [['quando', 'Só com mudança não salva. Sem mudança, a folha fecha direto.'], ['botões', '“Descartar” em laranja queimado, “Continuar editando” com contorno.']] },
     offline: { title: 'Sem internet', desc: 'Tente remover, adicionar ou editar: o primeiro envio falha, a folha continua aberta e mostra a minipanela queimada com “Sem conexão. Nada foi alterado.”. O botão vira “Tentar novamente”, que agora funciona.', facts: [['folha', 'Não fecha no erro, então a escolha feita não se perde.']] },
     failed: { title: 'Falha ao abrir', desc: 'A leitura do perfil falhou. A panela grande queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Não foi possível abrir seu perfil.”']] }
   };
@@ -592,6 +670,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     seed();
     S.failNext = name === 'offline';
     S.view = name === 'failed' ? 'failed' : 'ready';
+    S.rem = name === 'none' ? { active: false, moments: ['on_day'], time: '09:00' } : { active: true, moments: ['on_day'], time: '09:00' };
     if (name === 'none') S.restrictions = [];
     if (name === 'removelast') S.restrictions = ['amendoim'];
     render();
@@ -599,11 +678,12 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     if (name === 'removelast') removeSheet('amendoim');
     if (name === 'add') addSheet();
     if (name === 'cuisines') cuisinesSheet();
+    if (name === 'discard') { cuisinesSheet([...S.cuisines, 'italiana']); later(() => closeSheet(), reduce ? 0 : 350); }
     document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
     const sp = SPEC[name];
     $('spec-title').textContent = sp.title;
     $('spec-desc').textContent = sp.desc;
-    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+    $('spec-facts').innerHTML = [...sp.facts, ...(A11Y[name] || []), ...A11Y_ALL].map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
   }
   document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
   setPreset('full');

@@ -72,7 +72,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px 0; }
 .round { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--creme-escuro); color: var(--verde); display: grid; place-items: center; cursor: pointer; flex: none; }
 .round:focus-visible, .btn:focus-visible, .mini:focus-visible, .seal:focus-visible, .swap:focus-visible, .step:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
-.topbar .tt { flex: 1; min-width: 0; font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .tt { flex: 1; min-width: 0; margin: 0; font-size: 16px; line-height: 21px; font-weight: 900; text-wrap: balance; }
 .pill.avail { letter-spacing: 0; font-size: 14px; font-weight: 800; }
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 900; letter-spacing: .06em; color: var(--verde); background: var(--lima-suave); border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
 
@@ -143,6 +143,11 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 @keyframes rock { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 @keyframes rattle { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-3px) rotate(4deg); } }
 @keyframes puff { 0% { opacity: 0; transform: translateY(4px) scale(.8); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-16px) scale(1.5); } }
+.mini { position: relative; }
+.mini::after { content: ""; position: absolute; inset: -7px 0; }
+.mini[aria-pressed="true"] { background: var(--verde); color: var(--creme); border-color: var(--verde); }
+.mini.aa { min-width: 44px; justify-content: center; font-size: 16px; font-weight: 900; padding: 0 10px; }
+.stephead .acts { display: flex; gap: 8px; align-items: center; }
 .mini { appearance: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 800; color: var(--verde); background: transparent; border: 1.5px solid rgba(25,83,43,.7); border-radius: 10px; min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .step { appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 14px; border: 1px solid transparent; background: var(--creme-claro); transition: background .2s, border-color .2s; }
@@ -153,10 +158,23 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .step.now { background: var(--creme-claro); border-color: var(--verde); }
 .step.now .num { background: var(--lima); color: var(--verde-escuro); }
 .step.now .tx { color: var(--tinta); font-size: 20px; line-height: 29px; font-weight: 600; }
+/* "Aa": the current step at 26 px, the others at 18 px */
+.steps.big .step .tx { font-size: 18px; line-height: 26px; }
+.steps.big .step.now .tx { font-size: 26px; line-height: 36px; }
 
 /* Footer */
 .foot { flex: none; padding: 12px 20px 22px; border-top: 1px solid var(--creme-escuro); background: var(--creme); display: flex; flex-direction: column; gap: 8px; }
 .foot .two { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.foot .two .btn { min-height: 56px; }
+/* System font at 200% (demo): title in two lines, steps and buttons doubled, buttons stacked */
+.screen.fs200 .topbar .tt { font-size: 32px; line-height: 40px; }
+.screen.fs200 .stephead .row { flex-wrap: wrap; }
+.screen.fs200 .stephead .row b { font-size: 30px; line-height: 38px; }
+.screen.fs200 .mini { font-size: 28px; min-height: 52px; }
+.screen.fs200 .step .tx { font-size: 30px; line-height: 40px; }
+.screen.fs200 .step.now .tx { font-size: 40px; line-height: 52px; }
+.screen.fs200 .btn { font-size: 32px; }
+.screen.fs200 .foot .two { grid-template-columns: 1fr; }
 .foot .cap { text-align: center; font-size: 14px; color: var(--tinta-suave); margin: 0; }
 .btn { appearance: none; border: 0; cursor: pointer; min-height: 52px; border-radius: 14px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--verde); color: var(--creme); width: 100%; transition: transform .1s, background .2s; }
 .btn:active { transform: scale(.98); background: var(--verde-escuro); }
@@ -328,6 +346,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <button type="button" data-set="remote">Ainda não baixada</button>
         <button type="button" data-set="locked">Evolução bloqueada</button>
         <button type="button" data-set="last">Último passo</button>
+        <button type="button" data-set="bigtext">Letra grande</button>
+        <button type="button" data-set="font200">Fonte 200%</button>
       </div>
     </div>
     <div class="grp"><span>AVALIAÇÃO E CELEBRAÇÃO</span>
@@ -355,8 +375,9 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <li><strong>Passo a passo com a panela andando na barra.</strong> Uma minipanela fumegante anda sobre a barra de progresso a cada passo. O passo atual cresce (texto de 20 px, contorno verde); os feitos ficam riscados com check; tocar num passo pula para ele.</li>
         <li><strong>“Concluir” vira botão.</strong> No meio da receita, “Concluir” fica ao lado do “Passo 2 de 3”, com contorno. No último passo, “Concluir e avaliar prato” assume o botão principal. Sem links sublinhados.</li>
         <li><strong>Alerta de compatibilidade calmo, mas fixo.</strong> A regra §1.4c pede o alerta sempre visível no topo da receita e repetido antes de concluir; ele fica num cartão com contorno tijolo, sem bloco vermelho.</li>
-        <li><strong>Avaliação com estrelas de meio ponto</strong> (toque na metade esquerda da estrela), a legenda de hoje (“Ficou bom”, “Perfeito!”), relato e alterações com contador, e “Conta para Toque Pessoal” quando há alterações.</li>
+        <li><strong>Avaliação com estrelas de meio ponto</strong> (tocar de novo na mesma estrela alterna entre cheia e meia, sem exigir toque preciso na metade), a legenda de hoje (“Ficou bom”, “Perfeito!”), relato e alterações com contador, e “Conta para Toque Pessoal” quando há alterações.</li>
         <li><strong>Celebração com a panela.</strong> A tampa pula, sai vapor e cai confete nas cores da paleta. Depois entram, em sequência: a nota, o progresso da culinária, a evolução revelada (o “?” vira o prato com um giro) e a medalha conquistada.</li>
+        <li><strong>Passo a passo para a bancada.</strong> “Aa” aumenta só o passo atual para 26 px (os demais ficam em 18 px), Anterior e Próximo têm 56 dp e a tela fica acesa enquanto o passo a passo está aberto. O nome do prato no topo quebra linha em vez de cortar; a etiqueta “Disponível offline” sai do topo durante o preparo, onde só repetia o que a pessoa já sabe.</li>
         <li><strong>Duas saídas na celebração</strong>: “Ver na Coleção” e “Voltar para Cozinha”. O terceiro atalho de hoje (“Descobrir mais”) sai, porque a aba já está a um toque.</li>
       </ol>
     </div>
@@ -449,9 +470,9 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       const from = S.prevPct == null ? pct : S.prevPct;
       S.anim = from !== pct ? pct : null;
       S.prevPct = pct;
-      body = `<div class="stephead"><div class="row"><b>Passo ${S.step + 1} de ${STEPS.length}</b>${S.step < STEPS.length - 1 ? '<button class="mini" type="button" data-rate>Concluir</button>' : ''}</div>
+      body = `<div class="stephead"><div class="row"><b>Passo ${S.step + 1} de ${STEPS.length}</b><span class="acts"><button class="mini aa" type="button" data-aa aria-pressed="${!!S.big}" aria-label="Letra grande">Aa</button>${S.step < STEPS.length - 1 ? '<button class="mini" type="button" data-rate>Concluir</button>' : ''}</span></div>
           <div class="track" role="progressbar" aria-label="Passo ${S.step + 1} de ${STEPS.length}" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${S.step + 1}"><div class="fill" style="width:${from}%"></div><span class="rider" data-pot="cook" style="left:${from}%">${POT('rider', true, false)}</span></div></div>
-        <ol class="steps">${STEPS.map((t, i) => `<li><button type="button" class="step ${i < S.step ? 'done' : i === S.step ? 'now' : ''}" data-step="${i}" ${i === S.step ? 'aria-current="step"' : ''}><span class="num">${i < S.step ? CHECK('#F3E8CC') : i + 1}</span><span class="tx">${t}</span></button></li>`).join('')}</ol>`;
+        <ol class="steps${S.big ? ' big' : ''}">${STEPS.map((t, i) => `<li><button type="button" class="step ${i < S.step ? 'done' : i === S.step ? 'now' : ''}" data-step="${i}" ${i === S.step ? 'aria-current="step"' : ''}><span class="num">${i < S.step ? CHECK('#F3E8CC') : i + 1}</span><span class="tx">${t}</span></button></li>`).join('')}</ol>`;
     } else {
       body = `<p class="label">INGREDIENTES · 2 PORÇÕES</p>
         <ul class="ings">${INGREDIENTS.map((g, i) => {
@@ -468,7 +489,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     else if (S.step < STEPS.length - 1) foot = `<div class="two"><button class="btn secondary" type="button" data-prev ${S.step === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn" type="button" data-next>Próximo ›</button></div>`;
     else foot = `<div class="two"><button class="btn secondary" type="button" data-prev>‹ Anterior</button><button class="btn" type="button" data-rate>Concluir e avaliar</button></div>`;
     if (S.alert && (steps || S.status === 'downloaded')) foot = alertHtml(true) + foot;
-    view.innerHTML = `<div class="topbar"><button class="round" type="button" aria-label="Voltar" data-back>${BACK}</button><span class="tt">${steps ? 'Spaghetti alla Carbonara' : ''}</span>${S.status === 'downloaded' ? '<span class="pill avail" title="Receita baixada: funciona sem internet"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5v6M3.5 5 6 7.5 8.5 5M2 10.5h8"/></svg>Disponível offline</span>' : ''}</div>
+    view.innerHTML = `<div class="topbar"><button class="round" type="button" aria-label="Voltar" data-back>${BACK}</button><h2 class="tt">${steps ? 'Spaghetti alla Carbonara' : ''}</h2>${S.status === 'downloaded' && !steps ? '<span class="pill avail" title="Receita baixada: funciona sem internet"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5v6M3.5 5 6 7.5 8.5 5M2 10.5h8"/></svg>Disponível offline</span>' : ''}</div>
       <div class="scroll" id="sc">${S.alert ? alertHtml(false) : ''}${locked}${header}${tabs}${body}</div>
       <div class="foot">${foot}</div>`;
     if (S.anim != null) {
@@ -487,7 +508,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   /* ───── Rating ───── */
   function rating() {
     const s = S.stars;
-    view.innerHTML = `<div class="topbar"><button class="round" type="button" aria-label="Fechar" data-back>${CLOSE}</button><span class="tt">Avaliar prato</span></div>
+    view.innerHTML = `<div class="topbar"><button class="round" type="button" aria-label="Fechar" data-back>${CLOSE}</button><h2 class="tt">Avaliar prato</h2></div>
       <div class="scroll">
         <div class="rate-head"><span class="kicker">PRATO CONCLUÍDO</span><h2 class="dish" style="margin-top:2px">Spaghetti alla Carbonara</h2></div>
         ${S.again ? `<div class="repeat">${POT('rp', false).replace('class="pot"', 'style="width:34px;height:30px;flex:none"')}<span>Você já preparou este prato 1 vez. Este será um novo registro.</span></div>` : ''}
@@ -496,14 +517,14 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
           <span class="caption" aria-live="polite">${CAPTION(s)}</span></div>
         <div class="field"><span class="lab">Relato pessoal <small>opcional</small></span><textarea id="t1" maxlength="500" placeholder="Como foi?">${S.t1 || ''}</textarea><span class="count" id="c1">${(S.t1 || '').length}/500</span></div>
         <div class="field"><span class="lab">Alterações que eu fiz <small>opcional</small></span><textarea id="t2" maxlength="500" placeholder="Ex.: troquei o tomilho por ervas de Provence">${S.t2 || ''}</textarea>
-          <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="pill" id="touch" ${(S.t2 || '').trim() ? '' : 'hidden'}>✦ Conta para Toque Pessoal</span><span class="count" id="c2" style="margin-left:auto">${(S.t2 || '').length}/500</span></span></div>
+          <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="pill" id="touch" ${(S.t2 || '').trim() ? '' : 'hidden'}><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5 11.5 4.5 5 11l-2.6.6.6-2.6Z"/></svg>Conta para Toque Pessoal</span><span class="count" id="c2" style="margin-left:auto">${(S.t2 || '').length}/500</span></span></div>
       </div>
       <div class="foot">${S.rateError ? `<div class="note${S.rateErrorFresh ? ' popin' : ''}" role="alert" data-pot="burnt">${POT('nb').replace('class="pot"', '')}<span><b>PANELA QUEIMADA</b>Sem conexão. Sua avaliação continua aqui.</span></div>` : ''}<button class="btn" type="button" id="save" ${s === null ? 'disabled' : ''}>${S.rateError ? 'Tentar novamente' : 'Salvar avaliação'}</button></div>`;
     const stars = $('stars');
     const setFrom = (btn, e) => {
-      const i = +btn.dataset.star, r = btn.getBoundingClientRect();
-      const half = e && e.clientX !== undefined && e.clientX - r.left < r.width / 2;
-      S.stars = i + (half ? .5 : 1);
+      const i = +btn.dataset.star;
+      // Same star again: full <-> half. Another star: full.
+      S.stars = S.stars === i + 1 ? i + .5 : S.stars === i + .5 ? i + 1 : i + 1;
       rating(); const b = $('stars').querySelector(`[data-star="${i}"]`); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 220);
     };
     stars.addEventListener('click', e => { const b = e.target.closest('[data-star]'); if (b) setFrom(b, e); });
@@ -556,6 +577,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   view.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.tab) { S.tab = t.dataset.tab; S.scrollToStep = true; render(); return; }
+    if (t.hasAttribute('data-aa')) { S.big = !S.big; S.scrollToStep = true; render(); view.querySelector('[data-aa]').focus(); return; }
     if (t.hasAttribute('data-seal')) { openSheet(`<span class="kicker">VERIFICADO</span><h3>Alérgenos verificados</h3><p>A lista de alérgenos desta receita foi conferida pela curadoria.</p><p class="fine">Checamos os principais alérgenos. Confira sempre o rótulo.</p>`); return; }
     if (t.hasAttribute('data-swap')) { openSheet(`<span class="kicker">TROCAR INGREDIENTE</span><h3>Queijo parmesão</h3><p class="fine">Substitutos sem os alérgenos do seu perfil:</p><div class="sub">Levedura nutricional<span class="ok">${CHECK('#19532B')}Sem leite</span></div><p class="fine">Confira sempre o rótulo.</p>`, 'Fechar'); return; }
     if (t.hasAttribute('data-start')) {
@@ -573,12 +595,14 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 
   const SPEC = {
     ing: { title: 'Receita · Ingredientes', desc: 'A receita baixada, antes de começar. Foto no topo com a fonte, selo e tempo logo abaixo, nome e culinária. Ingredientes com a quantidade em destaque e utensílios em etiquetas.', facts: [['selo', 'Toque em “Verificado” para abrir a explicação.'], ['offline', 'A etiqueta “Disponível offline”, com seta de download, indica que a receita foi baixada e funciona sem internet.'], ['botão', '“Iniciar passo a passo” leva ao modo de preparo.']] },
-    steps: { title: 'Receita · Passo a passo', desc: 'O modo de preparo some com a foto para dar espaço ao texto. A cada passo, a barra cresce em 0,5 s enquanto a minipanela anda junto, balançando, com a tampa tremendo e soltando vapor. Avance com “Próximo” ou toque num passo para pular para ele.', facts: [['atual', 'Contorno verde, número lima e texto de 20 px.'], ['feitos', 'Check verde e texto riscado.'], ['concluir', '“Concluir”, com contorno, ao lado do contador; no último passo vira o botão principal.']] },
+    steps: { title: 'Receita · Passo a passo', desc: 'O modo de preparo some com a foto para dar espaço ao texto. A cada passo, a barra cresce em 0,5 s enquanto a minipanela anda junto, balançando, com a tampa tremendo e soltando vapor. Avance com “Próximo” ou toque num passo para pular para ele.', facts: [['atual', 'Contorno verde, número lima e texto de 20 px.'], ['feitos', 'Check verde e texto riscado.'], ['concluir', '“Concluir”, com contorno, ao lado do contador; no último passo vira o botão principal.'], ['botões', 'Anterior e Próximo com 56 dp; “Aa” e “Concluir” desenhados com 34 px e área de toque de 48 dp (hitSlop).'], ['tela acesa', 'A tela não apaga durante o preparo: useKeepAwake() (expo-keep-awake) enquanto o passo a passo estiver aberto; volta ao normal ao sair.'], ['topo', 'Sem a etiqueta “Disponível offline” durante o preparo: o nome do prato ganha a largura toda e cabe numa linha.']] },
+    bigtext: { title: 'Receita · Letra grande', desc: '“Aa”, ao lado de “Concluir”, aumenta a letra só no passo a passo: o passo atual vai a 26 px e os outros a 18 px. A escolha vale até sair da receita. Pensado para ler a uns 50 cm, com o celular apoiado na bancada (P2).', facts: [['botão', '“Aa” fica verde quando ligado. Botão com accessibilityState={ selected }: “Letra grande, botão, selecionado”.'], ['tamanho', 'Passo atual 26 px / 36 px de linha; demais 18 px / 26 px. Some com a letra do sistema (fontScale).']] },
+    font200: { title: 'Receita · Fonte 200%', desc: 'A letra do sistema no dobro. O nome do prato no topo quebra em duas linhas (“Spaghetti alla / Carbonara”) em vez de ser cortado, o passo atual cresce e Anterior e Próximo ficam um embaixo do outro.', facts: [['topo', 'Sem reticências: o título usa numberOfLines indefinido e quebra por palavra.'], ['botões', 'Empilhados quando o texto não cabe lado a lado; Próximo fica embaixo, mais perto do polegar.']] },
     alert: { title: 'Receita · Com alerta', desc: 'A pessoa tem restrição a Leite e a receita leva parmesão. O alerta fica no topo e se repete compacto acima do botão (§1.4c), num cartão com contorno tijolo. O parmesão ganha aviso e o botão “Trocar”.', facts: [['trocar', 'Abre os substitutos seguros: “Levedura nutricional · Sem leite”.'], ['texto', 'Os textos do alerta são os fixos de hoje (A06).']] },
     remote: { title: 'Receita · Ainda não baixada', desc: 'Aberta a partir de uma sugestão, antes de baixar. O botão é “Cozinhar agora”: baixa a receita (“Baixando…”) e já abre o passo a passo.', facts: [['aviso', '“Receita baixada. Funciona sem internet.” depois do download.']] },
     locked: { title: 'Receita · Evolução bloqueada', desc: 'Uma evolução cujo prato-base ainda não foi feito. O aviso verde-lima no topo explica, e o botão principal fica desativado com a legenda embaixo.', facts: [['aviso', '“Evolução bloqueada · Conclua Spaghetti Aglio e Olio para abrir.”']] },
     last: { title: 'Receita · Último passo', desc: 'No passo 3 de 3, a panela chega ao fim da barra e o botão principal vira “Concluir e avaliar”, que abre a avaliação.', facts: [['fluxo', 'Toque em “Concluir e avaliar” para seguir para a avaliação.']] },
-    rate: { title: 'Avaliar', desc: 'Nota obrigatória em estrelas de meio ponto, com a legenda de hoje embaixo. Relato e alterações são opcionais, com contador de 500 caracteres. Escrever uma alteração mostra “Conta para Toque Pessoal”.', facts: [['estrelas', 'Toque na metade esquerda para meio ponto; setas do teclado sobem e descem de 0,5 em 0,5.'], ['legenda', '“Não rolou dessa vez”, “Dá para melhorar”, “Ficou bom”, “Muito bom!”, “Perfeito!”.'], ['salvar', 'Desativado até ter nota; depois leva à celebração.']] },
+    rate: { title: 'Avaliar', desc: 'Nota obrigatória em estrelas de meio ponto, com a legenda de hoje embaixo. Relato e alterações são opcionais, com contador de 500 caracteres. Escrever uma alteração mostra “Conta para Toque Pessoal”.', facts: [['estrelas', 'Toque numa estrela para nota cheia; toque de novo na mesma para meia (4 → 3,5 → 4). Setas do teclado sobem e descem de 0,5 em 0,5.'], ['legenda', '“Não rolou dessa vez”, “Dá para melhorar”, “Ficou bom”, “Muito bom!”, “Perfeito!”.'], ['salvar', 'Desativado até ter nota; depois leva à celebração.']] },
     rateoffline: { title: 'Avaliar sem internet', desc: 'Dê a nota e salve: o envio falha, a minipanela queimada aparece com “Sem conexão. Sua avaliação continua aqui.” e o botão vira “Tentar novamente”, que funciona.', facts: [['dados', 'Nota e textos continuam preenchidos.']] },
     rateagain: { title: 'Avaliar de novo', desc: 'Um prato já preparado antes. Um aviso no topo explica que este será um novo registro; a celebração depois é a de “Mais um registro!”.', facts: [['aviso', '“Você já preparou este prato 1 vez. Este será um novo registro.”']] },
     party: { title: 'Celebração', desc: 'A tampa da panela pula, sai vapor e cai confete. Em sequência entram: a nota, o progresso da Italiana, a evolução (o “?” gira e revela o Tagliatelle, como manda o #86) e a medalha “Além do Básico”.', facts: [['ordem', 'Nota em 0,2 s, culinária em 0,5 s, evolução em 0,75 s (revela em 1,5 s), medalha em 1 s.'], ['saídas', '“Ver na Coleção” e “Voltar para Cozinha”.']] },
@@ -586,14 +610,37 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     partycomplete: { title: 'Culinária completa', desc: 'Quando o prato fecha a culinária, o bloco vira “Culinária Italiana completa!” com a barra cheia. No exemplo, junto vem a medalha “Mini Chef” (ilustrativa).', facts: [['barra', 'Enche até 100% em 0,5 s.']] }
   };
 
+  // What TalkBack reads, per state (decision 2: the HTML stays visual; the RN props live here).
+  const A11Y = {
+    ing: [['título', 'Nome do prato com accessibilityRole="header". Foto com accessibilityLabel “Spaghetti alla Carbonara”.'], ['leitor', 'Selo: “Verificado, alérgenos, botão”. Ingrediente num item só: “200 g, Massa de trigo”. Abas: “Passo a passo, aba, 2 de 2”.']],
+    steps: [['título', '“Spaghetti alla Carbonara” no topo com accessibilityRole="header".'], ['leitor', 'Ao mudar de passo, anuncia “Passo 2 de 3” seguido do texto do passo (announceForAccessibility). Passo atual: accessibilityState={ selected }; feitos: “Passo 1, feito”.'], ['foco', 'Próximo e Anterior mantêm o foco no próprio botão, para avançar sem procurar.']],
+    alert: [['leitor', 'O alerta do topo é o primeiro item depois do título e é lido inteiro (texto fixo, A06). O ingrediente lê “Queijo parmesão, Leite, está nas suas restrições” e “Trocar, botão”.']],
+    remote: [['leitor', '“Baixando…” com accessibilityState={ busy }; ao terminar, anuncia “Receita baixada. Funciona sem internet.”']],
+    locked: [['leitor', 'Botão desativado lido com o motivo: “Iniciar passo a passo, desativado. Conclua Spaghetti Aglio e Olio para liberar”.']],
+    last: [['leitor', '“Concluir e avaliar, botão”.']],
+    rate: [['título', '“Avaliar prato” com accessibilityRole="header"; o foco começa nele.'], ['leitor', 'Estrelas num controle só: accessibilityRole="adjustable", accessibilityValue={ text: “4,5 de 5” }, accessibilityActions increment/decrement de 0,5 em 0,5. TalkBack: “Sua nota, 4,5 de 5, ajustável”. A legenda (“Muito bom!”) é anunciada ao mudar.']],
+    rateoffline: [['leitor', '“Sem conexão. Sua avaliação continua aqui.” anunciado como alerta; o foco vai para “Tentar novamente”.']],
+    rateagain: [['leitor', 'O aviso do novo registro é lido logo depois do título.']]
+  };
+  A11Y.bigtext = A11Y.font200 = A11Y.steps;
+  // The celebration is read in one sentence when it opens (announceForAccessibility); confetti and pot stay hidden.
+  function celebrationSentence() {
+    const n = String(S.stars ?? 4.5).replace('.', ',');
+    if (S.party === 'repeat') return `Mais um registro, nota ${n} de 5: você já registrou 2 preparos deste prato.`;
+    if (S.party === 'complete') return `Prato concluído, nota ${n} de 5: culinária Italiana completa e badge Mini Chef conquistado.`;
+    return `Prato concluído, nota ${n} de 5: falta 1 prato da Italiana, evolução Tagliatelle al Ragù Bolognese revelada e badge Além do Básico conquistado.`;
+  }
+
   function go(name, fromFlow) {
     timers.forEach(clearTimeout); timers = [];
     $('sheet-slot').innerHTML = '';
     $('screen').querySelectorAll('.toast').forEach(x => x.remove());
-    if (!fromFlow) Object.assign(S, { screen: 'recipe', tab: 'ing', step: 0, status: 'downloaded', alert: false, locked: false, started: false, stars: null, t1: '', t2: '', again: false, failNext: false, rateError: false, party: 'first', scrollToStep: false, prevPct: null, anim: null });
+    if (!fromFlow) Object.assign(S, { big: false, screen: 'recipe', tab: 'ing', step: 0, status: 'downloaded', alert: false, locked: false, started: false, stars: null, t1: '', t2: '', again: false, failNext: false, rateError: false, party: 'first', scrollToStep: false, prevPct: null, anim: null });
     if (['ing', 'steps', 'alert', 'remote', 'locked', 'last'].includes(name)) S.screen = 'recipe';
     if (name === 'steps') { S.tab = 'steps'; S.step = 1; S.started = true; }
     if (name === 'last') { S.tab = 'steps'; S.step = 2; S.started = true; }
+    if (name === 'bigtext' || name === 'font200') { S.screen = 'recipe'; S.tab = 'steps'; S.step = 1; S.started = true; S.big = name === 'bigtext'; }
+    $('screen').classList.toggle('fs200', name === 'font200');
     if (name === 'alert') S.alert = true;
     if (name === 'remote') S.status = 'remote';
     if (name === 'locked') S.locked = true;
@@ -606,7 +653,10 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const sp = SPEC[name];
     $('spec-title').textContent = sp.title;
     $('spec-desc').textContent = sp.desc;
-    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+    const extra = name.startsWith('party')
+      ? [['título', '“Prato concluído!” com accessibilityRole="header".'], ['ao abrir', `Uma frase só: “${celebrationSentence()}”`], ['foco', 'Depois do anúncio, o foco fica no título; “Ver na Coleção” é o próximo item.']]
+      : (A11Y[name] || []);
+    $('spec-facts').innerHTML = [...sp.facts, ...extra].map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
   }
   document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => go(b.dataset.set)));
   go('ing');
