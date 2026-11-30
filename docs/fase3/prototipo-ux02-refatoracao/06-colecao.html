@@ -1,0 +1,786 @@
+<title>Panelada · Coleção</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<style>
+/* Layout: phone mockup (Collection tab) on the left; state switcher, spec and design decisions on the right. */
+:root {
+  /* App palette, same as the other screens (fixed: the app is always cream) */
+  --verde: #19532B;
+  --verde-escuro: #0E3519;
+  --lima: #9ABC04;
+  --lima-suave: #E4E5B5;
+  --creme: #F3E8CC;
+  --creme-claro: #FBF5E4;
+  --creme-escuro: #E6D7B0;
+  --amarelo: #FFCA26;
+  --amarelo-suave: #FCEBB0;
+  --laranja: #FB6015;
+  --laranja-suave: #FDDCC4;
+  --laranja-queimado: #B23E0A;
+  --vermelho: #B8231A;
+  --tinta: #1F2A1F;
+  --tinta-suave: #4F5745;
+
+  /* Showcase page (theme-aware) */
+  --page-bg: #EDEAE0;
+  --page-fg: #1F2A1F;
+  --page-muted: #5E6656;
+  --page-card: #FBF8F0;
+  --page-line: #D8D2C0;
+  --page-chip: #E3DFD1;
+
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+    --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+  --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--page-bg); color: var(--page-fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start;
+}
+@media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 28px; } }
+
+/* ───────── Phone shell ───────── */
+.phone {
+  width: 360px; max-width: 100%; aspect-ratio: 360 / 760;
+  border-radius: 44px; padding: 10px; background: #0F140F;
+  box-shadow: 0 30px 60px -30px rgba(25, 83, 43, .45), 0 0 0 1px rgba(0,0,0,.2);
+}
+.screen { position: relative; height: 100%; border-radius: 34px; overflow: hidden; background: var(--creme); color: var(--tinta); display: flex; flex-direction: column; }
+.statusbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.statusbar .icons { display: flex; gap: 5px; align-items: center; }
+.statusbar .icons i { display: block; background: var(--tinta); border-radius: 2px; }
+
+.head { padding: 12px 20px 0; display: flex; flex-direction: column; gap: 12px; }
+.overline { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
+.title { margin: 2px 0 0; font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.01em; }
+
+/* Summary: dishes · cuisines + continents bar */
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.summary b { color: var(--tinta); font-weight: 900; font-variant-numeric: tabular-nums; }
+.conts { display: flex; align-items: center; gap: 8px; flex: none; }
+.conts .bars { display: grid; grid-template-columns: repeat(5, 10px); gap: 3px; }
+.conts .bars i { height: 8px; border-radius: 99px; background: var(--creme-escuro); }
+.conts .bars i.on { background: var(--verde); }
+.summary[hidden] { display: none !important; }
+
+/* Segmented control (no counters: RN12) */
+.seg { position: relative; display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); padding: 4px; border-radius: 14px; background: var(--creme-escuro); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.seg::-webkit-scrollbar { display: none; }
+.seg.scrolls:not(.at-end) { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(25% - 2px); border-radius: 10px; background: var(--creme-claro); transition: transform .3s cubic-bezier(.3,1.2,.5,1); }
+.seg button { position: relative; appearance: none; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--tinta-suave); padding: 9px 2px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-selected="true"] { color: var(--verde); }
+.seg button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 10px; }
+
+.content { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+.content::-webkit-scrollbar { display: none; }
+.content > * { flex: none; animation: rise .3s cubic-bezier(.3,1.2,.5,1) both; }
+.label { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .12em; color: var(--tinta-suave); margin: 6px 0 0; }
+
+.card { background: var(--creme-claro); border: 1px solid rgba(25, 83, 43, .14); border-radius: 14px; }
+.flag { width: 28px; height: 20px; border-radius: 4px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 1px rgba(31,42,31,.14); }
+.flag svg { display: block; width: 100%; height: 100%; }
+.bar { display: block; height: 8px; border-radius: 99px; background: var(--creme-escuro); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--verde); border-radius: 99px; transition: width .3s cubic-bezier(.3,1,.4,1); }
+
+/* Cuisines */
+.cuisine { overflow: hidden; }
+.cuisine > button { appearance: none; border: 0; background: none; font: inherit; color: inherit; width: 100%; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+.cuisine > button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: -3px; border-radius: 14px; }
+.crow { display: flex; align-items: center; gap: 10px; }
+.cname { flex: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 900; }
+.cstat { font-size: 14px; font-weight: 800; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.cstat.done { color: var(--verde); display: inline-flex; align-items: center; gap: 4px; }
+.chev { width: 18px; height: 18px; color: var(--tinta-suave); transition: transform .25s; }
+.cuisine.open .chev { transform: rotate(180deg); }
+.cuisine.idle .cname { color: var(--tinta-suave); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 12px 12px; }
+.chainwrap { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.chainlabel { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .12em; color: var(--verde); }
+.chainlabel svg { width: 14px; height: 14px; }
+.chainrow { display: flex; align-items: flex-start; gap: 2px; padding: 8px; border-radius: 10px; background: rgba(154, 188, 4, .12); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chainrow::-webkit-scrollbar { display: none; }
+.chainrow .tile { flex: 0 0 68px; scroll-snap-align: start; }
+.chainrow .tile .pic { width: 68px; }
+.chainrow .step { flex: none; }
+.chainrow.scrolls:not(.at-end) { -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
+.chainlabel { white-space: nowrap; min-width: 0; }
+.chainbase { min-width: 0; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; font-weight: 800; color: var(--tinta-suave); }
+.chainwrap + .chainwrap { padding-top: 2px; }
+.sublabel { display: block; padding: 2px 12px 8px; font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .12em; color: var(--tinta-suave); }
+button.chainlabel { appearance: none; border: 0; background: none; font-family: inherit; width: 100%; padding: 6px 2px; cursor: pointer; text-align: left; border-radius: 10px; transition: background .2s, padding .2s; }
+button.chainlabel:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.chainwrap.closed button.chainlabel { background: rgba(154, 188, 4, .12); padding: 10px; }
+.chainmeta { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 0; color: var(--tinta-suave); display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.chaindots { display: inline-flex; gap: 3px; margin-right: 4px; }
+.chaindots i { width: 8px; height: 8px; border-radius: 50%; background: #8C8370; }
+.chaindots i.on { background: var(--verde); }
+.chaindots i.ready { background: var(--lima); box-shadow: inset 0 0 0 1.5px var(--verde); }
+button.chain-title { appearance: none; border: 0; background: none; font-family: inherit; width: 100%; text-align: left; cursor: pointer; border-radius: 8px; }
+button.chain-title:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.chain-title .ct { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; letter-spacing: 0; font-size: 15px; line-height: 20px; color: var(--tinta); }
+.chain-title .chainmeta { flex: none; white-space: nowrap; margin-left: 0; }
+.chain.closed .cchev { transform: none; }
+.ndot.todo { background: var(--creme-claro); color: var(--verde); border: 1.5px dashed #8C8370; }
+.chain.closed { padding-bottom: 14px; }
+.chain.closed .chain-title { padding-bottom: 0; }
+.nodes { display: flex; flex-direction: column; }
+.cchev { width: 16px; height: 16px; flex: none; color: var(--tinta-suave); transform: rotate(180deg); transition: transform .25s; }
+.chainwrap.closed .cchev { transform: none; }
+.chainwrap.closed { padding-bottom: 8px; }
+.chaincount { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 0; color: var(--tinta-suave); display: inline-flex; align-items: center; gap: 3px; }
+.chainrow .step { margin-top: 26px; width: 20px; height: 20px; }
+.chainrow .step.done { color: var(--verde); }
+.chainrow .tile .tn { -webkit-line-clamp: 3; }
+.chainrow .step.todo { color: #B9AC86; }
+.chainrow .lvl { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .08em; color: var(--tinta-suave); }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; animation: pop .3s cubic-bezier(.3,1.6,.5,1) both; }
+.tile .pic { width: 100%; aspect-ratio: 1; max-width: 76px; border-radius: 10px; display: grid; place-items: center; }
+.tile .pic svg { width: 86%; height: auto; }
+.tile .pic.pending { background: transparent; border: 1.5px dashed #8C8370; }
+.tile .pic.pending { background: #FCEBB0; }
+.tile .pic.mystery { background: var(--creme-escuro); color: var(--tinta-suave); font-size: 26px; font-weight: 900; }
+.tile .tn { font-size: 14px; line-height: 19px; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .tn.muted { color: var(--tinta-suave); font-weight: 700; }
+.stars { display: inline-flex; gap: 1px; }
+.stars svg { width: 12px; height: 12px; }
+
+/* Evolutions */
+.chain { padding: 14px 14px 12px; display: flex; flex-direction: column; }
+.chain-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; letter-spacing: .12em; color: var(--tinta-suave); padding-bottom: 10px; }
+.node { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 0; }
+button.node { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; border-radius: 10px; }
+button.node:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.ndot { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.ndot.completed { background: var(--verde); color: var(--creme); }
+.ndot.unlocked { background: var(--lima-suave); color: var(--verde); border: 1.5px solid var(--lima); }
+.ndot.locked { background: var(--creme-escuro); color: var(--tinta-suave); font-weight: 900; font-size: 18px; }
+.ndot.unlocked::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--lima); opacity: 0; animation: ring 2.4s ease-out 2; }
+.link-line { width: 2px; height: 14px; margin-left: 19px; background: var(--creme-escuro); border-radius: 2px; }
+.link-line.done { background: var(--verde); }
+.nname { font-size: 15px; line-height: 19px; font-weight: 900; }
+.nname.mystery { color: var(--tinta-suave); font-style: italic; }
+.nstat { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.nstat.go { color: var(--verde); }
+.nlevel { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: var(--tinta-suave); }
+.arrow { width: 18px; height: 18px; color: var(--verde); }
+
+/* Badges */
+.medals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 12px 6px 10px; }
+.medal .disc { position: relative; width: 56px; height: 56px; border-radius: 50%; background: var(--amarelo); box-shadow: inset 0 0 0 4px #E8AE00; display: grid; place-items: center; overflow: hidden; }
+.medal .disc::after { content: ""; position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; background: rgba(255,255,255,.55); transform: rotate(20deg); animation: shine 3.2s ease-in-out 1; }
+.medal:nth-child(2) .disc::after { animation-delay: .4s; } .medal:nth-child(3) .disc::after { animation-delay: .8s; } .medal:nth-child(4) .disc::after { animation-delay: 1.2s; }
+.medal .disc svg { width: 28px; height: 28px; position: relative; z-index: 1; }
+.medal .mname { font-size: 14px; line-height: 19px; font-weight: 900; }
+.medal .mdate { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--tinta-suave); }
+button.medal { appearance: none; border: 1px solid rgba(25, 83, 43, .14); font: inherit; color: inherit; cursor: pointer; }
+button.medal:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.goal { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; }
+.goal .disc { width: 40px; height: 40px; border-radius: 50%; background: var(--creme-escuro); display: grid; place-items: center; color: var(--tinta-suave); }
+.goal .disc svg { width: 20px; height: 20px; }
+.goal .gtop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.goal .gname { font-size: 15px; line-height: 19px; font-weight: 900; }
+.goal .gnum { font-size: 14px; font-weight: 800; color: var(--verde); font-variant-numeric: tabular-nums; flex: none; }
+.goal .gdesc { font-size: 14px; line-height: 19px; color: var(--tinta-suave); margin: 2px 0 6px; }
+
+/* History */
+.search { position: relative; display: block; flex: none; }
+.search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.search input { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--creme-escuro); background: var(--creme-claro); padding: 0 14px 0 42px; font: inherit; font-size: 16px; color: var(--tinta); }
+.search input::placeholder { color: var(--tinta-suave); }
+.search input:focus { outline: none; border-color: var(--verde); }
+.hist[hidden], .no-res[hidden] { display: none !important; }
+.no-res { margin: 0; padding: 16px 4px; text-align: center; color: var(--tinta-suave); }
+.hist { appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid rgba(25, 83, 43, .14); }
+.hist:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.hist .pic { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; }
+.hist .pic svg { width: 46px; height: auto; }
+.hist .hname { font-size: 15px; line-height: 19px; font-weight: 900; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.snum { font-size: 14px; font-weight: 900; color: var(--tinta); font-variant-numeric: tabular-nums; }
+/* System font at 200% (demo): text doubles, the tabs scroll sideways instead of clipping */
+.screen.fs200 .overline { font-size: 24px; line-height: 30px; }
+.screen.fs200 .title { font-size: 48px; line-height: 56px; }
+.screen.fs200 .summary { font-size: 28px; line-height: 36px; white-space: normal; }
+.screen.fs200 .seg button { font-size: 28px; line-height: 36px; padding: 10px 14px; }
+.screen.fs200 .hist .hname { font-size: 30px; line-height: 38px; }
+.screen.fs200 .hist .hmeta, .screen.fs200 .snum { font-size: 28px; line-height: 36px; }
+.screen.fs200 .search input { font-size: 32px; height: 64px; }
+.hist .hmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; font-weight: 700; color: var(--tinta-suave); margin-top: 2px; }
+.touch { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; color: var(--verde); }
+.touch svg { width: 13px; height: 13px; }
+
+.toast { position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 7; background: var(--verde); color: var(--creme); border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.5,.5,1); }
+
+/* Sheet */
+.backdrop { position: absolute; inset: 0; z-index: 8; background: rgba(14, 53, 25, .35); animation: fade .25s; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--creme-claro); border-radius: 14px 14px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 10px; animation: up .3s cubic-bezier(.3,1.2,.5,1); }
+.sheet .grab { align-self: center; width: 40px; height: 4px; border-radius: 99px; background: var(--creme-escuro); margin-bottom: 4px; }
+.sheet h3:focus { outline: none; }
+.sheet h3 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 900; text-wrap: balance; }
+.sheet .score { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; }
+.sheet .score .stars svg { width: 20px; height: 20px; }
+.sheet .sec { display: flex; flex-direction: column; gap: 2px; }
+.sheet .sec b { font-size: 12px; letter-spacing: .12em; font-weight: 900; color: var(--tinta-suave); }
+.sheet .sec p { margin: 0; font-size: 15px; line-height: 22px; }
+.sheet .medal-big { align-self: center; }
+.sheet .center { text-align: center; }
+.sheet.out { animation: down .2s forwards; }
+.backdrop.out { animation: fadeout .2s forwards; }
+
+.btn { appearance: none; border: 0; cursor: pointer; min-height: 52px; border-radius: 14px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--verde); color: var(--creme); width: 100%; transition: transform .1s, background .2s; }
+.btn:active { transform: scale(.98); background: var(--verde-escuro); }
+.btn.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.7); }
+.btn:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+
+/* Skeleton + full states */
+.skel { height: 66px; border-radius: 14px; background: linear-gradient(90deg, #F6EDD3 0%, #FFF8E6 50%, #F6EDD3 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.state { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px 16px; gap: 8px; }
+.state .art { flex: 1; min-height: 0; display: grid; place-items: center; }
+.state .art svg { width: 160px; height: auto; overflow: visible; }
+
+/* Empty collection (same as the empty Kitchen): a forgotten pot. Faded colours, a cobweb under the right handle, a spider
+   swinging on its thread and dust drifting. Nothing else moves, so it reads as "nobody cooks here yet". */
+.abandoned { position: relative; }
+.abandoned > svg:first-child { filter: saturate(.55) brightness(.97); }
+.abandoned .web { position: absolute; inset: 0; width: 100%; height: 100%; }
+.web .strand { fill: none; stroke: #8C8370; stroke-width: .35; stroke-linecap: round; opacity: .75; }
+.web .spider { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: swing 3.2s ease-in-out 1 alternate; }
+.web .spider .bob { animation: bob 2.4s ease-in-out 2 alternate; }
+/* The silk stretches with the bob (same timing), so the spider never comes loose from it */
+.web .spider .silk { transform-box: view-box; transform-origin: 59.6px 30.2px; animation: stretch 2.4s ease-in-out 2 alternate; }
+@keyframes stretch { from { transform: scaleY(1); } to { transform: scaleY(1.2315); } }
+.web .dust circle { fill: #A39A7E; opacity: 0; animation: dust 4.8s ease-in-out 1; }
+.web .dust circle:nth-child(2) { animation-delay: 1.2s; }
+.web .dust circle:nth-child(3) { animation-delay: 2.4s; }
+.web .dust circle:nth-child(4) { animation-delay: 3.6s; }
+@keyframes swing { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(2.5px); } }
+@keyframes dust { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .7; } 100% { opacity: 0; transform: translate(3px, -10px); } }
+@media (prefers-reduced-motion: reduce) { .web .dust circle { opacity: .5; } }
+.state .copy { display: flex; flex-direction: column; gap: 6px; text-align: center; padding-bottom: 8px; }
+.state .copy h3 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 900; text-wrap: balance; }
+.state .copy p { margin: 0; font-size: 16px; line-height: 24px; color: var(--tinta-suave); }
+.state .copy .overline.alert-t { color: var(--vermelho); }
+
+/* Tab bar */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 20px; border-top: 1px solid var(--creme-escuro); background: var(--creme); }
+.tab { appearance: none; border: 0; background: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--tinta-suave); font-size: 12px; font-weight: 800; padding: 2px 0; }
+.tab .ic { width: 56px; height: 30px; border-radius: 99px; display: grid; place-items: center; }
+.tab[aria-current="page"] { color: var(--verde); }
+.tab[aria-current="page"] .ic { background: var(--lima-suave); }
+
+/* Pot */
+.mp-body, .mp-lid { fill: var(--laranja); }
+.mp-band { fill: var(--amarelo); }
+.mp-dark { fill: var(--laranja-queimado); }
+.mp-shine { stroke: var(--creme); opacity: .45; }
+.mp-lidg { transform-box: view-box; transform-origin: 32px 22px; }
+.mp-burn { opacity: 0; }
+.mp-smoke circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
+[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out 1; }
+[data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
+[data-pot="burnt"] .mp-burn { opacity: 1; }
+[data-pot="burnt"] .mp-smoke circle, [data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out 2; }
+.mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
+.mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
+.mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }
+[data-pot="swap"] .mp-pot { animation: mswap 1.2s cubic-bezier(.5,0,.3,1) forwards; }
+[data-pot="swap"] .mp-lidg { transform-origin: 12px 22px; animation: mlidswap 1.2s linear forwards; }
+[data-pot="swap"] .mp-burn { animation: mburnswap 1.2s linear forwards; }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ring { 0% { opacity: .8; transform: scale(.9); } 70%, 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes shine { 0%, 60% { left: -60%; } 85%, 100% { left: 130%; } }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes down { to { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes fadeout { to { opacity: 0; } }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes msmoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: .5; } 100% { opacity: 0; transform: translate(-4px, -22px) scale(1.8); } }
+@keyframes mswap { 0%, 10% { transform: translateX(0); } 48% { transform: translateX(80px); } 48.01% { transform: translateX(-80px); } 88% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+@keyframes mlidswap { 0%, 48% { transform: rotate(-12deg) translate(2px, 0); } 48.01%, 100% { transform: none; } }
+@keyframes mburnswap { 0%, 48% { opacity: 1; } 48.01%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen *, .screen { animation: none !important; transition: none !important; }
+  [data-pot="burnt"] .mp-smoke circle { opacity: .5; }
+}
+
+/* ───────── Spec panel ───────── */
+.panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; width: 100%; max-width: 560px; }
+.eyebrow { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--page-muted); margin: 0; }
+h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; letter-spacing: -.015em; text-wrap: balance; }
+.lede { margin: 0; color: var(--page-muted); max-width: 60ch; }
+.states { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--page-chip); }
+@media (max-width: 560px) { .states { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.states button { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 13px; line-height: 17px; text-align: center; font-weight: 800; padding: 9px 4px; border-radius: 12px; background: transparent; color: var(--page-muted); display: flex; align-items: center; justify-content: center; gap: 7px; }
+.states button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 1px; }
+.states button[aria-pressed="true"] { background: var(--page-card); color: var(--page-fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.spec { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.spec h2 { margin: 0; font-size: 19px; font-weight: 900; }
+.spec p { margin: 0; color: var(--page-muted); }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.facts li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.facts b { font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--page-fg); background: var(--page-chip); border-radius: 8px; padding: 2px 8px; text-align: center; }
+.facts span { min-width: 0; }
+.decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.decisions li { padding-left: 4px; }
+.decisions strong { font-weight: 900; }
+</style>
+
+<div class="wrap">
+  <div class="phone" aria-label="Pré-visualização da aba Coleção">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true">
+        <span>9:41</span>
+        <span class="icons"><i style="width:16px;height:10px"></i><i style="width:14px;height:10px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span>
+      </div>
+      <div class="head">
+        <div><span class="overline">SEU CADERNO DE RECEITAS</span><h2 class="title">Coleção</h2></div>
+        <div class="summary" id="summary">
+          <span><b>4</b> pratos · <b>4</b> culinárias</span>
+        </div>
+        <div class="seg" id="seg" role="tablist" aria-label="Seção da coleção">
+          <span class="thumb" id="segthumb" aria-hidden="true"></span>
+          <button type="button" role="tab" data-seg="cuisines">Culinárias</button>
+          <button type="button" role="tab" data-seg="evolutions">Evoluções</button>
+          <button type="button" role="tab" data-seg="badges">Badges</button>
+          <button type="button" role="tab" data-seg="history">Histórico</button>
+        </div>
+      </div>
+      <div id="main" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
+      <div id="sheet-slot"></div>
+      <nav class="tabs" aria-label="Abas">
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z" fill="currentColor"/></svg></span>Descobrir</button>
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.2 8.5a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5Z"/><path d="M2 10h20M8 7c0-1.5 1.8-3 4-3s4 1.5 4 3"/></svg></span>Cozinha</button>
+        <button class="tab" type="button" aria-current="page"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>Coleção</button>
+        <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></span>Perfil</button>
+      </nav>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div>
+      <p class="eyebrow">Aba · Coleção</p>
+      <h1>Coleção</h1>
+      <p class="lede">Tudo o que a pessoa já cozinhou e o que ainda pode conquistar, em quatro seções. A tela é interativa: troque de seção, abra uma culinária, toque numa evolução, numa medalha ou num registro do histórico. Pratos, evoluções e badges de exemplo vêm do catálogo de demonstração do projeto.</p>
+    </div>
+
+    <div class="states" role="group" aria-label="Estado da tela">
+      <button type="button" data-set="cuisines"><span class="dot" style="background:#19532B"></span>Culinárias</button>
+      <button type="button" data-set="evolutions"><span class="dot" style="background:#9ABC04"></span>Evoluções</button>
+      <button type="button" data-set="badges"><span class="dot" style="background:#FFCA26"></span>Badges</button>
+      <button type="button" data-set="history"><span class="dot" style="background:#FB6015"></span>Histórico</button>
+      <button type="button" data-set="longchain"><span class="dot" style="background:#9ABC04"></span>Trilha longa</button>
+      <button type="button" data-set="twochains"><span class="dot" style="background:#9ABC04"></span>Duas trilhas</button>
+      <button type="button" data-set="loading"><span class="dot" style="background:#E6D7B0"></span>Carregando</button>
+      <button type="button" data-set="empty"><span class="dot" style="background:#FBF5E4;border:1px solid #CDBF98"></span>Vazia</button>
+      <button type="button" data-set="emptybadges"><span class="dot" style="background:#E6D7B0"></span>Vazia · Badges</button>
+      <button type="button" data-set="failed"><span class="dot" style="background:#4A3B2E"></span>Falha</button>
+      <button type="button" data-set="font200"><span class="dot" style="background:#1F2A1F"></span>Fonte 200%</button>
+    </div>
+
+    <article class="spec" aria-live="polite">
+      <h2 id="spec-title"></h2>
+      <p id="spec-desc"></p>
+      <ul class="facts" id="spec-facts"></ul>
+    </article>
+
+    <div class="spec">
+      <h2>O que muda em relação à tela atual</h2>
+      <ol class="decisions">
+        <li><strong>Resumo enxuto.</strong> A frase “4 pratos, 4 culinárias e 3 de 5 continentes” vira só “4 pratos · 4 culinárias”, com os números em negrito. Os continentes saem do topo porque só importam para um badge (Rei do Mundo), onde o progresso “3 de 5” já aparece.</li>
+        <li><strong>Trilhas recolhíveis.</strong> O rótulo de cada trilha é um botão: tocar recolhe a faixa numa linha só, com bolinhas dos níveis (verde = feito) e “1 de 2”. Assim uma culinária com muitas trilhas não ocupa a tela toda. No exemplo “Duas trilhas”, a segunda já vem recolhida.</li>
+        <li><strong>Trilha de evolução dentro da culinária.</strong> Quando os pratos de uma culinária formam uma cadeia (como Aglio e Olio → Carbonara → mistério na Italiana), eles aparecem numa faixa verde clara com o rótulo “TRILHA DE EVOLUÇÃO”, o nível de cada um e setas entre eles. A seta é cheia e verde depois de um prato feito, e tracejada quando o anterior ainda não foi cozinhado.</li>
+        <li><strong>Culinárias com bandeira.</strong> Cada culinária repete a bandeira do onboarding. Abrir mostra os pratos em miniatura: feitos com a nota em estrelas, pendentes com contorno tracejado e evoluções ainda secretas como “?”. Culinárias ainda não começadas ficam com o nome mais apagado.</li>
+        <li><strong>Evoluções recolhíveis.</strong> Na aba Evoluções, o título de cada trilha também recolhe e abre o cartão, com bolinhas dos níveis e “1 de 2”, para a lista não crescer demais quando houver muitas trilhas.</li>
+        <li><strong>Evoluções como trilha.</strong> Cada cadeia é uma linha vertical de níveis: verde quando concluído, lima com um anel que pulsa duas vezes quando está pronto para cozinhar e “?” quando é mistério. O mistério nunca mostra o nome (#86) e leva ao prato que o revela, sem frase de dica, porque a própria trilha já deixa isso claro.</li>
+        <li><strong>Placeholder de medalha.</strong> Hoje o app não tem arte própria para cada badge (o componente usa o mesmo ícone genérico, mas já aceita uma imagem opcional). Badge sem arte mostra a panela laranja do Panelada sobre a medalha amarela; quando houver arte, ela entra no lugar. No exemplo, Primeiro Fogo e Toque Pessoal têm arte e Chegando na Arábia e Grandes Civilizações usam o placeholder.</li>
+        <li><strong>Badges como medalhas.</strong> As conquistadas são medalhas amarelas com um brilho que passa uma vez ao abrir a seção e abrem os detalhes ao toque. Os próximos marcos mostram a descrição e o progresso “4 de 5” com barra.</li>
+        <li><strong>Histórico em cartões, com busca.</strong> Uma barra de busca no topo procura pelo nome do prato. Cada cartão tem miniatura, nome, data e estrelas, com “Toque pessoal” quando houve alteração. O toque abre a folha com relato, alterações e “Ver receita”.</li>
+        <li><strong>Sem links sublinhados.</strong> “Ir para a Cozinha” no estado vazio vira botão com contorno, como pedido nas outras telas.</li>
+        <li><strong>Sem contadores nas seções</strong> (RN12), e os critérios dos badges continuam visíveis mesmo antes do primeiro prato (RN04).</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const main = $('main'), seg = $('seg');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const FLAGS = {
+    italiana: '<rect width="13.4" height="28" fill="#009246"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE2B37"/>',
+    francesa: '<rect width="13.4" height="28" fill="#0055A4"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#EF4135"/>',
+    grega: '<rect width="40" height="28" fill="#FFFFFF"/>' + [0, 2, 4, 6, 8].map(i => `<rect y="${(i * 28 / 9).toFixed(2)}" width="40" height="3.12" fill="#0D5EAF"/>`).join('') + '<rect width="15.56" height="15.56" fill="#0D5EAF"/><rect x="6.22" width="3.12" height="15.56" fill="#FFFFFF"/><rect y="6.22" width="15.56" height="3.12" fill="#FFFFFF"/>',
+    japonesa: '<rect width="40" height="28" fill="#FFFFFF"/><circle cx="20" cy="14" r="8.4" fill="#BC002D"/>',
+    tailandesa: '<rect width="40" height="28" fill="#A51931"/><rect y="4.67" width="40" height="18.66" fill="#F4F5F8"/><rect y="9.33" width="40" height="9.34" fill="#2D2A4A"/>',
+    brasileira: '<rect width="40" height="28" fill="#009C3B"/><path d="M4 14 20 3l16 11-16 11Z" fill="#FFDF00"/><circle cx="20" cy="14" r="6.6" fill="#002776"/>',
+    mexicana: '<rect width="13.4" height="28" fill="#006847"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE1126"/><circle cx="20" cy="14" r="3.2" fill="#8C5A2B"/>',
+    marroquina: '<rect width="40" height="28" fill="#C1272D"/><path d="M20 8 23.53 18.85 14.29 12.15H25.71L16.47 18.85Z" fill="none" stroke="#006233" stroke-width="1.3" stroke-linejoin="round"/>',
+    australiana: '<rect width="40" height="28" fill="#012169"/><g stroke="#FFFFFF" stroke-width="2.6"><path d="M0 0 20 14M20 0 0 14"/></g><rect x="8" width="4" height="14" fill="#FFFFFF"/><rect y="5" width="20" height="4" fill="#FFFFFF"/><rect x="8.8" width="2.4" height="14" fill="#C8102E"/><rect y="5.8" width="20" height="2.4" fill="#C8102E"/><g fill="#FFFFFF"><circle cx="10" cy="21" r="2.3"/><circle cx="30" cy="6" r="1.3"/><circle cx="26" cy="13" r="1.3"/><circle cx="34" cy="12" r="1.3"/><circle cx="30" cy="23" r="1.5"/></g>'
+  };
+  const PLACEHOLDER = '<rect width="40" height="28" fill="#E4E5B5"/><path d="M14 6v17" stroke="#19532B" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 7q3.2-1.8 6.4 0t6.4 0v8q-3.2 1.8-6.4 0t-6.4 0Z" fill="#9ABC04" stroke="#19532B" stroke-width="1.2" stroke-linejoin="round"/>';
+  const flag = id => `<span class="flag"><svg viewBox="0 0 40 28" preserveAspectRatio="none" aria-hidden="true">${FLAGS[id] || PLACEHOLDER}</svg></span>`;
+  const plate = c => `<svg viewBox="0 0 200 140" aria-hidden="true"><ellipse cx="100" cy="70" rx="86" ry="58" fill="#FBF5E4"/><ellipse cx="100" cy="70" rx="64" ry="42" fill="none" stroke="#E6D7B0" stroke-width="4"/><ellipse cx="100" cy="70" rx="52" ry="33" fill="${c[0]}"/><circle cx="82" cy="62" r="12" fill="${c[1]}"/><circle cx="114" cy="58" r="10" fill="${c[2]}"/><circle cx="104" cy="84" r="11" fill="${c[1]}"/><circle cx="80" cy="84" r="6" fill="${c[2]}"/></svg>`;
+  const STAR = on => `<svg viewBox="0 0 12 12"><path d="M6 .8 7.6 4.2l3.7.4-2.8 2.5.8 3.7L6 9 2.7 10.8l.8-3.7L.7 4.6l3.7-.4Z" fill="${on ? '#FFCA26' : '#E6D7B0'}" stroke="${on ? '#C98F00' : 'none'}" stroke-width=".6"/></svg>`;
+  const stars = n => `<span class="stars" aria-label="Nota ${n} de 5">${[1, 2, 3, 4, 5].map(i => STAR(i <= n)).join('')}</span>`;
+  const fmt = n => n.toFixed(1).replace('.', ',');
+  const CHEV = '<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg>';
+  const CHECK = c => `<svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>`;
+  const ARROW = '<svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 5 5-5 5"/></svg>';
+  const LOCK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>';
+  const PEN = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5 11.5 4.5 5 11l-2.6.6.6-2.6Z"/></svg>';
+  const MEDAL_ICON = {
+    fire: '<svg viewBox="0 0 28 28"><path d="M14 3c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9Z" fill="#FB6015"/><path d="M14 13c.5 2 3 3 3 5.5a3 3 0 0 1-6 0c0-1.5 1-2.5 1.5-3 .2 1 .6 1.5 1 1.5 0-1.5-.3-2.8.5-4Z" fill="#FFCA26"/></svg>',
+    pen: '<svg viewBox="0 0 28 28" fill="none" stroke="#19532B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5 23 10 11 22l-6 1 1-6Z" fill="#9ABC04"/></svg>',
+    moon: '<svg viewBox="0 0 28 28"><path d="M17 4a10 10 0 1 0 7 15A8 8 0 0 1 17 4Z" fill="#19532B"/><path d="m20 9 .9 2 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L17 11.3l2.1-.3Z" fill="#FBF5E4"/></svg>',
+    columns: '<svg viewBox="0 0 28 28" fill="#19532B"><path d="M4 9 14 4l10 5Z"/><rect x="6" y="10" width="3" height="10"/><rect x="12.5" y="10" width="3" height="10"/><rect x="19" y="10" width="3" height="10"/><rect x="4" y="21" width="20" height="3" rx="1"/></svg>'
+  };
+
+  // Placeholder for a badge without its own art (today the app has none): the Panelada pot on the medal.
+  const MEDAL_PLACEHOLDER = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="13" width="4" height="2.4" rx="1.2" fill="#B23E0A"/><rect x="21.5" y="13" width="4" height="2.4" rx="1.2" fill="#B23E0A"/><path d="M5.5 12.5h17l-.9 9.3q-.2 2.2-2.4 2.2H8.8q-2.2 0-2.4-2.2Z" fill="#FB6015"/><rect x="6" y="15.3" width="16" height="2" fill="#FFE38A"/><rect x="4.5" y="11" width="19" height="2.2" rx="1.1" fill="#B23E0A"/><path d="M6.5 11.2q.5-5 7.5-5.3 7 .3 7.5 5.3Z" fill="#FB6015"/><rect x="12.4" y="3.6" width="3.2" height="2.6" rx="1.3" fill="#B23E0A"/></svg>';
+  const medalArt = key => MEDAL_ICON[key] || MEDAL_PLACEHOLDER;
+
+  // Overlay drawn in the pot's own 64x56 coordinates, so it lines up with the illustration.
+  const ABANDONED = (() => {
+    // Corner web under the right handle: between the handle's underside and the pot's side.
+    const C = [53.8, 30.2];
+    const ends = [[61, 30.2], [60.2, 34], [58.2, 37.2], [55.6, 39.2], [52.9, 39.8]];
+    const at = (p, t) => [C[0] + (p[0] - C[0]) * t, C[1] + (p[1] - C[1]) * t];
+    const spokes = ends.map(p => `<path class="strand" d="M${C[0]} ${C[1]}L${p[0]} ${p[1]}"/>`).join('');
+    const rings = [.35, .62, .88].map(t => {
+      const pts = ends.map(p => at(p, t));
+      // each thread sags a little toward the corner between two spokes
+      return `<path class="strand" d="M${pts[0].join(' ')}${pts.slice(1).map((q, i) => { const a = pts[i]; const mid = at([(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], .93); return `Q${mid.join(' ')} ${q.join(' ')}`; }).join('')}"/>`;
+    }).join('');
+    return `<svg class="web" viewBox="0 0 64 56" aria-hidden="true">
+      <g>${spokes}${rings}</g>
+      <g class="spider"><path class="strand silk" d="M59.6 30.2V41"/>
+        <g class="bob"><g transform="translate(59.6 42)" fill="#3A3329" stroke="#3A3329" stroke-width=".35" stroke-linecap="round">
+          <path fill="none" d="M-1 -.6l-2 -1.4M-1 .2l-2.3 -.2M-1 .8l-2 1.4M1 -.6l2 -1.4M1 .2l2.3 -.2M1 .8l2 1.4"/>
+          <ellipse cx="0" cy=".4" rx="1.3" ry="1.6"/><circle cx="0" cy="-1.4" r=".8"/>
+        </g></g>
+      </g>
+      <g class="dust"><circle cx="20" cy="20" r=".55"/><circle cx="27" cy="16" r=".45"/><circle cx="52" cy="24" r=".5"/><circle cx="15" cy="27" r=".4"/></g>
+    </svg>`;
+  })();
+
+  const CUISINES = [
+    { id: 'italiana', name: 'Italiana', total: 3, chainLen: 3, dishes: [['Spaghetti Aglio e Olio', 5, ['#FFCA26', '#19532B', '#FB6015']], ['Spaghetti alla Carbonara', 0, ['#FCEBB0', '#FFCA26', '#B23E0A']], [null, 0]] },
+    { id: 'grega', name: 'Grega', total: 2, dishes: [['Salada Grega Tradicional', 4, ['#9ABC04', '#FBF5E4', '#D42518']], ['Souvlaki de Frango com Limão', 0, ['#FFCA26', '#B23E0A', '#9ABC04']]] },
+    { id: 'arabe', name: 'Árabe', total: 2, dishes: [['Homus de Grão-de-Bico', 4, ['#F6DFA4', '#B23E0A', '#9ABC04']], ['Quibe Assado Tradicional', 0, ['#B23E0A', '#6B3A1E', '#9ABC04']]] },
+    { id: 'japonesa', name: 'Japonesa', total: 2, dishes: [['Onigiri de Salmão Grelhado', 5, ['#FBF5E4', '#FB6015', '#1F2A1F']], ['Yakisoba de Legumes e Tofu', 0, ['#FFCA26', '#9ABC04', '#FB6015']]] },
+    { id: 'francesa', name: 'Francesa', total: 2, dishes: [] },
+    { id: 'tailandesa', name: 'Tailandesa', total: 2, dishes: [] },
+    { id: 'brasileira', name: 'Brasileira', total: 2, dishes: [] },
+    { id: 'mexicana', name: 'Mexicana', total: 2, dishes: [] }
+  ];
+
+  const HISTORY = [
+    { id: 'h1', name: 'Onigiri de Salmão Grelhado', date: '26/11/2026', stars: 5, colors: ['#FBF5E4', '#FB6015', '#1F2A1F'], bg: '#FDDCC4', comment: 'Ficou lindo. Na próxima faço o dobro.', changes: '' },
+    { id: 'h2', name: 'Homus de Grão-de-Bico', date: '22/11/2026', stars: 4, colors: ['#F6DFA4', '#B23E0A', '#9ABC04'], bg: '#F6EDD3', comment: 'Bem cremoso.', changes: 'Usei pasta de amendoim no lugar do tahine.' },
+    { id: 'h3', name: 'Salada Grega Tradicional', date: '18/11/2026', stars: 4, colors: ['#9ABC04', '#FBF5E4', '#D42518'], bg: '#E4E5B5', comment: '', changes: '' },
+    { id: 'h4', name: 'Spaghetti Aglio e Olio', date: '15/11/2026', stars: 5, colors: ['#FFCA26', '#19532B', '#FB6015'], bg: '#FCEBB0', comment: 'Primeiro prato no app!', changes: 'Pimenta calabresa a mais.' }
+  ];
+
+  const EARNED = [
+    { id: 'fogo', name: 'Primeiro Fogo', desc: 'Concluiu seu primeiro prato no Panelada.', date: '15/11/2026', icon: 'fire' },
+    { id: 'toque', name: 'Toque Pessoal', desc: 'Registrou sua primeira adaptação criativa em uma receita.', date: '15/11/2026', icon: 'pen' },
+    { id: 'arabia', name: 'Chegando na Arábia', desc: 'Concluiu ao menos um prato da culinária árabe.', date: '22/11/2026', icon: null },
+    { id: 'civ', name: 'Grandes Civilizações', desc: 'Concluiu pratos das culinárias italiana, grega e árabe.', date: '22/11/2026', icon: null }
+  ];
+  const NEXT = [
+    ['Chef de Rotina', 'Concluiu 5 pratos distintos do catálogo.', 4, 5],
+    ['Rei do Mundo', 'Concluiu ao menos um prato de cada um dos 5 continentes.', 3, 5],
+    ['Passaporte Carimbado', 'Concluiu pratos de 10 culinárias distintas.', 4, 10],
+    ['Alquimista da Cozinha', 'Registrou alterações pessoais em 5 preparos.', 2, 5],
+    ['Além do Básico', 'Desbloqueou e concluiu a primeira evolução de um prato (nível 2).', 0, 1],
+    ['Mini Chef', 'Preparou e avaliou o clássico Ratatouille.', 0, 1],
+    ['Mestre da Evolução', 'Concluiu o topo de uma cadeia de evolução de 3 níveis.', 0, 1]
+  ];
+
+  const S = { view: 'ready', seg: 'cuisines', open: new Set(['italiana']), empty: false, longChain: false, closedChains: new Set(['brasileira-1']), closedEvo: new Set(['paodequeijo', 'moqueca']) };
+  let timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+  function cuisinesView() {
+    return CUISINES.map(c0 => {
+      // Demo only: a longer chain to show how 4+ levels behave.
+      const c = S.twoChains && c0.id === 'brasileira' ? { ...c0, total: 4, chains: [2, 2], dishes: [['Pão de Queijo Mineiro', 5, ['#FFCA26', '#FCEBB0', '#B23E0A']], ['Pão de Queijo Recheado', 0, ['#FFCA26', '#FB6015', '#FCEBB0']], ['Moqueca Baiana de Peixe', 0, ['#FFCA26', '#FB6015', '#9ABC04']], [null, 0]] }
+        : S.longChain && c0.id === 'italiana' ? { ...c0, total: 8, chainLen: 5, dishes: [...c0.dishes, [null, 0], [null, 0], ['Bruschetta de Tomate', 4, ['#D42518', '#9ABC04', '#FCEBB0']], ['Risoto de Cogumelos', 0, ['#FCEBB0', '#B23E0A', '#9ABC04']], ['Tiramisù', 0, ['#6B3A1E', '#FCEBB0', '#B23E0A']]] } : c0;
+      const done = c.dishes.filter(d => d[1] > 0).length;
+      const missing = c.total - done;
+      const open = S.open.has(c.id);
+      const stat = missing === 0 ? `<span class="cstat done">${CHECK('#19532B')}Completa</span>` : `<span class="cstat">${missing === 1 ? 'Falta 1' : `Faltam ${missing}`}</span>`;
+      const items = open ? (c.dishes.length ? c.dishes : Array.from({ length: c.total }, () => ['', 0, ['#FCEBB0', '#E6D7B0', '#E6D7B0']])).map((d, i) => {
+        const [name, st, col] = d;
+        const style = `style="animation-delay:${i * 50}ms"`;
+        if (name === null) return `<div class="tile" role="img" aria-label="Prato misterioso, ainda não revelado" ${style}><span class="pic mystery" aria-hidden="true">?</span><span class="tn muted" aria-hidden="true">Prato misterioso</span></div>`;
+        if (st > 0) return `<div class="tile" ${style}><span class="pic" style="background:#FCEBB0">${plate(col)}</span><span class="tn">${name}</span>${stars(st)}</div>`;
+        return `<div class="tile" ${style}><span class="pic pending">${plate(col)}</span><span class="tn muted">${name || 'Ainda não preparado'}</span></div>`;
+      }) : [];
+      // An evolution chain reads left to right: each arrow means "cooking this unlocks the next".
+      const STEP = done => `<svg class="step ${done ? 'done' : 'todo'}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${done ? '' : ' stroke-dasharray="3 3"'}><path d="M3 10h13"/><path d="m12 6 4 4-4 4" stroke-dasharray="none"/></svg>`;
+      const TRAIL_ICON = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l3-3 2.5 2.5L12 5"/><path d="M9 5h3v3"/></svg>';
+      const ARR_SM = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M7 3l3 3-3 3"/></svg>';
+      const lens = c.chains || (c.chainLen ? [c.chainLen] : []);
+      let off = 0;
+      // One strip per chain, in catalog order; a chain reads left to right, level by level.
+      const chainHtml = lens.map((len, k) => {
+        const start = off; off += len;
+        const its = items.slice(start, off), ds = c.dishes.slice(start, off);
+        const title = lens.length > 1 ? `TRILHA ${k + 1}` : 'TRILHA DE EVOLUÇÃO';
+        const base = lens.length > 1 ? `<span class="chainbase">· ${ds[0][0] || 'Prato misterioso'}</span>` : '';
+        const key = `${c.id}-${k}`, closed = S.closedChains.has(key);
+        const doneN = ds.filter(d => d[1] > 0).length;
+        const dots = `<span class="chaindots" aria-hidden="true">${ds.map(d => `<i class="${d[1] > 0 ? 'on' : ''}"></i>`).join('')}</span>`;
+        const meta = closed ? `${dots}${doneN} de ${len}` : (len > 3 ? `${len} níveis ${ARR_SM}` : '');
+        return `<div class="chainwrap${closed ? ' closed' : ''}"><button type="button" class="chainlabel" data-chain="${key}" aria-expanded="${!closed}" aria-label="${title.toLowerCase()}${lens.length > 1 ? ', ' + (ds[0][0] || 'Prato misterioso') : ''}: ${doneN} de ${len} níveis concluídos. ${closed ? 'Mostrar' : 'Ocultar'} trilha">${TRAIL_ICON}${title}${base}<span class="chainmeta">${meta}</span>${CHEV.replace('class="chev"', 'class="cchev"')}</button>
+            ${closed ? '' : `<div class="chainrow${len > 3 ? ' scrolls' : ''}" role="list" aria-label="Trilha de evolução: ${ds.map(d => d[0] || 'Prato misterioso').join(', depois ')}">${its.map((t, i) => (i ? STEP(ds[i - 1][1] > 0) : '') + t.replace('<span class="tn', `<span class="lvl">NÍVEL ${i + 1}</span><span class="tn`)).join('')}</div>`}</div>`;
+      }).join('');
+      const rest = items.slice(off);
+      const restHtml = rest.length ? `${off ? '<span class="sublabel">OUTROS PRATOS</span>' : ''}<div class="tiles">${rest.join('')}</div>` : '';
+      const tiles = !open ? '' : chainHtml + restHtml;
+      return `<div class="card cuisine${open ? ' open' : ''}${done ? '' : ' idle'}">
+        <button type="button" data-cuisine="${c.id}" aria-expanded="${open}" aria-label="${c.name}, ${done} de ${c.total} pratos">
+          <span class="crow">${flag(c.id)}<span class="cname">${c.name}</span>${stat}${CHEV}</span>
+          <span class="bar" aria-hidden="true"><i data-w="${(done / c.total) * 100}"></i></span>
+        </button>${tiles}</div>`;
+    }).join('');
+  }
+
+  function evoCard(key, fid, title, levels, nodesHtml) {
+    const closed = S.closedEvo.has(key);
+    const done = levels.filter(l => l === 'done').length;
+    const dots = `<span class="chaindots" aria-hidden="true">${levels.map(l => `<i class="${l === 'done' ? 'on' : l === 'ready' ? 'ready' : ''}"></i>`).join('')}</span>`;
+    return `<div class="card chain${closed ? ' closed' : ''}">
+      <button type="button" class="chain-title" data-evo="${key}" aria-expanded="${!closed}" aria-label="Trilha ${title}: ${done} de ${levels.length} níveis concluídos. ${closed ? 'Mostrar' : 'Ocultar'} trilha">${flag(fid)}<span class="ct">${title}</span><span class="chainmeta">${dots}${done} de ${levels.length}</span>${CHEV.replace('class="chev"', 'class="cchev"')}</button>
+      ${closed ? '' : `<div class="nodes">${nodesHtml}</div>`}
+    </div>`;
+  }
+
+  function evolutionsView() {
+    const spaghetti = `      <div class="node"><span class="ndot completed">${CHECK('#F3E8CC')}</span><span><span class="nlevel">NÍVEL 1</span><br><span class="nname">Spaghetti Aglio e Olio</span><br><span class="nstat">Concluído</span></span><span></span></div>
+      <div class="link-line done"></div>
+      <button class="node" type="button" data-toast="Abrindo Spaghetti alla Carbonara"><span class="ndot unlocked"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#19532B" stroke-width="2" stroke-linecap="round"><rect x="4" y="9" width="12" height="8" rx="2" fill="#9ABC04"/><path d="M7 9V6.5a3 3 0 0 1 5.6-1.5"/></svg></span><span><span class="nlevel">NÍVEL 2</span><br><span class="nname">Spaghetti alla Carbonara</span><br><span class="nstat go">Pronto para cozinhar</span></span>${ARROW}</button>
+      <div class="link-line"></div>
+      <button class="node" type="button" data-toast="Abrindo Spaghetti alla Carbonara" aria-label="Nível 3, prato misterioso, ainda não revelado. Conclua Spaghetti alla Carbonara para revelar"><span class="ndot locked">?</span><span><span class="nlevel">NÍVEL 3</span><br><span class="nname mystery">Prato misterioso</span></span>${ARROW}</button>`;
+    const pao = `<div class="node"><span class="ndot completed">${CHECK('#F3E8CC')}</span><span><span class="nlevel">NÍVEL 1</span><br><span class="nname">Pão de Queijo Mineiro</span><br><span class="nstat">Concluído</span></span><span></span></div>
+      <div class="link-line done"></div>
+      <button class="node" type="button" data-toast="Abrindo Pão de Queijo Recheado"><span class="ndot unlocked"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#19532B" stroke-width="2" stroke-linecap="round"><rect x="4" y="9" width="12" height="8" rx="2" fill="#9ABC04"/><path d="M7 9V6.5a3 3 0 0 1 5.6-1.5"/></svg></span><span><span class="nlevel">NÍVEL 2</span><br><span class="nname">Pão de Queijo Recheado</span><br><span class="nstat go">Pronto para cozinhar</span></span>${ARROW}</button>`;
+    const moqueca = `<div class="node"><span class="ndot todo"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#19532B" stroke-width="2" stroke-linecap="round"><path d="M4 9h12l-1 6.5a2 2 0 0 1-2 1.5H7a2 2 0 0 1-2-1.5Z"/></svg></span><span><span class="nlevel">NÍVEL 1</span><br><span class="nname">Moqueca Baiana de Peixe</span><br><span class="nstat">Ainda não preparado</span></span><span></span></div>
+      <div class="link-line"></div>
+      <button class="node" type="button" data-toast="Abrindo Moqueca Baiana de Peixe" aria-label="Nível 2, prato misterioso, ainda não revelado. Conclua Moqueca Baiana de Peixe para revelar"><span class="ndot locked">?</span><span><span class="nlevel">NÍVEL 2</span><br><span class="nname mystery">Prato misterioso</span></span>${ARROW}</button>`;
+    return evoCard('spaghetti', 'italiana', 'Spaghetti', ['done', 'ready', 'locked'], spaghetti)
+      + evoCard('paodequeijo', 'brasileira', 'Pão de Queijo', ['done', 'ready'], pao)
+      + evoCard('moqueca', 'brasileira', 'Moqueca', ['todo', 'locked'], moqueca)
+      + `<p class="nstat" style="text-align:center;padding:8px 12px">Novas trilhas aparecem conforme o catálogo cresce.</p>`;
+  }
+
+  function badgesView() {
+    const earned = S.empty ? [] : EARNED;
+    const next = S.empty ? NEXT.map(n => [n[0], n[1], 0, n[3]]).concat(EARNED.map(e => [e.name, e.desc, 0, 1])) : NEXT;
+    return `${earned.length ? `<p class="label">CONQUISTADOS</p><div class="medals">${earned.map(b => `<button type="button" class="card medal" data-badge="${b.id}"><span class="disc">${medalArt(b.icon)}</span><span class="mname">${b.name}</span><span class="mdate">${b.date}</span></button>`).join('')}</div>` : ''}
+      <p class="label">PRÓXIMOS MARCOS</p>
+      ${next.map(([n, d, cur, tgt]) => `<div class="card goal"><span class="disc">${LOCK}</span><div><div class="gtop"><span class="gname">${n}</span><span class="gnum">${cur} de ${tgt}</span></div><p class="gdesc">${d}</p><span class="bar" aria-label="${n}: ${cur} de ${tgt}"><i data-w="${(cur / tgt) * 100}"></i></span></div></div>`).join('')}`;
+  }
+
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function historyView() {
+    return `<label class="search"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5B6450" stroke-width="2.5" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="hq" type="search" placeholder="Buscar prato" autocomplete="off" aria-label="Buscar prato no histórico"></label>`
+      + HISTORY.map(h => `<button type="button" class="card hist" data-hist="${h.id}" data-text="${norm(h.name)}" aria-label="${h.name}, nota ${fmt(h.stars)} de 5, ${h.date}${h.changes ? ', toque pessoal' : ''}">
+      <span class="pic" style="background:${h.bg}">${plate(h.colors)}</span>
+      <span style="min-width:0"><span class="hname">${h.name}</span><span class="hmeta"><span style="display:inline-flex;align-items:center;gap:4px">${stars(h.stars).replace(/aria-label="[^"]*"/, 'aria-hidden="true"')}<span class="snum">${fmt(h.stars)}</span></span><span>${h.date}</span>${h.changes ? `<span class="touch">${PEN}Toque pessoal</span>` : ''}</span></span>
+    </button>`).join('')
+      + '<p class="no-res" id="hnone" hidden>Nenhum preparo encontrado.</p>';
+  }
+
+  const POT = id => `<svg viewBox="0 0 64 56" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="28" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A1A08" stop-opacity="0"/><stop offset="1" stop-color="#3A1A08" stop-opacity=".75"/></linearGradient></defs>
+      <rect x="18" y="51" width="28" height="3" rx="1.5" fill="#19532B"/>
+      <g class="mp-pot">
+        <rect class="mp-dark" x="3" y="26" width="9" height="4" rx="2"/><rect class="mp-dark" x="52" y="26" width="9" height="4" rx="2"/>
+        <path class="mp-body" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z"/>
+        <rect class="mp-band" x="11" y="30" width="42" height="4"/>
+        <path class="mp-shine" d="M16 37v8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path class="mp-burn" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z" fill="url(#${id})"/>
+        <rect class="mp-dark" x="8" y="21" width="48" height="4" rx="2"/>
+        <g class="mp-lidg"><path class="mp-lid" d="M12 22q1-10 20-11 19 1 20 11Z"/><rect class="mp-dark" x="28" y="7" width="8" height="5" rx="2.5"/></g>
+        <g class="mp-smoke" fill="#4A3B2E"><circle cx="48" cy="17" r="4"/><circle cx="44" cy="18" r="3.5"/><circle cx="51" cy="16" r="3.5"/><circle cx="46" cy="15" r="4.5"/></g>
+      </g>
+    </svg>`;
+
+  function render() {
+    const segIdx = ['cuisines', 'evolutions', 'badges', 'history'].indexOf(S.seg);
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.seg === S.seg)));
+    const selTab = seg.querySelectorAll('button')[segIdx];
+    $('segthumb').style.width = selTab.offsetWidth + 'px';
+    $('segthumb').style.transform = `translateX(${selTab.offsetLeft - 4}px)`;
+    const scrolls = seg.scrollWidth > seg.clientWidth + 1;
+    seg.classList.toggle('scrolls', scrolls);
+    if (scrolls) { const l = selTab.offsetLeft, rgt = l + selTab.offsetWidth; if (l < seg.scrollLeft) seg.scrollLeft = l - 4; else if (rgt > seg.scrollLeft + seg.clientWidth) seg.scrollLeft = rgt - seg.clientWidth + 4; }
+    seg.classList.toggle('at-end', seg.scrollLeft + seg.clientWidth >= seg.scrollWidth - 4);
+    $('summary').hidden = S.empty || S.view !== 'ready';
+    seg.style.display = S.view === 'failed' || S.view === 'swap' ? 'none' : '';
+    if (S.view === 'loading') { main.innerHTML = `<div class="content" aria-busy="true">${'<div class="skel"></div>'.repeat(5)}</div>`; return; }
+    if (S.view === 'failed' || S.view === 'swap' || (S.empty && S.seg !== 'badges')) {
+      const st = S.view === 'failed' ? { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Não deu para abrir sua coleção', msg: 'Tente de novo.', a: 'Tentar novamente' }
+        : S.view === 'swap' ? { pot: 'swap', over: 'PANELA NOVA', title: 'Abrindo a coleção', msg: 'Trocando a panela…' }
+        : { pot: 'empty', over: 'PANELA VAZIA', title: 'Sua coleção começa no primeiro prato avaliado.', msg: '', a: 'Descobrir pratos', b: 'Ir para a Cozinha' };
+      main.innerHTML = `<div class="state" data-pot="${st.pot}"><div class="art">${st.pot === 'empty' ? `<div class="abandoned">${POT('big')}${ABANDONED}</div>` : POT('big')}</div>
+        <div class="copy"><span class="overline${st.alert ? ' alert-t' : ''}">${st.over}</span><h3>${st.title}</h3>${st.msg ? `<p>${st.msg}</p>` : ''}</div>
+        ${st.a ? `<button class="btn" id="sa" type="button">${st.a}</button>` : ''}${st.b ? `<button class="btn secondary" id="sb" type="button">${st.b}</button>` : ''}</div>`;
+      const a = $('sa'), b = $('sb');
+      if (a) a.addEventListener('click', () => {
+        if (S.view !== 'failed') return toast('Abrindo Descobrir');
+        S.view = 'swap'; render(); later(() => { S.view = 'loading'; render(); later(() => { S.view = 'ready'; render(); }, 800); }, 1200);
+      });
+      if (b) b.addEventListener('click', () => toast('Abrindo a Cozinha'));
+      return;
+    }
+    const html = { cuisines: cuisinesView, evolutions: evolutionsView, badges: badgesView, history: historyView }[S.seg]();
+    main.innerHTML = `<div class="content" id="list">${html}</div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => main.querySelectorAll('.bar i[data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; })));
+    const hq = $('hq');
+    if (hq) hq.addEventListener('input', () => {
+      const term = norm(hq.value.trim());
+      let shown = 0;
+      main.querySelectorAll('.hist').forEach(r => { const ok = !term || r.dataset.text.includes(term); r.hidden = !ok; shown += ok; });
+      $('hnone').hidden = shown > 0;
+    });
+    main.querySelectorAll('.chainrow.scrolls').forEach(r => {
+      const upd = () => r.classList.toggle('at-end', r.scrollLeft + r.clientWidth >= r.scrollWidth - 4);
+      r.addEventListener('scroll', upd, { passive: true });
+      upd();
+    });
+  }
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    $('screen').querySelectorAll('.toast').forEach(x => x.remove());
+    $('screen').appendChild(t);
+    later(() => t.remove(), 2200);
+  }
+
+  function openSheet(inner, okLabel, secondary) {
+    const slot = $('sheet-slot');
+    slot.innerHTML = `<div class="backdrop" id="backdrop"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"><span class="grab" aria-hidden="true"></span>${inner}
+      ${secondary ? `<button class="btn" id="sheet-sec" type="button">${secondary}</button>` : ''}<button class="btn${secondary ? ' secondary' : ''}" id="sheet-ok" type="button">${okLabel}</button></div>`;
+    const opener = document.activeElement;
+    const close = () => { $('sheet').classList.add('out'); $('backdrop').classList.add('out'); setTimeout(() => { slot.innerHTML = ''; if (opener && opener.isConnected) opener.focus(); }, reduce ? 0 : 200); };
+    $('backdrop').addEventListener('click', close);
+    $('sheet-ok').addEventListener('click', close);
+    const s = $('sheet-sec'); if (s) s.addEventListener('click', () => { close(); setTimeout(() => toast('Abrindo a receita'), 220); });
+    const h = $('sheet').querySelector('h3'); h.tabIndex = -1; h.focus();
+  }
+
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.seg = b.dataset.seg; render(); markPreset(S.empty ? (S.seg === 'badges' ? 'emptybadges' : 'empty') : S.seg); } });
+
+  main.addEventListener('click', e => {
+    const ev = e.target.closest('[data-evo]');
+    if (ev) { const k = ev.dataset.evo; S.closedEvo.has(k) ? S.closedEvo.delete(k) : S.closedEvo.add(k); const top = $('list').scrollTop; render(); $('list').scrollTop = top; const again = main.querySelector(`[data-evo="${k}"]`); if (again) again.focus({ preventScroll: true }); return; }
+    const ch = e.target.closest('[data-chain]');
+    if (ch) { const k = ch.dataset.chain; S.closedChains.has(k) ? S.closedChains.delete(k) : S.closedChains.add(k); const top = $('list').scrollTop; render(); $('list').scrollTop = top; const again = main.querySelector(`[data-chain="${k}"]`); if (again) again.focus(); return; }
+    const c = e.target.closest('[data-cuisine]');
+    if (c) { const id = c.dataset.cuisine; S.open.has(id) ? S.open.delete(id) : S.open.add(id); const top = $('list').scrollTop; render(); $('list').scrollTop = top; return; }
+    const t = e.target.closest('[data-toast]'); if (t) { toast(t.dataset.toast); return; }
+    const b = e.target.closest('[data-badge]');
+    if (b) {
+      const m = EARNED.find(x => x.id === b.dataset.badge);
+      openSheet(`<div class="medal medal-big"><span class="disc" style="width:80px;height:80px">${medalArt(m.icon)}</span></div><span class="overline center">CONQUISTADO EM ${m.date}</span><h3 class="center">${m.name}</h3><p class="center" style="margin:0">${m.desc}</p>`, 'Fechar');
+      return;
+    }
+    const h = e.target.closest('[data-hist]');
+    if (h) {
+      const x = HISTORY.find(y => y.id === h.dataset.hist);
+      openSheet(`<span class="overline">${x.date}</span><h3>${x.name}</h3><div class="score">${stars(x.stars).replace(/aria-label="[^"]*"/, 'aria-hidden="true"')}<span aria-label="Nota ${fmt(x.stars)} de 5">${fmt(x.stars)}</span></div>
+        ${x.comment ? `<div class="sec"><b>RELATO</b><p>${x.comment}</p></div>` : ''}
+        ${x.changes ? `<div class="sec"><b>ALTERAÇÕES</b><p>${x.changes}</p></div>` : ''}`, 'Fechar', 'Ver receita');
+    }
+  });
+
+  const SPEC = {
+    cuisines: { title: 'Culinárias', desc: 'Uma linha por culinária, com bandeira, “Faltam 2” e a barra de pratos feitos. Toque para abrir a grade de pratos. A Italiana já vem aberta.', facts: [['feito', 'Miniatura do prato com a nota em estrelas.'], ['pendente', 'Foto em cores normais, com contorno tracejado e sem estrelas; o nome fica em cinza.'], ['mistério', 'Evolução ainda secreta: quadrado com “?” e “Prato misterioso”.'], ['barras', 'Enchem em 0,3 s quando a seção abre.']] },
+    evolutions: { title: 'Evoluções', desc: 'Cada cadeia vira uma trilha de níveis. O nível pronto para cozinhar pulsa e leva à receita; o mistério leva ao prato que o revela. Toque no título de uma trilha para recolher ou abrir: recolhida, ela vira uma linha com bolinhas dos níveis e “1 de 2”. As trilhas do Pão de Queijo e da Moqueca são exemplos e já vêm recolhidas.', facts: [['recolher', 'Bolinhas: verde = concluído, lima = pronto para cozinhar, bege = pendente ou mistério.'], ['concluído', 'Círculo verde com check.'], ['pronto', 'Círculo lima com cadeado aberto e anel que pulsa duas vezes (2,4 s cada) e para.'], ['mistério', '“?” e “Prato misterioso”, sem texto de dica: a trilha já mostra que o nível anterior libera o próximo. O nome nunca aparece (#86). O leitor de tela ainda ouve “Conclua … para revelar”.']] },
+    badges: { title: 'Badges', desc: 'Medalhas conquistadas no topo, com um brilho passando em sequência. Toque numa medalha para ver a descrição. Os próximos marcos mostram o progresso.', facts: [['medalha', 'Disco amarelo com borda dourada e ícone do marco.'], ['marco', 'Cadeado, descrição e “4 de 5” com barra.']] },
+    history: { title: 'Histórico', desc: 'Cada preparo é um cartão, do mais novo ao mais antigo, com uma busca no topo para achar um preparo antigo. Toque para abrir a folha com relato, alterações e “Ver receita”.', facts: [['nota', 'Estrelas com o número ao lado (“4,0”), para não depender só da cor nem de contar estrelas.'], ['busca', 'Procura só pelo nome do prato, sem acentos. Ex.: “grao” acha o Homus de Grão-de-Bico; todos os preparos daquele prato aparecem.'], ['toque', '“Toque pessoal” com lápis quando há alterações.'], ['folha', 'Data, nome, estrelas, relato e alterações, só as seções que têm texto.']] },
+    longchain: { title: 'Trilha longa (exemplo)', desc: 'Uma Italiana hipotética com uma cadeia de 5 níveis e mais 3 pratos soltos. A trilha fica no topo; os pratos fora da cadeia vêm logo abaixo, na grade normal, sob “OUTROS PRATOS”. Ela não quebra de linha: rola para o lado, mantendo a leitura da esquerda para a direita.', facts: [['rolagem', 'A faixa desliza na horizontal e encaixa em cada prato. Até 3 níveis cabem sem rolar.'], ['pistas', '“5 níveis →” no rótulo, o prato seguinte cortado na borda e um esmaecido na borda direita, que some quando chega ao fim.'], ['outros', 'Bruschetta, Risoto e Tiramisù são pratos de exemplo fora da cadeia, na grade de 3 colunas de sempre.'], ['mistério', 'Do nível 4 em diante, “?” e “Prato misterioso”. Na aba Evoluções a mesma cadeia aparece na vertical, que comporta qualquer tamanho.']] },
+    twochains: { title: 'Duas trilhas (exemplo)', desc: 'Uma Brasileira hipotética com duas cadeias de 2 níveis. Cada cadeia ganha a própria faixa, uma embaixo da outra, numerada e com o prato-base ao lado do número, para a pessoa saber de qual trilha está falando.', facts: [['rótulo', '“TRILHA 1 · Pão de Queijo Mineiro” e “TRILHA 2 · Moqueca Baiana de Peixe”. Com uma só cadeia, o rótulo continua “TRILHA DE EVOLUÇÃO”.'], ['ordem', 'Trilhas na ordem do catálogo; pratos fora de cadeia vêm depois, em “OUTROS PRATOS”.'], ['setas', 'Cheia e verde depois de um prato feito (Pão de Queijo), tracejada quando o anterior está pendente (Moqueca).'], ['recolher', 'Toque no rótulo para recolher ou abrir. Recolhida, a trilha mostra bolinhas dos níveis e “0 de 2”. A trilha 2 já vem recolhida.']] },
+    loading: { title: 'Carregando', desc: 'Cinco linhas-esqueleto no lugar da lista enquanto a coleção é lida do aparelho.', facts: [['resumo', 'Os números do topo só aparecem quando há algo para somar.']] },
+    empty: { title: 'Vazia', desc: 'Nenhum prato avaliado ainda. A mesma panela esquecida da Cozinha vazia (desbotada, teia embaixo da alça, aranha balançando e poeira) no centro, a frase de hoje e dois botões: “Descobrir pratos” e “Ir para a Cozinha”, agora com contorno em vez de link sublinhado.', facts: [['resumo', 'Escondido: zeros são ruído.']] },
+    emptybadges: { title: 'Vazia · Badges', desc: 'Mesmo sem nenhum prato, a seção Badges mostra todos os marcos com “0 de N”, para a pessoa saber o que pode conquistar (RN04).', facts: [['marcos', 'Os 11 marcos do catálogo, todos com cadeado.']] },
+    failed: { title: 'Falha', desc: 'A leitura local falhou. A panela queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Não deu para abrir sua coleção · Tente de novo.”']] },
+    font200: { title: 'Fonte 200%', desc: 'A letra do sistema no dobro. As quatro abas deixam de caber e passam a rolar para o lado, com a aba escolhida sempre à vista e um esmaecido na borda indicando que há mais. Em 100% as quatro cabem sem rolar (a maior, “Culinárias”, mede 67 px numa célula de 73 px).', facts: [['abas', 'ScrollView horizontal só quando o texto não cabe; nada é cortado nem reticenciado.'], ['histórico', 'Nome, número da nota e data quebram em linhas; o cartão cresce.']] }
+  };
+  // What TalkBack reads, per state (decision 2: the HTML stays visual; the RN props live here).
+  const A11Y_ALL = [['título', '“Coleção” com accessibilityRole="header": é lido primeiro ao abrir a aba.'], ['abas', 'accessibilityRole="tab" e accessibilityState={ selected }: “Culinárias, aba, 1 de 4, selecionada”.']];
+  const A11Y = {
+    cuisines: [['leitor', 'Cada culinária é um botão com accessibilityState={ expanded }: “Italiana, 1 de 3 pratos, expandida”; “Grega, 1 de 2 pratos, recolhida”. Bandeira e barra ficam ocultas.'], ['mistério', 'accessibilityLabel “Prato misterioso, ainda não revelado”; o “?” fica oculto.']],
+    evolutions: [['leitor', 'Título da trilha: “Trilha Spaghetti, 1 de 3 níveis concluídos, expandida”. Mistério: “Nível 3, prato misterioso, ainda não revelado. Conclua Spaghetti alla Carbonara para revelar”.']],
+    badges: [['leitor', 'Medalha: “Primeiro Fogo, conquistado em 15/11/2026, botão”. Marco, num item só: “Chef de Rotina, 4 de 5”.']],
+    history: [['leitor', 'Cada cartão é um item só: “Homus de Grão-de-Bico, nota 4,0 de 5, 22/11/2026, toque pessoal, botão”. As estrelas ficam ocultas; o número diz a nota.'], ['folha', 'Ao abrir, o foco vai para o nome do prato (título da folha); ao fechar, volta ao cartão.'], ['busca', 'Sem resultado, “Nenhum preparo encontrado.” é anunciado (accessibilityLiveRegion="polite").']],
+    loading: [['leitor', '“Carregando a coleção” anunciado uma vez (accessibilityState={ busy }).']],
+    empty: [['leitor', 'Panela, teia e aranha ocultas; lê o título e os dois botões.']],
+    emptybadges: [['leitor', 'Cada marco: “Primeiro Fogo, 0 de 1”.']],
+    failed: [['leitor', '“Não deu para abrir sua coleção. Tente de novo.” anunciado como alerta (announceForAccessibility).']],
+    font200: [['leitor', 'Mesma leitura de “Histórico”.']]
+  };
+  A11Y.longchain = A11Y.twochains = A11Y.cuisines;
+
+  function markPreset(name) {
+    document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
+    const sp = SPEC[name];
+    $('spec-title').textContent = sp.title;
+    $('spec-desc').textContent = sp.desc;
+    $('spec-facts').innerHTML = [...sp.facts, ...(A11Y[name] || []), ...A11Y_ALL].map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+  }
+
+  function setPreset(name) {
+    timers.forEach(clearTimeout); timers = [];
+    $('sheet-slot').innerHTML = '';
+    S.empty = name === 'empty' || name === 'emptybadges';
+    S.longChain = name === 'longchain';
+    S.twoChains = name === 'twochains';
+    $('screen').classList.toggle('fs200', name === 'font200');
+    if (name === 'font200') S.seg = 'history';
+    if (name === 'twochains') { S.seg = 'cuisines'; S.open.add('brasileira'); }
+    if (name === 'longchain') { S.seg = 'cuisines'; S.open.add('italiana'); }
+    S.view = name === 'loading' ? 'loading' : name === 'failed' ? 'failed' : 'ready';
+    if (['cuisines', 'evolutions', 'badges', 'history'].includes(name)) S.seg = name;
+    if (name === 'emptybadges') S.seg = 'badges';
+    if (name === 'empty') S.seg = 'cuisines';
+    render();
+    if (name === 'twochains') { const el = main.querySelector('[data-cuisine="brasileira"]'); if (el) $('list').scrollTop = el.closest('.cuisine').offsetTop - 8; }
+    markPreset(name);
+  }
+  document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
+  setPreset('cuisines');
+  // Tab widths depend on Nunito: re-measure once the font arrives.
+  if (document.fonts) document.fonts.ready.then(() => render());
+})();
+</script>

@@ -1,0 +1,558 @@
+<title>Panelada · Culinárias</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<style>
+/* Layout: phone mockup (onboarding step 3) on the left; state switcher, spec and design decisions on the right. */
+:root {
+  /* App palette, same as steps 1 and 2 (fixed: the app is always cream) */
+  --verde: #19532B;
+  --verde-escuro: #0E3519;
+  --lima: #9ABC04;
+  --lima-suave: #E4E5B5;
+  --creme: #F3E8CC;
+  --creme-claro: #FBF5E4;
+  --creme-escuro: #E6D7B0;
+  --amarelo: #FFCA26;
+  --laranja: #FB6015;
+  --laranja-queimado: #B23E0A;
+  --vermelho: #B8231A;
+  --tinta: #1F2A1F;
+  --tinta-suave: #4F5745;
+
+  /* Showcase page (theme-aware) */
+  --page-bg: #EDEAE0;
+  --page-fg: #1F2A1F;
+  --page-muted: #5E6656;
+  --page-card: #FBF8F0;
+  --page-line: #D8D2C0;
+  --page-chip: #E3DFD1;
+
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+    --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page-bg: #121712; --page-fg: #EAE6D8; --page-muted: #A4AB98;
+  --page-card: #1B221B; --page-line: #2E382E; --page-chip: #263026;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--page-bg); color: var(--page-fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start;
+}
+@media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 28px; } }
+
+/* ───────── Phone shell ───────── */
+.phone {
+  width: 360px; max-width: 100%; aspect-ratio: 360 / 760;
+  border-radius: 44px; padding: 10px; background: #0F140F;
+  box-shadow: 0 30px 60px -30px rgba(25, 83, 43, .45), 0 0 0 1px rgba(0,0,0,.2);
+}
+.screen {
+  position: relative; height: 100%; border-radius: 34px; overflow: hidden;
+  background: var(--creme); color: var(--tinta);
+  display: flex; flex-direction: column;
+}
+.statusbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.statusbar .icons { display: flex; gap: 5px; align-items: center; }
+.statusbar .icons i { display: block; background: var(--tinta); border-radius: 2px; }
+
+.topbar { display: flex; align-items: center; gap: 8px; padding: 10px 20px 0; }
+.back {
+  width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0;
+  background: var(--creme-escuro); color: var(--verde); display: grid; place-items: center; cursor: pointer;
+}
+.back:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.back[hidden] { display: grid !important; visibility: hidden; }
+.progress { flex: 1; margin-right: 48px; height: 10px; border-radius: 99px; background: var(--creme-escuro); overflow: hidden; }
+.progress span { display: block; height: 100%; width: 100%; background: var(--verde); border-radius: 99px; }
+
+/* ───────── Content ───────── */
+.content {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 18px; scrollbar-width: none;
+}
+.content::-webkit-scrollbar { display: none; }
+.intro { display: flex; flex-direction: column; gap: 6px; }
+.overline { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
+.title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.01em; text-wrap: balance; }
+.lead { margin: 0; font-size: 15px; line-height: 22px; color: var(--tinta-suave); }
+
+.search { position: relative; }
+.search[hidden] { display: none !important; }
+.search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.search input {
+  width: 100%; height: 48px; border-radius: 16px;
+  border: 1px solid var(--creme-escuro); background: var(--creme-claro);
+  padding: 0 14px 0 42px; font: inherit; font-size: 16px; color: var(--tinta);
+}
+.search input::placeholder { color: var(--tinta-suave); }
+.search input:focus { outline: none; border-color: var(--verde); }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row {
+  appearance: none; cursor: pointer; font: inherit; color: var(--tinta); text-align: left;
+  display: flex; align-items: center; gap: 12px; min-height: 60px;
+  padding: 10px 14px 10px 12px; border-radius: 16px;
+  background: var(--creme-claro); border: 1px solid transparent;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+.row:active { transform: scale(.98); }
+.row:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.row:disabled { cursor: default; }
+.flag { position: relative; width: 40px; height: 28px; flex: none; border-radius: 6px; overflow: hidden; }
+.flag svg { display: block; width: 100%; height: 100%; }
+.flag::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(31, 42, 31, .14); pointer-events: none; }
+.flag.placeholder::after { box-shadow: inset 0 0 0 1px rgba(25, 83, 43, .3); }
+.row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .name { font-size: 16px; line-height: 20px; font-weight: 800; }
+.row .where { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.row .tick {
+  width: 22px; height: 22px; flex: none; border-radius: 50%;
+  border: 1.5px solid #8C8370; background: var(--creme-claro); display: grid; place-items: center;
+  transition: background .15s, border-color .15s;
+}
+.row .tick svg { opacity: 0; transform: scale(.4); transition: opacity .15s, transform .2s cubic-bezier(.3,1.8,.5,1); }
+.row[aria-pressed="true"] { background: var(--lima-suave); border-color: rgba(25,83,43,.35); color: var(--verde); }
+.row[aria-pressed="true"] .where { color: var(--verde); opacity: .8; }
+.row[aria-pressed="true"] .tick { background: var(--verde); border-color: var(--verde); }
+.row[aria-pressed="true"] .tick svg { opacity: 1; transform: scale(1); }
+.no-results { margin: 0; padding: 12px 4px; color: var(--tinta-suave); }
+
+.skel { height: 60px; border-radius: 16px; background: linear-gradient(90deg, var(--creme-claro) 0%, #FFFBF0 50%, var(--creme-claro) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px 8px; }
+.empty-state svg { width: 140px; height: 122px; }
+.empty-state p { margin: 0; color: var(--tinta-suave); font-size: 16px; line-height: 24px; max-width: 28ch; }
+
+/* ───────── Footer ───────── */
+.footer { display: flex; flex-direction: column; gap: 12px; padding: 12px 20px 24px; background: var(--creme); border-top: 1px solid var(--creme-escuro); }
+.strip { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.strip .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.strip .txt b { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
+/* Summary wraps to a second line instead of being cut (system font up to 200%) */
+.strip .txt span { font-size: 14px; line-height: 19px; }
+.footer[data-tone="alert"] .strip .txt b { color: var(--vermelho); }
+.cta {
+  appearance: none; border: 0; cursor: pointer; width: 100%; min-height: 56px; border-radius: 18px;
+  background: var(--verde); color: var(--creme); font: inherit; font-size: 17px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  transition: transform .1s, background .2s;
+}
+.cta:active { transform: scale(.98); background: var(--verde-escuro); }
+.cta:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.cta:disabled { background: var(--creme-escuro); color: var(--tinta-suave); cursor: default; transform: none; }
+.cta[aria-busy="true"] { cursor: progress; background: #2C6A3E; }
+.cta.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.7); }
+.cta.secondary:active { background: var(--creme-claro); }
+.cta.done { background: var(--lima); color: var(--verde-escuro); }
+.cta .count { background: var(--lima); color: var(--verde-escuro); border-radius: 99px; padding: 0 9px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(243,232,204,.35); border-top-color: var(--amarelo); animation: spin .8s linear infinite; }
+
+.flyclip { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; z-index: 6; pointer-events: none; }
+.flyer { position: absolute; left: 0; top: 0; width: 40px; height: 28px; border-radius: 6px; overflow: hidden; z-index: 6; pointer-events: none; }
+.toast {
+  position: absolute; left: 20px; right: 20px; top: 96px; z-index: 5;
+  background: var(--verde); color: var(--creme); border-radius: 16px; padding: 12px 16px;
+  font-weight: 800; font-size: 14px; display: flex; gap: 10px; align-items: center;
+  animation: drop .4s cubic-bezier(.3,1.5,.5,1);
+}
+
+/* ───────── Mini pot (same illustration as steps 1 and 2) ───────── */
+.mini { width: 56px; height: 50px; flex: none; overflow: hidden; }
+.mp-body, .mp-lid { fill: var(--laranja); }
+.mp-band { fill: var(--amarelo); }
+.mp-dark { fill: var(--laranja-queimado); }
+.mp-shine { stroke: var(--creme); opacity: .45; }
+.mp-lidg { transform-box: view-box; transform-origin: 32px 22px; transition: transform .5s cubic-bezier(.3,1.6,.5,1); }
+.mp-burn { opacity: 0; transition: opacity .8s; }
+.mp-steam path, .mp-smoke circle { opacity: 0; }
+.mp-smoke circle { transform-box: fill-box; transform-origin: center; }
+.footer[data-pot="idle"] .mp-lidg { animation: breathe 3.6s ease-in-out 1; }
+.footer .mini.gulp .mp-lidg { animation: gulp .7s cubic-bezier(.3,1.4,.5,1); }
+.footer[data-pot="saving"] .mp-lidg { animation: mlid 1.4s cubic-bezier(.45,0,.25,1) infinite; }
+.footer[data-pot="saving"] .mp-steam path { animation: msteam 1.4s ease-out infinite; }
+.footer[data-pot="saving"] .mp-steam path:nth-child(2) { animation-delay: .12s; }
+.footer[data-pot="burnt"] .mp-lidg { transform-origin: 12px 22px; transform: rotate(-12deg) translate(2px, 0); }
+.footer[data-pot="burnt"] .mp-burn { opacity: 1; }
+.footer[data-pot="burnt"] .mp-smoke circle, .footer[data-pot="swap"] .mp-smoke circle { animation: msmoke 2s ease-out 2; }
+.mp-smoke circle:nth-child(2) { animation-delay: .5s !important; }
+.mp-smoke circle:nth-child(3) { animation-delay: 1s !important; }
+.mp-smoke circle:nth-child(4) { animation-delay: 1.5s !important; }
+.footer[data-pot="swap"] .mp-pot { animation: mswap 1.2s cubic-bezier(.5,0,.3,1) forwards; }
+.footer[data-pot="swap"] .mp-lidg { transform-origin: 12px 22px; animation: mlidswap 1.2s linear forwards; }
+.footer[data-pot="swap"] .mp-burn { animation: mburnswap 1.2s linear forwards; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes drop { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes gulp { 0% { transform: none; } 35% { transform: translateY(-9px) rotate(-8deg); } 70% { transform: translateY(1px); } 100% { transform: none; } }
+@keyframes mlid { 0%, 20% { transform: none; } 45%, 70% { transform: translateY(-6px) rotate(-5deg); } 90%, 100% { transform: none; } }
+@keyframes msteam { 0%, 35% { opacity: 0; transform: translateY(4px); } 55% { opacity: .8; } 85%, 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes msmoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 20% { opacity: .5; } 100% { opacity: 0; transform: translate(-4px, -22px) scale(1.8); } }
+@keyframes mswap { 0%, 10% { transform: translateX(0); } 48% { transform: translateX(70px); } 48.01% { transform: translateX(-70px); } 88% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+@keyframes mlidswap { 0%, 48% { transform: rotate(-12deg) translate(2px, 0); } 48.01%, 100% { transform: none; } }
+@keyframes mburnswap { 0%, 48% { opacity: 1; } 48.01%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen *, .screen { animation: none !important; transition: none !important; }
+  .footer[data-pot="saving"] .mp-lidg { transform: translateY(-6px); }
+  .footer[data-pot="saving"] .mp-steam path, .footer[data-pot="burnt"] .mp-smoke circle { opacity: .5; }
+}
+
+/* ───────── Spec panel ───────── */
+.panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; width: 100%; max-width: 560px; }
+.eyebrow { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--page-muted); margin: 0; }
+h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; letter-spacing: -.015em; text-wrap: balance; }
+.lede { margin: 0; color: var(--page-muted); max-width: 60ch; }
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--page-chip); }
+@media (max-width: 400px) { .states { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.states button {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 800;
+  padding: 10px 8px; border-radius: 12px; background: transparent; color: var(--page-muted);
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+}
+.states button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 1px; }
+.states button[aria-pressed="true"] { background: var(--page-card); color: var(--page-fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.spec { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.spec h2 { margin: 0; font-size: 19px; font-weight: 900; }
+.spec p { margin: 0; color: var(--page-muted); }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.facts li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.facts b { font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--page-fg); background: var(--page-chip); border-radius: 8px; padding: 2px 8px; text-align: center; }
+.facts span { min-width: 0; }
+.decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.decisions li { padding-left: 4px; }
+.decisions strong { font-weight: 900; }
+</style>
+
+<div class="wrap">
+  <div class="phone" aria-label="Pré-visualização da tela de culinárias">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true">
+        <span>9:41</span>
+        <span class="icons"><i style="width:16px;height:10px"></i><i style="width:14px;height:10px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span>
+      </div>
+      <div class="topbar">
+        <button class="back" id="back" type="button" aria-label="Voltar">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 6 10l6 6"/></svg>
+        </button>
+        <div class="progress" role="progressbar" aria-label="Passo 3 de 3" aria-valuemin="1" aria-valuemax="3" aria-valuenow="3"><span></span></div>
+      </div>
+      <div class="content" id="content"></div>
+      <div class="footer" id="footer" data-pot="idle"></div>
+      <div id="toast-slot"></div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div>
+      <p class="eyebrow">Onboarding · Passo 3 de 3</p>
+      <h1>Seleção de culinárias</h1>
+      <p class="lede">As 10 culinárias do catálogo atual. A tela é interativa: busque, toque nas linhas e veja cada bandeira pular para a panela do rodapé. Na demonstração, o primeiro “Ver sugestões” falha por falta de conexão e o segundo funciona.</p>
+    </div>
+
+    <div class="states" role="group" aria-label="Estado da tela">
+      <button type="button" data-set="loading"><span class="dot" style="background:#E6D7B0"></span>Carregando</button>
+      <button type="button" data-set="none"><span class="dot" style="background:#FBF5E4;border:1px solid #CDBF98"></span>Nada escolhido</button>
+      <button type="button" data-set="picking"><span class="dot" style="background:#19532B"></span>Escolhendo</button>
+      <button type="button" data-set="saving"><span class="dot" style="background:#9ABC04"></span>Salvando</button>
+      <button type="button" data-set="offline"><span class="dot" style="background:#D42518"></span>Sem internet</button>
+      <button type="button" data-set="nocatalog"><span class="dot" style="background:#FB6015"></span>Sem catálogo</button>
+    </div>
+
+    <article class="spec" aria-live="polite">
+      <h2 id="spec-title"></h2>
+      <p id="spec-desc"></p>
+      <ul class="facts" id="spec-facts"></ul>
+    </article>
+
+    <div class="spec">
+      <h2>O que muda em relação à tela atual</h2>
+      <ol class="decisions">
+        <li><strong>Título que fecha a história da panela.</strong> O passo 2 pergunta o que fica fora; o passo 3 pergunta “O que vai para a sua panela?”.</li>
+        <li><strong>Lista com busca.</strong> Uma culinária por linha, com bandeira, nome e origem (“Itália · Europa”). A busca ignora acentos e procura também pelo país e pela região, então “japao” acha Japonesa. Itens marcados nunca somem com a busca, como no passo 2.</li>
+        <li><strong>Bandeiras com placeholder.</strong> As bandeiras usam as cores oficiais, a única exceção à paleta. Quando uma culinária não tem bandeira própria (Árabe, que vem de vários países, ou uma culinária nova no catálogo), aparece uma bandeirinha genérica em verde e lima, no mesmo tamanho, para a lista não desalinhar. O app mapeia a bandeira pelo <code>id</code> da culinária do seed, sem mudar o contrato; qualquer <code>id</code> fora do mapa recebe a genérica.</li>
+        <li><strong>A bandeira pula para a panela.</strong> Ao marcar uma linha, a bandeira voa até a minipanela do rodapé, que abre a tampa para recebê-la. O voo não trava nada: dá para marcar a próxima linha ou tocar no botão enquanto ele acontece, e com reduzir movimento ele não existe.</li>
+        <li><strong>Um botão só no rodapé, como no passo 2.</strong> Sem nada escolhido, ele é o secundário “Ver todas as sugestões”, que tem o mesmo efeito de pular (escolha vazia = pular, RN10). Com escolhas, vira “Ver sugestões” com a contagem. O botão “Pular” separado deixa de ser necessário.</li>
+        <li><strong>Carregamento com esqueleto</strong> no lugar das linhas enquanto o catálogo local é lido, e um estado vazio com a panela e “Continuar” quando ainda não há catálogo.</li>
+        <li><strong>Erros com a mesma panela queimada,</strong> trocada por uma nova em “Tentar novamente”. As escolhas nunca se perdem.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  /* Flags drawn at 40×28, keyed by the seed cuisine id (decision 7: app-side map, no contract change).
+     Any id outside the map (e.g. Árabe, which spans many countries) gets the placeholder. */
+  const FLAGS = {
+    italiana: '<rect width="13.4" height="28" fill="#009246"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE2B37"/>',
+    francesa: '<rect width="13.4" height="28" fill="#0055A4"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#EF4135"/>',
+    grega: '<rect width="40" height="28" fill="#FFFFFF"/>' + [0, 2, 4, 6, 8].map(i => `<rect y="${(i * 28 / 9).toFixed(2)}" width="40" height="3.12" fill="#0D5EAF"/>`).join('') + '<rect width="15.56" height="15.56" fill="#0D5EAF"/><rect x="6.22" width="3.12" height="15.56" fill="#FFFFFF"/><rect y="6.22" width="15.56" height="3.12" fill="#FFFFFF"/>',
+    japonesa: '<rect width="40" height="28" fill="#FFFFFF"/><circle cx="20" cy="14" r="8.4" fill="#BC002D"/>',
+    tailandesa: '<rect width="40" height="28" fill="#A51931"/><rect y="4.67" width="40" height="18.66" fill="#F4F5F8"/><rect y="9.33" width="40" height="9.34" fill="#2D2A4A"/>',
+    brasileira: '<rect width="40" height="28" fill="#009C3B"/><path d="M4 14 20 3l16 11-16 11Z" fill="#FFDF00"/><circle cx="20" cy="14" r="6.6" fill="#002776"/><path d="M13.6 12.6q7-2.2 12.8 2.4" stroke="#FFFFFF" stroke-width="1.3" fill="none"/>',
+    mexicana: '<rect width="13.4" height="28" fill="#006847"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE1126"/><circle cx="20" cy="14" r="3.2" fill="#8C5A2B"/><path d="M17 16.5q3 2 6 0" stroke="#006847" stroke-width="1.1" fill="none"/>',
+    marroquina: '<rect width="40" height="28" fill="#C1272D"/><path d="M20 8 23.53 18.85 14.29 12.15H25.71L16.47 18.85Z" fill="none" stroke="#006233" stroke-width="1.3" stroke-linejoin="round"/>',
+    australiana: '<rect width="40" height="28" fill="#012169"/><g stroke="#FFFFFF" stroke-width="2.6"><path d="M0 0 20 14M20 0 0 14"/></g><g stroke="#C8102E" stroke-width="1"><path d="M0 0 20 14M20 0 0 14"/></g><rect x="8" width="4" height="14" fill="#FFFFFF"/><rect y="5" width="20" height="4" fill="#FFFFFF"/><rect x="8.8" width="2.4" height="14" fill="#C8102E"/><rect y="5.8" width="20" height="2.4" fill="#C8102E"/><g fill="#FFFFFF"><circle cx="10" cy="21" r="2.3"/><circle cx="30" cy="5.5" r="1.3"/><circle cx="25.5" cy="12.5" r="1.3"/><circle cx="34.5" cy="11" r="1.3"/><circle cx="30" cy="23" r="1.5"/><circle cx="32.3" cy="16" r=".8"/></g>'
+  };
+  const PLACEHOLDER = '<rect width="40" height="28" fill="#E4E5B5"/><path d="M14 6v17" stroke="#19532B" stroke-width="1.8" stroke-linecap="round"/><path d="M14.6 7q3.2-1.8 6.4 0t6.4 0v8q-3.2 1.8-6.4 0t-6.4 0Z" fill="#9ABC04" stroke="#19532B" stroke-width="1.2" stroke-linejoin="round"/>';
+  const flagSvg = id => `<svg viewBox="0 0 40 28" preserveAspectRatio="none" aria-hidden="true">${FLAGS[id] || PLACEHOLDER}</svg>`;
+
+  // [id, name, origin, region, extra search terms]
+  const CUISINES = [
+    ['italiana', 'Italiana', 'Itália', 'Europa'], ['francesa', 'Francesa', 'França', 'Europa'], ['grega', 'Grega', 'Grécia', 'Europa'],
+    ['arabe', 'Árabe', 'Vários países', 'Ásia e África', 'libano siria egito'], ['japonesa', 'Japonesa', 'Japão', 'Ásia'], ['tailandesa', 'Tailandesa', 'Tailândia', 'Ásia'],
+    ['brasileira', 'Brasileira', 'Brasil', 'América do Sul'], ['mexicana', 'Mexicana', 'México', 'América do Norte'],
+    ['marroquina', 'Marroquina', 'Marrocos', 'África'], ['australiana', 'Australiana', 'Austrália', 'Oceania']
+  ];
+  const NAME = Object.fromEntries(CUISINES.map(([id, n]) => [id, n]));
+  const CHECK = c => `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>`;
+
+  const POT_INNER = `
+      <defs><linearGradient id="ID-burn" x1="0" y1="28" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A1A08" stop-opacity="0"/><stop offset="1" stop-color="#3A1A08" stop-opacity=".75"/></linearGradient></defs>
+      <rect x="18" y="51" width="28" height="3" rx="1.5" fill="#19532B"/>
+      <g class="mp-pot">
+        <rect class="mp-dark" x="3" y="26" width="9" height="4" rx="2"/><rect class="mp-dark" x="52" y="26" width="9" height="4" rx="2"/>
+        <path class="mp-body" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z"/>
+        <rect class="mp-band" x="11" y="30" width="42" height="4"/>
+        <path class="mp-shine" d="M16 37v8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path class="mp-burn" d="M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z" fill="url(#ID-burn)"/>
+        <rect class="mp-dark" x="8" y="21" width="48" height="4" rx="2"/>
+<g class="mp-lidg"><path class="mp-lid" d="M12 22q1-10 20-11 19 1 20 11Z"/><rect class="mp-dark" x="28" y="7" width="8" height="5" rx="2.5"/></g>
+        <g class="mp-steam" fill="none" stroke="#19532B" stroke-width="2" stroke-linecap="round" opacity=".45"><path d="M26 14c-3-3 3-5 0-8"/><path d="M38 14c-3-3 3-5 0-8"/></g>
+        <g class="mp-smoke" fill="#4A3B2E"><circle cx="48" cy="17" r="4"/><circle cx="44" cy="18" r="3.5"/><circle cx="51" cy="16" r="3.5"/><circle cx="46" cy="15" r="4.5"/></g>
+      </g>`;
+  const miniPot = () => `<svg class="mini" id="mini" viewBox="0 0 64 56" aria-hidden="true">${POT_INNER.replace(/ID-burn/g, 'mp-burn-g')}</svg>`;
+  const bigPot = () => `<svg viewBox="0 0 64 56" aria-hidden="true">${POT_INNER.replace(/ID-burn/g, 'big-burn-g')}</svg>`;
+
+  const S = { mode: 'ready', chosen: [], busy: false, swapping: false, error: null, saved: false, failNext: true };
+  const $ = id => document.getElementById(id);
+  const screen = $('screen'), content = $('content'), footer = $('footer');
+  let timer = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  let query = '';
+  content.innerHTML = `<div class="intro">
+      <span class="overline">CULINÁRIAS</span>
+      <h2 class="title">O que vai para a sua panela?</h2>
+      <p class="lead" id="lead">Escolha as cozinhas que você quer explorar. Dá para mudar depois no Perfil.</p>
+    </div>
+    <label class="search" id="search">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5B6450" stroke-width="2.5" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+      <input id="q" type="search" placeholder="Buscar culinária ou país" autocomplete="off" aria-label="Buscar culinária ou país">
+    </label>
+    <div id="list"></div>`;
+  const list = $('list');
+  $('q').addEventListener('input', e => { query = e.target.value; renderContent(); });
+
+  function renderContent() {
+    $('search').hidden = S.mode !== 'ready';
+    $('lead').hidden = S.mode === 'nocatalog';
+    if (S.mode === 'loading') {
+      list.innerHTML = `<div class="list" aria-busy="true" aria-label="Carregando culinárias">${'<div class="skel"></div>'.repeat(7)}</div>`;
+      return;
+    }
+    if (S.mode === 'nocatalog') {
+      list.innerHTML = `<div class="empty-state">${bigPot()}<p>As culinárias ainda estão chegando. Você pode escolher depois no Perfil.</p></div>`;
+      return;
+    }
+    const locked = S.busy || S.swapping || S.saved;
+    const term = norm(query.trim());
+    const rows = CUISINES.filter(([id, name, origin, region, extra]) =>
+      !term || S.chosen.includes(id) || norm([name, origin, region, extra || ''].join(' ')).includes(term));
+    list.innerHTML = rows.length ? `<div class="list">${rows.map(([id, name, origin, region]) => `
+      <button type="button" class="row" data-id="${id}" aria-pressed="${S.chosen.includes(id)}" ${locked ? 'disabled' : ''}>
+        <span class="flag${FLAGS[id] ? '' : ' placeholder'}">${flagSvg(id)}</span>
+        <span class="info"><span class="name">${name}</span><span class="where">${origin} · ${region}</span></span>
+        <span class="tick">${CHECK('#F3E8CC')}</span>
+      </button>`).join('')}</div>` : '<p class="no-results">Nenhuma culinária com esse nome.</p>';
+  }
+
+  function summary() {
+    const n = S.chosen.map(id => NAME[id]);
+    if (n.length <= 2) return n.join(' e ');
+    return n.slice(0, 2).join(', ') + ` e mais ${n.length - 2}`;
+  }
+
+  function renderFooter() {
+    const n = S.chosen.length;
+    let pot = S.swapping ? 'swap' : S.busy ? 'saving' : S.error ? 'burnt' : 'idle';
+    let tone = '', head = 'NA PANELA', body = summary();
+    if (S.mode === 'loading') { head = 'PREPARANDO'; body = 'Separando as culinárias…'; }
+    else if (S.mode === 'nocatalog') { head = 'PANELA VAZIA'; body = 'Nada para escolher por enquanto.'; }
+    else if (S.error && !S.busy && !S.swapping) { tone = 'alert'; head = 'PANELA QUEIMADA'; body = 'Sem conexão. Suas escolhas continuam aqui.'; }
+    else if (S.busy || S.swapping) { head = 'SALVANDO'; body = n === 1 ? '1 culinária na panela' : `${n} culinárias na panela`; }
+    else if (!n) { head = 'PANELA VAZIA'; body = 'Escolha quantas quiser.'; }
+    if (S.saved) { head = 'TUDO PRONTO'; body = 'Abrindo suas sugestões…'; pot = 'idle'; }
+    footer.dataset.pot = pot;
+    footer.dataset.tone = tone;
+
+    let button;
+    if (S.saved) button = `<button class="cta done" type="button">${CHECK('#0E3519')}<span>Pronto!</span></button>`;
+    else if (S.mode === 'loading') button = `<button class="cta" type="button" disabled>Ver sugestões</button>`;
+    else if (S.mode === 'nocatalog') button = `<button class="cta" id="cta" type="button">Continuar</button>`;
+    else if (S.busy || S.swapping) button = `<button class="cta" type="button" aria-busy="true"><span class="spinner" aria-hidden="true"></span><span>Salvando…</span></button>`;
+    else if (S.error) button = `<button class="cta" id="cta" type="button">Tentar novamente</button>`;
+    else if (!n) button = `<button class="cta secondary" id="cta" type="button">Ver todas as sugestões</button>`;
+    else button = `<button class="cta" id="cta" type="button"><span>Ver sugestões</span><span class="count">${n}</span></button>`;
+
+    footer.innerHTML = `<div class="strip">${miniPot()}<div class="txt"><b>${head}</b><span>${body}</span></div></div>${button}`;
+    const cta = $('cta');
+    if (cta) cta.addEventListener('click', onCta);
+  }
+
+  function render() {
+    const top = content.scrollTop;
+    renderContent();
+    renderFooter();
+    content.scrollTop = top;
+    $('back').hidden = S.busy || S.swapping || S.saved;
+  }
+
+  function toast(text) {
+    $('toast-slot').innerHTML = `<div class="toast">${CHECK('#F3E8CC')}<span>${text}</span></div>`;
+    setTimeout(() => { $('toast-slot').innerHTML = ''; }, 1800);
+  }
+
+  function flyToPot(card) {
+    const mini = $('mini');
+    if (reduce || !mini) return;
+    const base = screen.getBoundingClientRect();
+    const from = card.querySelector('.flag').getBoundingClientRect();
+    const to = mini.getBoundingClientRect();
+    const x0 = from.left - base.left, y0 = from.top - base.top;
+    // The flag drops into the pot's opening: everything below the top edge of the dark rim is
+    // clipped away, so it vanishes exactly at the rim instead of crossing it.
+    const rimY = to.top - base.top + to.height * (21 / 56);
+    const x1 = to.left - base.left + to.width / 2 - 20;
+    const peak = Math.min(y0, rimY) - 60;
+    const clip = document.createElement('div');
+    clip.className = 'flyclip';
+    clip.dataset.id = card.dataset.id;
+    clip.style.height = rimY + 'px';
+    const el = document.createElement('div');
+    el.className = 'flyer';
+    el.innerHTML = flagSvg(card.dataset.id);
+    clip.appendChild(el);
+    screen.appendChild(clip);
+    const anim = el.animate([
+      { transform: `translate(${x0}px, ${y0}px) scale(1) rotate(0deg)` },
+      { transform: `translate(${(x0 + x1) / 2}px, ${peak}px) scale(.8) rotate(-20deg)`, offset: .45 },
+      { transform: `translate(${x1}px, ${rimY - 30}px) scale(.5) rotate(0deg)`, offset: .75 },
+      { transform: `translate(${x1}px, ${rimY - 2}px) scale(.5) rotate(0deg)` }
+    ], { duration: 500, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+    setTimeout(() => { const m = $('mini'); if (m) { m.classList.remove('gulp'); void m.getBoundingClientRect(); m.classList.add('gulp'); } }, 230);
+    anim.onfinish = () => clip.remove();
+  }
+
+  content.addEventListener('click', e => {
+    const card = e.target.closest('.row');
+    if (!card || card.disabled) return;
+    const id = card.dataset.id;
+    const adding = !S.chosen.includes(id);
+    S.chosen = adding ? [...S.chosen, id] : S.chosen.filter(c => c !== id);
+    // Unmarking mid-flight drops that flag's flight instead of letting it land in the pot.
+    if (!adding) screen.querySelectorAll(`.flyclip[data-id="${id}"]`).forEach(c => c.remove());
+    render();
+    if (adding) flyToPot(content.querySelector(`.row[data-id="${id}"]`));
+  });
+
+  function save() {
+    S.busy = true; S.error = null; render();
+    timer = setTimeout(() => {
+      S.busy = false;
+      if (S.failNext) { S.failNext = false; S.error = 'offline'; } else S.saved = true;
+      render();
+      if (S.saved) timer = setTimeout(() => setPreset('picking'), 2800);
+    }, 2200);
+  }
+
+  function onCta() {
+    if (S.mode === 'nocatalog') { toast('Abrindo suas sugestões'); return; }
+    if (!S.chosen.length) { toast('Sem preferência: abrindo todas as sugestões'); return; }
+    if (S.error) {
+      S.swapping = true; render();
+      timer = setTimeout(() => { S.swapping = false; save(); }, 1200);
+      return;
+    }
+    save();
+  }
+  $('back').addEventListener('click', () => toast('Voltando para o passo 2'));
+
+  const SPEC = {
+    loading: {
+      title: 'Carregando o catálogo',
+      desc: 'Enquanto o catálogo local é lido, sete linhas-esqueleto brilham devagar no lugar da lista, e a busca só aparece quando o catálogo chega, e o botão fica desativado.',
+      facts: [['esqueleto', 'Mesma altura e cantos das linhas, para nada pular quando elas chegam.'], ['rodapé', '“PREPARANDO · Separando as culinárias…”'], ['leitor', 'Lista com <code>accessibilityState={{ busy: true }}</code>; anuncia “Carregando culinárias”. O esqueleto fica oculto.']]
+    },
+    none: {
+      title: 'Nada escolhido',
+      desc: 'As preferências são opcionais. Sem escolhas, o rodapé oferece “Ver todas as sugestões”, que tem o mesmo efeito de pular.',
+      facts: [['botão', 'Secundário, com contorno verde fino, igual ao “Não tenho restrições” do passo 2.'], ['panela', '“PANELA VAZIA · Escolha quantas quiser.”']]
+    },
+    picking: {
+      title: 'Escolhendo',
+      desc: 'Ao marcar uma linha, a bandeira faz um arco até a minipanela, que abre a tampa e engole. Desmarcar só tira a marcação. A linha da culinária Árabe mostra o placeholder de bandeira.',
+      facts: [['voo', '0,5 s em arco: sobe 60 px, inclina 45° e encolhe até sumir dentro da panela. Não bloqueia: o toque seguinte (outra linha, desmarcar ou o botão) funciona durante o voo; desmarcar no meio cancela o voo daquela bandeira. Com reduzir movimento, não há voo.'], ['tampa', 'Abre 9 px e inclina 8° quando a bandeira chega, depois fecha com um quique.'], ['linha', 'Marcada: fundo verde-lima suave, contorno fino e check verde à direita.'], ['busca', 'Procura nome, país e região, sem acentos. Itens marcados continuam visíveis.'], ['botão', '“Ver sugestões” com a contagem.'], ['leitor', 'Busca com rótulo “Buscar culinária ou país”. Cada linha é <code>accessibilityRole="checkbox"</code> com <code>accessibilityLabel</code> “Japonesa, Japão, Ásia” e <code>accessibilityState={{ checked }}</code>; a bandeira fica oculta, porque o nome já diz o país. Quando o resumo muda, anuncia “3 culinárias na panela”.']]
+    },
+    saving: {
+      title: 'Salvando',
+      desc: 'A tampa da minipanela levanta e sai vapor, como em todo carregamento do onboarding. As linhas e o voltar ficam travados.',
+      facts: [['botão', 'Spinner e “Salvando…”.'], ['voltar', 'Oculto, mas mantém o espaço para a barra não pular.'], ['leitor', 'Botão com <code>accessibilityState={{ busy: true }}</code>; anuncia “Salvando”.']]
+    },
+    offline: {
+      title: 'Sem internet',
+      desc: 'A minipanela queima e o rodapé diz que as escolhas continuam aqui. Em “Tentar novamente” a panela queimada sai, entra uma nova e o salvamento recomeça.',
+      facts: [['texto', '“PANELA QUEIMADA” fica só como rótulo; a frase diz o problema: “Sem conexão. Suas escolhas continuam aqui.”'], ['troca', '1,2 s e depois volta para “Salvando”.'], ['leitor', '<code>announceForAccessibility</code>: “Sem conexão. Suas escolhas continuam aqui.” O foco fica no botão “Tentar novamente”.']]
+    },
+    nocatalog: {
+      title: 'Sem catálogo',
+      desc: 'Se o catálogo ainda não foi baixado, a grade dá lugar à panela vazia e a um texto curto. O botão vira “Continuar”.',
+      facts: [['texto', '“As culinárias ainda estão chegando. Você pode escolher depois no Perfil.”'], ['botão', '“Continuar” leva direto às sugestões.']]
+    }
+  };
+
+  // Rows shared by every state: screen title as a heading and how the screen behaves at 200% system font.
+  const A11Y = [
+    ['título', 'Ao abrir, o leitor lê “Passo 3 de 3” e o título como cabeçalho (<code>accessibilityRole="header"</code>). O voltar do Android volta ao passo 2, como o botão.'],
+    ['200%', 'Com a fonte em 200%, o resumo “Na panela” e a linha “país · região” quebram em duas linhas em vez de cortar; as linhas e o botão crescem em altura.']
+  ];
+
+  function setPreset(name) {
+    clearTimeout(timer);
+    Object.assign(S, { mode: 'ready', chosen: [], busy: false, swapping: false, error: null, saved: false, failNext: true });
+    if (name === 'loading' || name === 'nocatalog') S.mode = name;
+    if (['picking', 'saving', 'offline'].includes(name)) S.chosen = ['japonesa', 'brasileira', 'marroquina'];
+    if (name === 'saving') S.busy = true;
+    if (name === 'offline') { S.error = 'offline'; S.failNext = false; }
+    query = ''; $('q').value = '';
+    content.scrollTop = 0;
+    render();
+    document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
+    const sp = SPEC[name];
+    $('spec-title').textContent = sp.title;
+    $('spec-desc').textContent = sp.desc;
+    $('spec-facts').innerHTML = sp.facts.concat(A11Y).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+  }
+  document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
+
+  setPreset('picking');
+})();
+</script>

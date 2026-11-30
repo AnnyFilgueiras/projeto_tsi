@@ -238,10 +238,13 @@ Telas com dados offline exibem discretamente **"Disponível offline · atualizad
 - **Idioma:** 100% PT-BR em textos de UI (`ADR-015`); datas `DD/MM/AAAA`, horas `HH:MM`, decimal com vírgula ("3,5 estrelas").
 - **Alvos de toque:** mínimo **48 × 48 dp** (`touchTarget.min`); botões de navegação de passo e CTA de conclusão na Receita usam **56 dp** (`touchTarget.comfortable`) — mãos molhadas/ocupadas.
 - **Contraste:** pares da tabela da §1.2 (AA). Estado nunca comunicado só por cor (ícone + texto).
-- **Tipografia:** corpo 16; passo atual da receita 22 (`stepBody`) legível a ~50 cm da bancada. Respeitar *Dynamic Type*/escala de fonte do sistema (sem `allowFontScaling={false}`).
+- **Tipografia:** corpo 16; textos de apoio ≥ 14; nada abaixo de 12 (só rótulos curtos em maiúsculas ficam em 12); passo atual da receita 22 (`stepBody`) legível a ~50 cm da bancada. Respeitar *Dynamic Type*/escala de fonte do sistema (sem `allowFontScaling={false}`).
 - **Hierarquia de CTA:** por tela, no máximo **1 CTA primário** (preenchido `primary`); secundários com contorno `primary`; terciários como link de texto. Ações destrutivas (remover restrição) ficam em texto `danger` e sempre pedem confirmação.
 - **Leitores de tela:** todo ícone-botão tem `accessibilityLabel` em PT-BR (ex.: "Descartar sugestão", "Próximo passo"); selos de alérgeno leem o rótulo completo ("Alérgenos: verificado").
-- **Movimento:** animações ≤ 300 ms e respeitando "reduzir movimento" do sistema.
+- **Movimento (3 faixas, UX-02 #69):** respeita sempre "reduzir movimento" do sistema, que troca toda animação por uma pose parada.
+  - **Transição de interface ≤ 300 ms:** folhas, troca de abas, botões, barras de progresso (`MOTION_DURATION_MS`).
+  - **Feedback de ação ≤ 500 ms:** o que responde a um toque, como o voo do cartão aprovado até a aba Cozinha, o voo da bandeira até a panela e o avanço da barra do passo a passo (`MOTION_FEEDBACK_MS`).
+  - **Ilustração da panela, sem teto de duração:** pode durar mais desde que nunca bloqueie toque, tenha pose parada com "reduzir movimento" e, quando for ambiente (respirar, vapor, fumaça, aranha, brilho de medalha), pare sozinha em até ~5 s (`MOTION_AMBIENT_MAX_MS`, WCAG 2.2.2). Só o **carregamento** pode seguir em loop enquanto durar.
 
 ---
 

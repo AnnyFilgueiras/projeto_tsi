@@ -574,3 +574,39 @@
 ### Pendências para a próxima sessão
 - Revisar e integrar o PR #115; trocar a branch do Blueprint no Render; promover `development` → `main` com a tag `mvp-stage1--v1.0`.
 - `/solve-issue #116` e limpeza das contas de teste da nuvem após o deploy da correção.
+
+## [27–29/11/2026] — UX-02 (#69): Refatoração das Telas da Onda 1A e Revisão de Acessibilidade e IHC
+
+- **Papel da IA:** Designer de UI/UX e Revisor de Acessibilidade (Claude Code), em sessão conduzida por Gabryel, integrante incorporado à equipe na Fase 3. Restrição dada à IA desde o início: **nenhuma alteração no código do app**; o trabalho foi feito em protótipos HTML interativos e documentação.
+- **Técnicas aplicadas:** prototipação de alta fidelidade com estados (carregando, sem internet, falha, vazio) e animações; revisão iterativa por comentários ancorados nos próprios protótipos (cada comentário virava uma correção e uma resposta no tópico); verificação visual por captura de tela (Playwright) após cada mudança; medição de contraste pela fórmula da WCAG sobre as cores reais; avaliação por WCAG 2.2 (A/AA) lida pela WCAG2ICT, pelas 10 heurísticas de Nielsen e pelo contexto de uso das personas.
+- **Prompts-chave / Contexto da sessão:**
+  1. "Reimaginar as telas" com a paleta `#FFCA26 #F3E8CC #FB6015 #D42518 #19532B #9ABC04` (verde primária, creme de fundo), barra de progresso no topo, ações e textos embaixo e uma panela ilustrada com animações (carregando = se preparar para cozinhar; erro = panela quente/queimada).
+  2. Uma tela por vez: onboarding (boas-vindas, restrições, culinárias), Descobrir, Cozinha, Coleção, Perfil, Receita, Avaliação e Celebração, com dezenas de ajustes finos pedidos por comentário.
+  3. "Analise as telas quanto à acessibilidade e IHC, pensando nas personas (jovens e mais velhas), leitores de tela e contraste."
+- **Insumos usados:** código atual das telas em `apps/mobile/src/features/*/ui`, `shared/theme`, `shared/ui/motion.ts`, `shared/ui/allergen/copy.ts`; seed do catálogo da API (pratos, cadeia de evolução, 11 badges); `docs/fase1/1.1-elicitacao/personas.md`; `docs/dev/ARCHITECTURE.md` (§1.6); ADR-012 (fotos) e ADR-016 (gamificação).
+- **Artefatos produzidos:** `docs/fase3/prototipo-ux02-refatoracao/` com 8 protótipos (`01-tela-inicial` a `08-receita`), `README.md` (mapa das telas, identidade visual, ícones de alérgenos e fotos dos pratos), `PANELA.md` (especificação do componente compartilhado da panela em `shared/ui/pot/`) e `ACESSIBILIDADE.md` (resumo da análise; a versão completa está num documento compartilhado).
+
+### Decisões tomadas
+1. **Identidade visual:** verde como primária, creme de fundo, cantos de 14 px, botões sem sombra, contornos finos, ações principais no rodapé; links sublinhados substituídos por botões.
+2. **A panela como mascote de estado:** tampa levantando ao carregar, "panela queimada" no erro, troca de panela em "Tentar novamente", panela esquecida (teia de aranha) nos estados vazios. Centralizada num componente compartilhado (`PANELA.md`).
+3. **Ícones de alérgenos só no app:** a lista é legislativa (ANVISA RDC 727/2022) e quase não muda; um ícone por grupo (7), sem campo na API.
+4. **Culinárias em lista com busca e bandeiras**, com placeholder para culinária sem bandeira; exige um campo opcional de código do país no catálogo.
+5. **Toda imagem de prato é foto real enviada ao sistema** (ADR-012); os pratos desenhados são marcadores. Pratos pendentes não ficam em cinza.
+6. **Acessibilidade em três fontes explícitas** (WCAG 2.2 A/AA via WCAG2ICT, Nielsen, personas P1–P6), com 18 achados priorizados.
+
+### Iterações relevantes (erros e retrabalho da IA)
+1. **Fundamentação fraca na 1ª versão da análise de acessibilidade:** a IA apresentou 8 pontos como se cobrissem "o necessário" da WCAG e rotulou 5 pontos como heurísticas de Nielsen, sendo que dois não eram ("tempo suficiente" é critério WCAG; "mãos ocupadas" vem das personas). O integrante questionou a origem; a seção foi refeita com as três fontes separadas e a lista completa de critérios A/AA.
+2. **Critérios WCAG não verificados na fonte:** o site da W3C não abriu no ambiente (rede bloqueada, mesmo após liberar o endereço). A lista foi escrita de memória e marcada para conferência.
+3. **Erros visuais encontrados pelo integrante, não pela IA:** vapor e fumaça atrás da tampa; bandeira atravessando a borda da panela; troca carregando→erro abrupta; ícone do avatar descentralizado; aranha se soltando do fio; contraste fraco entre cartões do baralho. A IA passou a medir posições (centros, alturas) além de olhar capturas.
+4. **Decisão de UX revertida pelo integrante:** pratos pendentes em cinza alteravam a percepção do prato; regra removida.
+5. **Conflito com regra do projeto identificado tarde:** as animações da panela (1,2 a 3,4 s) passam do limite de 300 ms do §1.6; registrado como decisão pendente, não resolvido.
+6. **Push bloqueado:** o GitHub recusou o envio (403) durante a sessão; a branch foi recriada a partir da `development` para o commit.
+
+### Riscos aceitos
+- Protótipos HTML não são código do app: a implementação pode divergir em detalhes de animação (React Native + `react-native-svg`).
+- Textos sugeridos pela IA (ex.: "PANELA QUEIMADA", "RODADA DE HOJE", explicação do selo "Verificado") ainda não validados com a equipe.
+
+### Pendências para a próxima sessão
+- Conferir na W3C a lista de critérios da WCAG 2.2 e a WCAG2ICT; exportar o documento completo de acessibilidade para `ACESSIBILIDADE.md`.
+- Decidir: exceção ao limite de 300 ms (§1.6) para a panela; alerta de compatibilidade só no toque (Cozinha) × §1.4c; salvar cozinhas do Perfil de uma vez; campo de país no catálogo.
+- Aplicar aos protótipos os 7 achados de prioridade alta e desdobrar a #69 em sub-issues de implementação.

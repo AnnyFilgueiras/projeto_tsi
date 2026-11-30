@@ -8,7 +8,7 @@
 
 - **Fase Acadêmica Atual:** **Fase 3 — Implementação do MVP e Deploy em Cloud Gratuita (EM ANDAMENTO — `MVP-01` PR #47, `MVP-02` #36 PR #48, `MVP-03` #37 PR #51, `MVP-04A` #39 PR #53, `MVP-04B` #40 PR #55, `MVP-04C` #41 PR #59, `DOCS-01` #58 PR #70, `MVP-04D` #42 PR #71, `UX-01` #60–#68 PR #72, `MVP-04E` #43 (PRs #89–#96), `MVP-04F` #44 (PRs #87, #92, #97–#99) e `MVP-04H` #86 (PR #113) integrados na `development`; **primeiro deploy `MVP-04G` #45 no ar** (`https://panelada-api.onrender.com`, PR #115 em revisão); próximos passos: integrar o #115, promover `development` → `main` com a tag `mvp-stage1--v1.0` e corrigir o padding do `FieldCipher` (#116))**.
 - **Branch de Integração (Fase 3):** `development` (com `GOV-04`, `using-git-worktree`, `MVP-01`, `MVP-02`, `MVP-03`, `MVP-04A`, `MVP-04B`, `MVP-04C`, `DOCS-01`, `MVP-04D` (PR #71) e retroalimentação Opção A do `ADR-014`).
-- **Última Atualização:** `26/11/2026`
+- **Última Atualização:** `29/11/2026`
 - **Status Geral das Fases:**
   - ✅ **Fase 1 (Engenharia de Requisitos):** Concluída (`validated-backlog--v1.0`) e sincronizada com Lote 1 (#30), Gamificação (`ADR-016`) e Lote 3 (#32).
   - ✅ **Fase 2 (Projeto Arquitetural):** Concluída integralmente (`2.1`–`2.9`, `architecture-design--v1.0`), com `ADR-001`–`ADR-016`, `openapi.yaml` v1.2.0-2.8 (0 erros Redocly CLI), coleção Bruno (33 reqs + fixture), revisão adversarial (`R1`–`R21`) e fechamento.
@@ -69,7 +69,7 @@
 - [x] **UX-01 (#60 — UX e Protótipo Inicial da Onda 1A — PR #72):** Definir decisões transversais (tokens semânticos, navegação, tom *White Hat*, padrão visual de alérgenos `A06`, estados/offline Estágio 1, acessibilidade na cozinha) e protótipo HTML/CSS navegável (importável no Figma) em 8 sub-issues nativas por tela: `#61` (`UX-01A` Onboarding), `#62` (`UX-01B` Descobrir), `#63` (`UX-01C` Cozinha), `#64` (`UX-01D` Receita Offline), `#65` (`UX-01E` Avaliação), `#66` (`UX-01F` Celebração), `#67` (`UX-01G` Coleção) e `#68` (`UX-01H` Perfil). **Não bloqueia `#42`; bloqueia `#43` e `#44`.**
 - [ ] **MVP-04 (#38 — Épico Onda 1A, Primeiro Deploy):** Implementar núcleo jogável de ponta a ponta + gamificação 6D/Octalysis e realizar o primeiro deploy em Cloud 4C (Supabase PostgreSQL TLS + Storage + Render Docker) — sub-issues: `#39` (`MVP-04A` — PR #53), `#40` (`MVP-04B` — PR #55), `#41` (`MVP-04C` — PR #59), `#42` (`MVP-04D` — PR #71), `#43` (`MVP-04E` — sub-issues #74, #75, #77–#81), `#44` (`MVP-04F` — sub-issues #76, #82–#85), `#86` (`MVP-04H` — PR #113) e `#45` (`MVP-04G` — PR #115, em revisão; deploy no ar e 4 medições `(H)` aprovadas).
 - [ ] **A05 (#116 — `Must`):** o `FieldCipher` (AES-GCM sem padding) revela o tamanho do código de restrição no Supabase (achado da medição H1 do `MVP-04G`); padding com zeros em blocos de 32 bytes, linhas antigas legíveis, retroalimentação curta no `ADR-006`.
-- [ ] **UX-02 (#69 — Refinamento Visual e Revisão Heurística Pós-MVP):** Rodada de *UI polish* e revisão heurística com o app rodando no emulador (bloqueada por `#60`, `#43` e `#44`), desdobrada em novas sub-issues referenciando `UX-01A`–`UX-01H` (sem reabrir as issues fechadas da v1).
+- [~] **UX-02 (#69 — Refinamento Visual e Revisão Heurística Pós-MVP):** 🚧 Em andamento (27–29/11/2026): refatoração visual das 8 telas da Onda 1A em protótipos HTML (`docs/fase3/prototipo-ux02-refatoracao/`), componente compartilhado da panela (`PANELA.md`) e análise de acessibilidade e IHC (WCAG 2.2 A/AA via WCAG2ICT + Nielsen + personas, 18 achados; `ACESSIBILIDADE.md`). Falta: decisões pendentes (§1.6 300 ms, alerta só no toque × §1.4c), conferência da WCAG na fonte e sub-issues de implementação. Escopo original: Rodada de *UI polish* e revisão heurística com o app rodando no emulador (bloqueada por `#60`, `#43` e `#44`), desdobrada em novas sub-issues referenciando `UX-01A`–`UX-01H` (sem reabrir as issues fechadas da v1).
 - [ ] **GAM-03 (#100) e GAM-04 (#101–#112) — `Should`, Onda 1B:** espaço `iconKey` opcional para cada badge ter ícone próprio (contrato, API, download set e app) e um desenho por badge do seed (11 sub-issues). Cosmético, mas persuasivo (`CD4`/`CD2`, como os avatares do Duolingo); registrado no `ADR-016` em PR de docs próprio.
 - [ ] **MVP-05 (#46 — Épico Onda 1B, Fechamento Estágio 1):** Rotina (`US06`/`US07`/`US08`), Despensa (`US03`), Busca (`US04`), Utensílios (`US11`), Conta completa (`POST /v1/account/email`, `DELETE /v1/account`) e Curadoria assistida por IA (`US18` Kimi/Recorded) — fatiamento em sub-issues após concluir `#38`.
 
@@ -77,15 +77,15 @@
 
 ## 4. Handoff da Última Sessão
 
-- **Data e Agente:** `26/11/2026` — Claude Code (papel: Engenheiro de DevOps/Deploy e Revisor).
-- **Branch de Trabalho:** `feat/issue-45-deploy-cloud-4c` (worktree `.worktrees/issue-45-deploy-cloud-4c`) → PR #115 para `development` (`STATE.md` e Diário incluídos, por ser o marco do primeiro deploy).
-- **O que foi feito (`MVP-04G` #45 via `/solve-issue #45 --use-worktree`):**
-  1. Código para a nuvem: teto do `graceCache`, timeout e 400 legado no `SupabasePhotoStorage`, seed publicando fotos pelo `PhotoStorage` (`seed-main.ts`), TLS com CA fixada, Dockerfile multi-stage não root e `render.yaml`, além de validação na inicialização de `SUPABASE_URL`/chave `anon` e erros do Storage com o motivo.
-  2. Deploy real guiado (Supabase + Render) e verificação: health 200, 20× `200 image/webp`, `docker compose up -d --build` isolado (sharp em `linuxmusl-x64`, migrations no boot, seed e curadoria JPEG → WebP no container).
-  3. Medições `(H)` registradas em `docs/dev/DEPLOY.md` §11: H1 0 restrições em texto claro (ressalva de tamanho → #116), H2 SQLCipher ilegível sem chave, H3 mediana de 375 ms, H4 Bruno 27/27 (coleção corrigida para rodar sobre o seed).
-- **Decisões tomadas:** D2 região `virginia` + `us-east-1`; D3 migrations no `CMD`; D4 Session pooler; D9 Bruno sem `03-assisted-flow` (MVP-05); D10 padding do `FieldCipher` em PR separado (#116).
-- **Arquivos criados/alterados:** `apps/api/Dockerfile`, `render.yaml`, `apps/api/src/seed-main.ts`, `apps/api/src/db/client.ts`, `apps/api/src/modules/catalog/internal/photo-storage.ts`, `docs/dev/DEPLOY.md`, coleção Bruno `panelada-curadoria`.
+- **Data e Agente:** `29/11/2026` — Claude Code (papel: Designer de UI/UX e Revisor de Acessibilidade), em sessão conduzida por Gabryel (integrante incorporado na Fase 3).
+- **Branch de Trabalho:** `ui-ux/mvp-onda1a-uiux-refactoring` (a partir da `development`) → PR para `development` (documentação apenas, sem código do app).
+- **O que foi feito (`UX-02` #69):**
+  1. Refatoração visual das telas da Onda 1A em 8 protótipos HTML interativos (onboarding, Descobrir, Cozinha, Coleção, Perfil, Receita/Avaliação/Celebração), com nova paleta e a panela como mascote de estados.
+  2. Especificação do componente compartilhado da panela (`shared/ui/pot/`) em `PANELA.md`.
+  3. Análise de acessibilidade e IHC com contraste medido (6 falhas com correção) e 18 achados priorizados (`ACESSIBILIDADE.md`).
+- **Decisões tomadas:** ícones de alérgenos só no app; bandeiras com placeholder (campo opcional de país no catálogo); fotos reais dos pratos (ADR-012); pratos pendentes sem cinza.
+- **Arquivos criados/alterados:** `docs/fase3/prototipo-ux02-refatoracao/*`, `docs/fase3/diario_de_bordo-fase3.md`, `STATE.md`.
 - **Próximo passo recomendado:**
-  1. Revisar e integrar o PR #115 e, depois do merge, trocar a branch do Blueprint no Render para `development`/`main`.
-  2. Promover `development` → `main` e criar a tag `mvp-stage1--v1.0` na `main` (`git tag -a mvp-stage1--v1.0 -m "MVP Estágio 1 — primeiro deploy Cloud 4C" && git push origin mvp-stage1--v1.0`).
-  3. `/solve-issue #116` (padding do `FieldCipher`); depois do deploy, apagar as contas de teste da nuvem. Pós-merge: `git worktree remove .worktrees/issue-45-deploy-cloud-4c`.
+  1. Revisar e integrar o PR da branch `ui-ux/mvp-onda1a-uiux-refactoring`.
+  2. Decidir as pendências (§1.6 300 ms para a panela; alerta só no toque × §1.4c; salvar cozinhas do Perfil de uma vez; campo de país no catálogo).
+  3. Conferir a WCAG 2.2/WCAG2ICT na W3C, aplicar os 7 achados de prioridade alta nos protótipos e desdobrar a #69 em sub-issues de implementação (uma por tela, referenciando `UX-01A`–`UX-01H`).
