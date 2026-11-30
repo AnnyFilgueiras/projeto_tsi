@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  date,
   index,
   integer,
   jsonb,
@@ -12,9 +13,10 @@ import {
 } from 'drizzle-orm/pg-core';
 
 export type SuggestionStatus = 'presented' | 'candidate' | 'discarded';
+export type PlanPeriod = 'week' | 'fortnight';
+export type RoutineItemStatus = 'planned' | 'completed';
 
 // S8: routine_* Drizzle table definitions live exclusively inside modules/routine/internal.
-// Wave 1A owns the Suggestion lifecycle (RN11); meal plans and shopping lists arrive in Wave 1B.
 export const routineSuggestions = pgTable(
   'routine_suggestions',
   {
@@ -35,7 +37,7 @@ export const routineSuggestions = pgTable(
   ],
 );
 
-// P05: Module-owned Idempotency-Key table for online suggestion approve/discard mutations (90-day TTL).
+// P05: Module-owned Idempotency-Key table for online routine HTTP mutations (90-day TTL).
 export const routineIdempotencyKeys = pgTable(
   'routine_idempotency_keys',
   {
@@ -54,5 +56,42 @@ export const routineIdempotencyKeys = pgTable(
       columns: [table.accountId, table.idempotencyKey],
     }),
     index('routine_idempotency_keys_expires_at_idx').on(table.expiresAt),
+  ],
+);
+
+// UC05 / RN12: end_date stays internal for overlap and active-plan filtering; the OpenAPI RoutinePlan omits it.
+export const routinePlans = pgTable(
+  'routine_plans',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').notNull(),
+    period: text('period').$type<PlanPeriod>().notNull(),
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('routine_plans_user_dates_idx').on(table.userId, table.startDate, table.endDate),
+  ],
+);
+
+// UC05 / RN12: At most one routine item per dish inside a given plan; multiple dishes on the same day are allowed.
+export const routineItems = pgTable(
+  'routine_items',
+  {
+    id: uuid('id').primaryKey(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => routinePlans.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    dishId: uuid('dish_id').notNull(),
+    prepDate: date('prep_date', { mode: 'string' }).notNull(),
+    status: text('status').$type<RoutineItemStatus>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('routine_items_plan_dish_uidx').on(table.planId, table.dishId),
+    index('routine_items_user_id_idx').on(table.userId),
+    index('routine_items_plan_prep_date_idx').on(table.planId, table.prepDate, table.id),
   ],
 );

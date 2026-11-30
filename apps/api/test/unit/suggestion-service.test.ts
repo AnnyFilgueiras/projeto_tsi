@@ -209,6 +209,7 @@ function createDeps(overrides?: {
       throw new Error('not used in this unit test');
     },
     listCandidateSuggestions: async () => [],
+    listActivePlans: async () => [],
     deleteData: async () => {},
   };
 

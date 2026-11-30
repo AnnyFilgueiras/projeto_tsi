@@ -23,6 +23,7 @@ import type {
   RatingDto,
 } from '../../../modules/progress/public/progress-public.js';
 import type {
+  RoutinePlanDto,
   RoutinePublicPort,
   SuggestionStatus,
 } from '../../../modules/routine/public/routine-public.js';
@@ -72,7 +73,7 @@ export interface DownloadSetDto {
   readonly restrictions: readonly DecryptedRestrictionWithConsent[];
   readonly pantry: readonly string[];
   readonly utensils: readonly string[];
-  readonly plans: readonly never[];
+  readonly plans: readonly RoutinePlanDto[];
   readonly candidates: readonly DownloadSetCandidateItem[];
   readonly ratings: readonly RatingDto[];
   readonly badgeAwards: readonly BadgeAwardDto[];
@@ -149,6 +150,8 @@ export class DownloadSetBuilder {
   }
 
   async build(accountId: string, clientVersion?: string): Promise<DownloadSetBuildResult> {
+    const now = this.clock();
+
     const [
       profile,
       pantryAndUtensils,
@@ -157,6 +160,7 @@ export class DownloadSetBuilder {
       catalogIndex,
       progress,
       candidateRecords,
+      activePlans,
     ] = await Promise.all([
       this.profileQuery.getProfileSummary(accountId),
       this.profileQuery.getPantryAndUtensils(accountId),
@@ -165,12 +169,28 @@ export class DownloadSetBuilder {
       this.catalogRead.getCatalogIndex(),
       this.progressPublic.getProgressSnapshot(accountId),
       this.routinePublic.listCandidateSuggestions(accountId),
+      this.routinePublic.listActivePlans(accountId, now),
     ]);
 
     const dishById = new Map(catalogIndex.dishes.map((dish) => [dish.dishId, dish]));
 
     const candidates: DownloadSetCandidateItem[] = [];
     const recipeRefByDishId = new Map<string, DownloadSetRecipeRef>();
+
+    const registerRecipeRef = (dishId: string): void => {
+      if (recipeRefByDishId.has(dishId)) {
+        return;
+      }
+      const dish = dishById.get(dishId);
+      if (!dish) {
+        return;
+      }
+      recipeRefByDishId.set(dish.dishId, {
+        dishId: dish.dishId,
+        updatedAt: dish.updatedAt,
+        ...(dish.photoHash !== null ? { photoHash: dish.photoHash } : {}),
+      });
+    };
 
     for (const record of candidateRecords) {
       const dish = dishById.get(record.dishId);
@@ -194,12 +214,12 @@ export class DownloadSetBuilder {
         missingUtensils: [],
       });
 
-      if (!recipeRefByDishId.has(dish.dishId)) {
-        recipeRefByDishId.set(dish.dishId, {
-          dishId: dish.dishId,
-          updatedAt: dish.updatedAt,
-          ...(dish.photoHash !== null ? { photoHash: dish.photoHash } : {}),
-        });
+      registerRecipeRef(dish.dishId);
+    }
+
+    for (const plan of activePlans) {
+      for (const item of plan.items) {
+        registerRecipeRef(item.dishId);
       }
     }
 
@@ -209,7 +229,7 @@ export class DownloadSetBuilder {
       restrictions,
       pantry: pantryAndUtensils.pantryIngredientIds,
       utensils: pantryAndUtensils.utensilIds,
-      plans: [],
+      plans: activePlans,
       candidates,
       ratings: progress.ratings,
       badgeAwards: progress.badgeAwards,
@@ -237,7 +257,7 @@ export class DownloadSetBuilder {
       notModified: false,
       data: {
         version,
-        generatedAt: this.clock().toISOString(),
+        generatedAt: now.toISOString(),
         ...coreSnapshot,
       },
     };
