@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     padding: spacing.md - spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.control,
     backgroundColor: colors.surface,
     color: colors.textPrimary,
   },

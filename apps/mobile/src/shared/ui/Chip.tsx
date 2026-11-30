@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1.5,
   },
-  idle: { backgroundColor: colors.surface, borderColor: colors.border },
+  idle: { backgroundColor: colors.surface, borderColor: colors.control },
   selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   label: typography.caption,
   idleLabel: { color: colors.textPrimary, fontWeight: '500' },
