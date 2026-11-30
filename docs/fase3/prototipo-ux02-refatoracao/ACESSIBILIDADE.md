@@ -80,17 +80,17 @@ Não se aplicam: 1.2.1 a 1.2.5 (áudio e vídeo), 1.4.2 (controle de áudio), 2.
 
 ### As 10 heurísticas de Nielsen
 
-As heurísticas avaliam a facilidade de uso para todos, não só para pessoas com deficiência. Cinco já são bem atendidas; três apontam problemas novos (H3, H6 e H10).
+As heurísticas avaliam a facilidade de uso para todos, não só para pessoas com deficiência. Cinco já eram bem atendidas; três apontavam problemas novos (H3, H6 e H10). H3 e H6 foram resolvidas nos protótipos; H10 virou issue Could.
 
 | Heurística | Como as telas atendem | O que falta |
 | --- | --- | --- |
 | H1 Visibilidade do estado do sistema | Carregando, salvando e erro sempre com texto; barras com "Passo 2 de 3", "2 de 5" | Nada relevante |
 | H2 Correspondência com o mundo real | Vocabulário de cozinha (panela, "fora da panela", trilhas) | "PANELA QUEIMADA" é metáfora; manter o título do erro em linguagem direta |
-| H3 Controle e liberdade do usuário | Voltar no onboarding; cancelar nas folhas | **Descartar uma sugestão em Descobrir não tem desfazer**; incluir "Desfazer" no aviso por alguns segundos |
+| H3 Controle e liberdade do usuário | Voltar no onboarding; cancelar nas folhas | Resolvido: "Descartada · Desfazer" por 3,5 s |
 | H4 Consistência e padrões | Mesmo botão, selo, panela de erro e folha em todas as telas | Unificar tamanhos de botão dentro de cartões (já ajustado na Cozinha) |
 | H5 Prevenção de erros | Confirmação ao remover restrição; botão de salvar só com nota; consentimento antes de salvar | Nada relevante |
-| H6 Reconhecer em vez de lembrar | Bandeiras, ícones de grupo e resumo "Fora da panela" | **Dica e consentimento escondidos em ícones** exigem lembrar o que o ícone significa; considerar uma palavra ao lado |
-| H7 Flexibilidade e eficiência | Arrastar ou tocar em Descobrir; busca nas listas longas | Meia estrela só tocando na metade; permitir alternar tocando de novo |
+| H6 Reconhecer em vez de lembrar | Bandeiras, ícones de grupo e resumo "Fora da panela" | Consentimento resolvido com a etiqueta "Protegidas"; a dica continua só ícone (decisão 6), com balão ao toque |
+| H7 Flexibilidade e eficiência | Arrastar ou tocar em Descobrir; busca nas listas longas | Resolvido: tocar de novo na mesma estrela alterna cheia e meia |
 | H8 Estética e design minimalista | Selos discretos, menos texto, uma ação principal por tela | Cuidar para que as animações ambientes não disputem atenção com o conteúdo |
 | H9 Reconhecer, diagnosticar e recuperar erros | Erros dizem o que houve e o que fazer; "Tentar novamente"; nada se perde | Nada relevante |
 | H10 Ajuda e documentação | Folha do selo de alérgenos explica cada estado | **Não há explicação de evoluções, trilhas e badges** para quem chega; uma ajuda curta e sempre no mesmo lugar (liga com o critério 3.2.6) |
@@ -147,36 +147,38 @@ Para o TalkBack e o VoiceOver funcionarem bem, cada elemento precisa de nome, pa
 | Restrições | Cada grupo como cabeçalho; cada chip como caixa de marcação com o tipo ("intolerância"); o resumo do rodapé ("4 itens fora da panela") quando muda; o erro de consentimento como alerta |
 | Culinárias | Busca com rótulo; cada linha como caixa de marcação com nome, país e região; a bandeira fica oculta, porque o nome já diz o país |
 | Descobrir | "Sugestão 2 de 5"; o cartão inteiro em uma frase ("Moqueca Baiana de Peixe, Brasileira, 40 minutos, média, alérgenos verificados, abre uma evolução misteriosa"); ações "Quero cozinhar" e "Descartar" no próprio cartão (`accessibilityActions`); "Foi para Candidatas" anunciado |
-| Cozinha | "Em preparo" e "Candidatas" como abas; "Pad Thai de Camarão, passo 4 de 7"; selo com a dica "toque para ver detalhes"; "Baixando" e o erro do download anunciados |
-| Coleção | Abas; "Italiana, 1 de 3 pratos, recolhida"; "Prato misterioso, ainda não revelado"; "Nota 4 de 5"; medalha "Primeiro Fogo, conquistado em 15 de novembro" |
-| Perfil | "Remover Amendoim"; cadeado "Protegidas, consentimento em 20 de novembro"; Nome e E-mail lidos como "em breve, indisponível" |
+| Cozinha | "Em preparo" e "Candidatas" como abas; "Pad Thai de Camarão, passo 4 de 7"; selo com a dica "toque para ver detalhes"; "Baixando" e o erro do download anunciados; com alerta, o cartão termina em "Compatibilidade não confirmada" |
+| Cozinha (Plano da semana) | Faixa como lista "Plano da semana"; cada dia como botão ("Hoje, segunda, 30 de novembro. Pad Thai de Camarão"), hoje como selecionado; "Pendentes: pratos de dias que já passaram"; chips de dia como opção única; "Adicionado para quarta, 2" anunciado |
+| Coleção | Abas; "Italiana, 1 de 3 pratos, recolhida"; "Prato misterioso, ainda não revelado"; "nota 4,0 de 5"; medalha "Primeiro Fogo, conquistado em 15 de novembro" |
+| Perfil | "Remover Amendoim"; etiqueta "Protegidas, consentimento em 20 de novembro"; linha "Lembretes, no dia, 09:00"; Nome e E-mail lidos como "em breve, indisponível" |
+| Lembretes | Título como cabeçalho; "Lembrar dos pratos do Plano, interruptor, ativado"; "No dia, caixa de marcação, marcada"; "Horário, 09:00"; aviso de permissão lido logo após o interruptor; erro como alerta |
 | Receita | Passos como lista, o atual lido como "passo 2 de 3, atual"; alerta de compatibilidade lido logo ao abrir a receita |
 | Avaliação | Estrelas como controle ajustável que sobe e desce de 0,5 em 0,5 ("3,5 de 5, Ficou bom"); contador de caracteres só quando perto do limite |
 | Celebração | Um resumo em uma frase ao abrir: "Prato concluído. Nota 4,5. Falta 1 prato da culinária Italiana. Evolução desbloqueada: Tagliatelle. Badge Além do Básico." |
 
 ## Aplicação tela a tela
 
-São 18 achados: 7 de prioridade alta, que devem entrar já na implementação, 8 médios e 3 baixos. Entram na UX-02 (#69) 17 deles; a ajuda "?" (H10) virou uma issue Could, bloqueada pela Coleção. A coluna "Status" mostra o que já está nos protótipos. A coluna "Referência" cita o critério da WCAG, a heurística (H1–H10) ou o requisito das personas (P1–P6).
+São 18 achados: 7 de prioridade alta, que devem entrar já na implementação, 8 médios e 3 baixos. Entram na UX-02 (#69) 17 deles; a ajuda "?" (H10) virou uma issue Could, bloqueada pela Coleção. A coluna "Status" mostra o que já está nos protótipos: os 17 achados da UX-02 foram aplicados; falta conferir a fonte em 200% no app. A coluna "Referência" cita o critério da WCAG, a heurística (H1–H10) ou o requisito das personas (P1–P6).
 
 | Tela | Achado | Referência | Correção | Prioridade | Status |
 | --- | --- | --- | --- | --- | --- |
 | Todas | Textos de 10 a 12 px ("NÍVEL", "Em breve", selos, contadores, nomes nas grades) são pequenos para ler a 50 cm | 1.4.4, P2 | Nada abaixo de 12 px; corpo ≥ 16 px; textos de apoio ≥ 14 px; rótulos em maiúsculas de 11–12 px só quando curtos | Alta | Aplicado |
-| Todas | Com a fonte do sistema em 200%, quebram as pílulas de uma linha, o nome do prato no topo da receita, as 4 abas da Coleção e os resumos dos rodapés | 1.4.4, 1.4.10, 1.4.12 | Permitir duas linhas, abas roláveis e botões que crescem em altura; testar cada tela a 200% | Alta | Pendente |
+| Todas | Com a fonte do sistema em 200%, quebram as pílulas de uma linha, o nome do prato no topo da receita, as 4 abas da Coleção e os resumos dos rodapés | 1.4.4, 1.4.10, 1.4.12 | Permitir duas linhas, abas roláveis e botões que crescem em altura; testar cada tela a 200% | Alta | Aplicado (testar a 200% no app) |
 | Todas | 6 combinações de cor abaixo do contraste mínimo | 1.4.3, 1.4.11 | Aplicar as correções da tabela de contraste nos tokens do tema | Alta | Aplicado |
-| Receita (passo a passo) | Seguir a receita de longe, com as mãos ocupadas | P1, P2, P3 | Botão "Aa" para letra grande (24–28 px); Anterior e Próximo com 56 dp; tela acesa durante o preparo | Alta | Pendente |
-| Perfil | O X que remove uma restrição tem 32 px (passa nos 24 px da WCAG, não nos 48 dp do projeto) | 2.5.8, P3 | Área de toque de 48 dp (`hitSlop`), sem mudar o desenho | Alta | Pendente |
-| Cozinha | O alerta de compatibilidade só aparece ao tocar no selo | P4, 1.4.1, 4.1.2 | Com alerta, o próprio selo diz "Compatibilidade não confirmada", em texto e no leitor de tela; validar contra o §1.4c | Alta | Pendente |
-| Descobrir | Cartão lido aos pedaços pelo leitor e arraste sem alternativa no leitor | 1.3.1, 2.5.7, 4.1.2 | Cartão lido como um item, com as ações "Quero cozinhar" e "Descartar" disponíveis no leitor | Alta | Pendente |
-| Descobrir | Descartar uma sugestão não pode ser desfeito | H3 | "Desfazer" no aviso por alguns segundos depois de descartar | Média | Pendente |
-| Descobrir, Perfil | Dica de curiosidade e consentimento só com ícone e balão temporário | 1.4.13, H6 | Balão abre ao toque e fica até tocar fora; rótulo completo no leitor (já no protótipo); avaliar uma palavra ao lado do ícone | Média | Pendente |
-| Descobrir | O aviso "Foi para Candidatas" some em 3 s levando o atalho "Ver" | 2.2.1, 4.1.3 | O mesmo caminho existe pela aba Cozinha; anunciar o aviso; com leitor de tela ativo, mantê-lo até o próximo gesto | Média | Pendente |
-| Avaliação | Meia estrela exige tocar na metade esquerda, cerca de 23 px | 2.5.8, H7 | Tocar de novo na mesma estrela alterna entre cheia e meia; no leitor, ajuste de 0,5 em 0,5 | Média | Pendente |
-| Coleção (Histórico) | Estrelas de 12 px sem o número da nota | 1.1.1, 1.4.4 | Mostrar o número ao lado ("4,0") | Média | Pendente |
-| Todas com folhas | Foco ao abrir e fechar as folhas | 2.4.3, 2.1.2 | Foco no título ao abrir e de volta no botão ao fechar; botão voltar do Android fecha a folha | Média | Pendente |
+| Receita (passo a passo) | Seguir a receita de longe, com as mãos ocupadas | P1, P2, P3 | Botão "Aa" para letra grande (24–28 px); Anterior e Próximo com 56 dp; tela acesa durante o preparo | Alta | Aplicado |
+| Perfil | O X que remove uma restrição tem 32 px (passa nos 24 px da WCAG, não nos 48 dp do projeto) | 2.5.8, P3 | Área de toque de 48 dp (`hitSlop`), sem mudar o desenho | Alta | Aplicado |
+| Cozinha | O alerta de compatibilidade só aparece ao tocar no selo | P4, 1.4.1, 4.1.2 | Com alerta, o cartão mostra o aviso compacto "Compatibilidade não confirmada" (texto fixo do §1.4c, A06) entre o prato e os botões, também no rótulo lido pelo leitor; o motivo continua na folha do selo | Alta | Aplicado |
+| Descobrir | Cartão lido aos pedaços pelo leitor e arraste sem alternativa no leitor | 1.3.1, 2.5.7, 4.1.2 | Cartão lido como um item, com as ações "Quero cozinhar" e "Descartar" disponíveis no leitor | Alta | Aplicado |
+| Descobrir | Descartar uma sugestão não pode ser desfeito | H3 | "Desfazer" no mesmo aviso por 3,5 s depois de descartar | Média | Aplicado |
+| Descobrir, Perfil | Dica de curiosidade e consentimento só com ícone e balão temporário | 1.4.13, H6 | Balão abre ao toque e fica até tocar fora; rótulo completo no leitor (já no protótipo); no Perfil, o cadeado virou a etiqueta "Protegidas" | Média | Aplicado |
+| Descobrir | O aviso "Foi para Candidatas" some em 3 s levando o atalho "Ver" | 2.2.1, 4.1.3 | O mesmo caminho existe pela aba Cozinha; anunciar o aviso; com leitor de tela ativo, mantê-lo até o próximo gesto | Média | Aplicado |
+| Avaliação | Meia estrela exige tocar na metade esquerda, cerca de 23 px | 2.5.8, H7 | Tocar de novo na mesma estrela alterna entre cheia e meia; no leitor, ajuste de 0,5 em 0,5 | Média | Aplicado |
+| Coleção (Histórico) | Estrelas de 12 px sem o número da nota | 1.1.1, 1.4.4 | Mostrar o número ao lado ("4,0") | Média | Aplicado |
+| Todas com folhas | Foco ao abrir e fechar as folhas | 2.4.3, 2.1.2 | Foco no título ao abrir e de volta no botão ao fechar; botão voltar do Android fecha a folha | Média | Aplicado |
 | Todas com a panela | Animações em loop por mais de 5 s (panela, vapor, aranha, brilho das medalhas) e durações acima dos 300 ms do §1.6 | 2.2.2, H8 | Parar os loops após alguns ciclos ou com "reduzir movimento"; exceção no §1.6 só para a ilustração (ver PANELA.md); nunca bloquear toques | Média | Aplicado |
-| Todas | O nome da tela nem sempre é anunciado ao chegar nela | 2.4.2 | Cada tela anuncia o título ("Descobrir", "Cozinha", "Avaliar prato") como cabeçalho | Média | Pendente |
-| Erros | "PANELA QUEIMADA" é uma metáfora e pode não ser entendida por todos | H2 | Usar só como rótulo; o título diz o problema em linguagem direta ("Sem conexão por aqui") | Baixa | Pendente |
-| Restrições, Culinárias | Ícone ou bandeira voando até a panela | 2.2.2, P6 | Não atrasar o próximo toque; desligar com "reduzir movimento" (já no protótipo) | Baixa | Pendente |
+| Todas | O nome da tela nem sempre é anunciado ao chegar nela | 2.4.2 | Cada tela anuncia o título ("Descobrir", "Cozinha", "Avaliar prato") como cabeçalho | Média | Aplicado |
+| Erros | "PANELA QUEIMADA" é uma metáfora e pode não ser entendida por todos | H2 | Usar só como rótulo; o título diz o problema em linguagem direta ("Não deu para salvar. Sua seleção continua aqui.") | Baixa | Aplicado |
+| Restrições, Culinárias | Ícone ou bandeira voando até a panela | 2.2.2, P6 | Não atrasar o próximo toque; desligar com "reduzir movimento" (já no protótipo); desmarcar no meio cancela o voo | Baixa | Aplicado |
 | Descobrir, Coleção | Não há explicação de evoluções, trilhas e badges para quem chega | H10, 3.2.6 | Ajuda curta, sempre no mesmo lugar (por exemplo, um "?" no topo da Coleção) | Baixa | Fora (issue Could) |
 
 ## O que as telas já atendem
