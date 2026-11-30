@@ -4,6 +4,8 @@ import type { RevokeRestriction } from '../../features/profile/domain/revoke-res
 import type { SavePreferencesResult } from '../../features/profile/domain/save-culinary-preferences';
 import type { DishCompletionListener } from '../../features/progress/domain/register-rating';
 import type { CookingStateRepository } from '../../features/recipe/data/cooking-state-repository';
+import type { PlannedItemsSource } from '../../features/reminders/domain/sync-reminders';
+import type { RoutinePlanView } from '../../features/routine/domain/routine-types';
 import type { SuggestionRound } from '../../features/suggestions/domain/suggestion-round';
 
 /*
@@ -61,4 +63,21 @@ export function completionFinishesCooking(
   cooking: Pick<CookingStateRepository, 'finish'>,
 ): DishCompletionListener {
   return { onDishCompleted: (dishId) => cooking.finish(dishId) };
+}
+
+/** Every routine item, whatever its plan, as ReminderScheduler input (it skips completed ones). */
+export function routineItemsForReminders(
+  listPlans: () => Promise<readonly RoutinePlanView[]>,
+): PlannedItemsSource {
+  return {
+    list: async () =>
+      (await listPlans()).flatMap((plan) =>
+        plan.items.map((item) => ({
+          itemId: item.id,
+          dishName: item.dishName,
+          prepDate: item.prepDate,
+          status: item.status,
+        })),
+      ),
+  };
 }

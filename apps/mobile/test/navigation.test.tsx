@@ -1,7 +1,7 @@
 import { PACKAGE_VERSION } from '@panelada/allergen-rules/rules';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { BackHandler } from 'react-native';
+import { AppState, type AppStateStatus, BackHandler } from 'react-native';
 import type { MobileDependencies } from '../src/app/composition';
 import {
   approvalMarksKitchenNews,
@@ -33,6 +33,7 @@ import { seedCatalog } from './progress/fixtures';
 import { recipe } from './recipe/fixtures';
 import { createFakeFetch, type RecordedRequest } from './support/fake-fetch';
 import { createFakeLocalDatabase, type FakeLocalDatabase } from './support/fake-local-database';
+import { createFakeReminders, type FakeReminders } from './support/fake-reminders';
 import { createFakeTokenStore, tokenPair } from './support/fake-token-store';
 
 // The real composition root opens SQLCipher and SecureStore, which only exist in the native build.
@@ -41,8 +42,12 @@ jest.mock('../src/app/composition', () => ({
   createMobileDependencies: () => mockCreateDependencies(),
 }));
 
-async function fakeDependencies(db: FakeLocalDatabase): Promise<MobileDependencies> {
+async function fakeDependencies(
+  db: FakeLocalDatabase,
+  reminders: FakeReminders = createFakeReminders(),
+): Promise<MobileDependencies> {
   return {
+    reminders,
     localDatabase: db,
     onboarding: createOnboardingRepository(db),
     profile: {
@@ -139,6 +144,42 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
 
     expect(await screen.findByText('Nenhum prato ainda')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Cozinha' })).toBeSelected();
+  });
+
+  it('opens the Kitchen tab when a reminder is tapped (ux-onda1b §3)', async () => {
+    await db.execute("INSERT INTO profile_local (id, onboarded_at) VALUES (1, '2026-11-23')");
+    const reminders = createFakeReminders();
+    mockCreateDependencies.mockImplementation(() => fakeDependencies(db, reminders));
+
+    renderRouter('./app', { initialUrl: '/' });
+    expect(await screen.findByText('Rodada concluída')).toBeTruthy();
+
+    act(() => reminders.tap('/(tabs)/kitchen'));
+
+    expect(await screen.findByText('Nenhum prato ainda')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Cozinha' })).toBeSelected();
+  });
+
+  it('reschedules reminders on start and when the app returns to the foreground', async () => {
+    await db.execute("INSERT INTO profile_local (id, onboarded_at) VALUES (1, '2026-11-23')");
+    const reminders = createFakeReminders();
+    mockCreateDependencies.mockImplementation(() => fakeDependencies(db, reminders));
+    // react-native's Jest setup already mocks AppState; read its calls instead of spying on it.
+    const appState = jest.mocked(AppState.addEventListener);
+    appState.mockClear();
+
+    renderRouter('./app', { initialUrl: '/' });
+    expect(await screen.findByText('Rodada concluída')).toBeTruthy();
+    expect(reminders.syncCount()).toBe(1);
+
+    const emit = (status: AppStateStatus) =>
+      appState.mock.calls
+        .filter(([type]) => type === 'change')
+        .forEach(([, listener]) => listener(status));
+    act(() => emit('background'));
+    act(() => emit('active'));
+
+    expect(reminders.syncCount()).toBe(2);
   });
 
   it('opens the Collection tab straight on the sub-view named by `view` (#85)', async () => {
@@ -385,6 +426,7 @@ async function journeyDependencies(db: FakeLocalDatabase, requests: RecordedRequ
       collection: progress,
     },
     kitchenNews,
+    reminders: createFakeReminders(),
     syncInBackground: async () => undefined,
   };
   return deps as Partial<MobileDependencies> as MobileDependencies;

@@ -133,7 +133,7 @@ const BOUNDARY_ELEMENTS = [
   {
     type: 'mobile-pure-domain',
     pattern:
-      'apps/mobile/src/features/*/domain/{unlock-calculator,milestone-progress,reminder-scheduler}.ts',
+      'apps/mobile/src/features/*/domain/{unlock-calculator,milestone-progress,reminder-scheduler,reminder-notification-text}.ts',
     mode: 'full',
     capture: ['feature'],
   },
@@ -612,7 +612,7 @@ const SECURE_STORE_SELECTORS = createModuleRestrictionSelectors(
 
 const NOTIFICATIONS_SELECTORS = createModuleRestrictionSelectors(
   'expo-notifications',
-  'A5: expo-notifications may only be imported inside features/reminders/data or core/notifications.',
+  'A5: expo-notifications may only be imported by features/reminders/data/notification-adapter.ts.',
 );
 
 export default tseslint.config(
@@ -761,8 +761,7 @@ export default tseslint.config(
     ignores: [
       'apps/mobile/src/core/network/**/*.{ts,tsx}',
       'apps/mobile/src/core/local-db/**/*.{ts,tsx}',
-      'apps/mobile/src/features/reminders/data/**/*.{ts,tsx}',
-      'apps/mobile/src/core/notifications/**/*.{ts,tsx}',
+      'apps/mobile/src/features/reminders/data/notification-adapter.ts',
     ],
     rules: {
       'no-restricted-syntax': ['error', ...SECURE_STORE_SELECTORS, ...NOTIFICATIONS_SELECTORS],
@@ -779,19 +778,17 @@ export default tseslint.config(
     },
   },
   {
-    // A5 (disjoint set 3/3): reminders/data and core/notifications may use expo-notifications, never expo-secure-store.
-    files: [
-      'apps/mobile/src/features/reminders/data/**/*.{ts,tsx}',
-      'apps/mobile/src/core/notifications/**/*.{ts,tsx}',
-    ],
+    // A5 (disjoint set 3/3): the notification adapter is the only file that may use expo-notifications
+    // (a second file in reminders/data must not), and it never uses expo-secure-store.
+    files: ['apps/mobile/src/features/reminders/data/notification-adapter.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...SECURE_STORE_SELECTORS],
     },
   },
   {
-    // A6: UnlockCalculator, milestoneProgress and ReminderScheduler must stay pure TypeScript while retaining A2/A7/A05 bans.
+    // A6: UnlockCalculator, milestoneProgress, ReminderScheduler and the reminder text must stay pure TypeScript while retaining A2/A7/A05 bans.
     files: [
-      'apps/mobile/src/features/*/domain/{unlock-calculator,milestone-progress,reminder-scheduler}.ts',
+      'apps/mobile/src/features/*/domain/{unlock-calculator,milestone-progress,reminder-scheduler,reminder-notification-text}.ts',
     ],
     rules: {
       'no-restricted-imports': [

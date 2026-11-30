@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import type { MobileDependencies } from './index';
 
 const DependenciesContext = createContext<MobileDependencies | null>(null);
@@ -46,6 +47,18 @@ export function DependenciesProvider({
         }),
       );
   }, [create, attempt]);
+
+  const readyDeps = state.kind === 'ready' ? state.deps : null;
+  useEffect(() => {
+    if (!readyDeps) return;
+    // Opening the app reschedules from the local copy right away (offline is normal); returning to
+    // the foreground catches a day change or a permission granted in the system settings.
+    void readyDeps.reminders.sync();
+    const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'active') void readyDeps.reminders.sync();
+    });
+    return () => subscription.remove();
+  }, [readyDeps]);
 
   const retry = () => {
     setState({ kind: 'loading' });

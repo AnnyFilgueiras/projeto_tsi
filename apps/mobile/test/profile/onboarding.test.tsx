@@ -13,6 +13,7 @@ import { createRegisterRestrictions } from '../../src/features/profile/domain/re
 import { createFakeFetch, type FakeReply, type RecordedRequest } from '../support/fake-fetch';
 import { createFakeLocalDatabase, type FakeLocalDatabase } from '../support/fake-local-database';
 import { createFakeTokenStore, tokenPair } from '../support/fake-token-store';
+import { createFakeReminders } from '../support/fake-reminders';
 
 const mockCreateDependencies = jest.fn<Promise<MobileDependencies>, []>();
 jest.mock('../../src/app/composition', () => ({
@@ -99,6 +100,7 @@ describe('Onboarding (UX-01A, US09, RN09, RN10)', () => {
           version: () => 0,
         },
         kitchenNews: createKitchenNews(),
+        reminders: createFakeReminders(),
         syncInBackground: async () => undefined,
       } as Partial<MobileDependencies> as MobileDependencies;
     });

@@ -90,7 +90,7 @@ apps/mobile/src/
 - `A1`: Uma feature nunca importa outra feature.
 - `A2` / `A3`: Só `SqlCipherDatabase` importa o driver nativo; só `features/<f>/data/` importa a porta `LocalDatabase`.
 - `A4`: Features importam apenas `OperationEnqueuer` (nunca `PendingOperations` nem `Synchronizer`).
-- `A5`: Só `core/network` e `core/local-db` importam `expo-secure-store`; só o adaptador de lembretes importa `expo-notifications`.
+- `A5`: Só `core/network` e `core/local-db` importam `expo-secure-store`; só o adaptador de lembretes (`features/reminders/data/notification-adapter.ts`, arquivo exato — um segundo arquivo em `reminders/data` já falha no lint) importa `expo-notifications`.
 - `A6`: `UnlockCalculator` e `ReminderScheduler` são 100% puros (zero imports de React Native ou `core/`).
 - `A7`: O app importa apenas o entrypoint `rules` de `packages/allergen-rules` (nunca `invariants`).
 - `A8`: `src/app/composition/` é o único ponto que instancia adaptadores concretos e os injeta nas features (sem construtor com `?? new ConcreteAdapter()` dentro de features).
@@ -111,6 +111,7 @@ apps/mobile/src/
 - **Rotas do `HttpClient`:** `API_ROUTES` (`core/network/http-client.ts`) lista só as operações já usadas pelo app; ao consumir uma rota nova do `openapi.yaml`, registre-a ali (o Jest não faz typecheck e falha em tempo de execução com `route` indefinida).
 - **Troca para o Estágio 2:** substituir a criação do enqueuer em `src/app/composition/index.ts` pelo `OutboxOperationEnqueuer` + `Synchronizer`. Features e telas não mudam (o tipo de resultado já prevê `queued`).
 - **Navegação (`MVP-01`):** `app/_layout.tsx` monta o `DependenciesProvider` (grafo criado uma vez, sem singletons); `app/(tabs)/_layout.tsx` redireciona para `/onboarding` até `profile_local.onboarded_at` existir; as rotas só montam telas de `src/features/<f>/ui/` e repassam portas por props.
+- **Lembretes locais (`MVP-05E`):** `SyncReminders` (`features/reminders/domain/sync-reminders.ts`) cancela todas as notificações pendentes do app e agenda as dos próximos 14 dias (`ReminderScheduler` + `formatReminderNotification`). Roda ao abrir o app, ao fim do `syncInBackground`, ao voltar ao primeiro plano (`AppState` no `DependenciesProvider`) e em `onRoutineChanged`; execuções nunca se sobrepõem e nunca lançam (falha → `console.warn` só com o nome do erro em `__DEV__`, `A13`). Canal Android `lembretes`, gatilho `DATE` inexato (`ADR-009`). Tocar abre `/(tabs)/kitchen`: o listener fica em `app/(tabs)/_layout.tsx`, só depois do onboarding. Mudou o `app.json` (plugin `expo-notifications`): gere um *development build* novo (`expo run:android`).
 - **Rotas de pilha da Receita (`MVP-04E1`):** `app/recipe/[dishId]/` é uma `Stack` (`index`, `rate`, `celebrate`); `rate` e `celebrate` abrem como `fullScreenModal`. Por ficarem fora de `(tabs)`, a barra de abas some sozinha. Cada issue de tela preenche só o próprio arquivo de rota.
 
 ### Biblioteca visual (`src/shared/{theme,format,ui}` — `MVP-04E1`)
@@ -131,7 +132,7 @@ apps/mobile/src/
 
 | Dono | Tabelas | Observação |
 |---|---|---|
-| `profile` | `profile_local`, `restrictions_local` | `onboarded_at` é só do aparelho; o download-set não o sobrescreve. |
+| `profile` | `profile_local`, `restrictions_local` | `onboarded_at` é só do aparelho; o download-set não o sobrescreve. `profile_local.reminders` chega a `reminders` só pela porta `ReminderConfigSource` (`profile/data/reminder-config-reader.ts`, ligada na composição). |
 | `suggestions` | `candidates_local` | |
 | `recipe` | `recipes_local`, `local_cooking_state` | `local_cooking_state` é **por prato** (`dish_id`, `started_at`, `current_step`), existe só no aparelho e o `DownloadSetSync` nunca a toca (GLOSSARY). |
 | `routine` | `plans_local`, `routine_items_local` | Cópia local dos planos e itens (`MVP-05D`). Escritas via `CreatePlan`/`AddRoutineItem` (online) ou projetores de `item.reschedule`/`item.remove` (pós-confirmação) disparam `onRoutineChanged()` injetado pela composição (`A1`). |

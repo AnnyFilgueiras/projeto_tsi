@@ -1,4 +1,4 @@
-import { Redirect, Tabs } from 'expo-router';
+import { type Href, Redirect, Tabs, useRouter } from 'expo-router';
 import { type ComponentProps, useEffect, useState, useSyncExternalStore } from 'react';
 import { useDependencies } from '../../src/app/composition/dependencies-context';
 import { type IconName, LoadingScreen, TabBar } from '../../src/shared/ui';
@@ -40,7 +40,8 @@ function RouterTabBar({ state, descriptors, navigation, insets }: TabBarRenderPr
 
 // Four fixed tabs (MVP-01). Onboarding runs once, before the tabs are reachable.
 export default function TabsLayout() {
-  const { onboarding } = useDependencies();
+  const { onboarding, reminders } = useDependencies();
+  const router = useRouter();
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -53,6 +54,13 @@ export default function TabsLayout() {
       active = false;
     };
   }, [onboarding]);
+
+  // Listening only once the tabs exist lets a tap (even the one that launched the app) land on the
+  // Kitchen tab instead of racing the onboarding check (ux-onda1b §3).
+  useEffect(() => {
+    if (!onboarded) return;
+    return reminders.onNotificationOpened((url) => router.navigate(url as Href));
+  }, [onboarded, reminders, router]);
 
   if (onboarded === null) return <LoadingScreen />;
   if (!onboarded) return <Redirect href="/onboarding" />;
