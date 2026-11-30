@@ -39,6 +39,26 @@ export const colors = {
   danger: '#B91C1C',
 } as const;
 
+/**
+ * Fixed artwork palette of the orange pot illustration (UX-02, PANELA.md), copied from the
+ * prototypes. Decorative only: never used for text, controls or food-safety meaning.
+ */
+export const illustration = {
+  potBody: '#FB6015',
+  potBand: '#FFCA26',
+  potRim: '#B23E0A',
+  shine: '#F3E8CC',
+  burnt: '#3A1A08',
+  smoke: '#4A3B2E',
+  stove: '#19532B',
+  steam: '#19532B',
+  mitt: '#9ABC04',
+  mittCuff: '#FFCA26',
+  arm: '#19532B',
+  flameOuter: '#FB6015',
+  flameInner: '#FFCA26',
+} as const;
+
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
 export const radius = { sm: 8, md: 12, lg: 20, pill: 999 } as const;

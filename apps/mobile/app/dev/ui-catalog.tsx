@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../../src/shared/theme';
 import {
@@ -23,6 +23,11 @@ import {
   Notice,
   OfflineBar,
   Pill,
+  POT_COPY,
+  Pot,
+  type PotSize,
+  type PotState,
+  type PotStatus,
   ProgressBar,
   SearchField,
   SegmentedControl,
@@ -36,6 +41,7 @@ import {
   TextLink,
   Toast,
   Topbar,
+  usePotFlow,
 } from '../../src/shared/ui';
 
 const noop = () => undefined;
@@ -55,6 +61,81 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ children }: { children: ReactNode }) {
   return <View style={styles.row}>{children}</View>;
+}
+
+const POT_STATES: PotState[] = [
+  'idle',
+  'loading',
+  'saving',
+  'burnt',
+  'swap',
+  'cooking',
+  'celebrate',
+  'gulp',
+];
+const SMALL_POTS: PotSize[] = ['mini', 'rider'];
+const DEMO_LOADING_MS = 6800;
+
+/** Every pot state at every size, plus the loading → burnt → retry hand-off (PANELA.md §5). */
+function PotSection() {
+  const [heroState, setHeroState] = useState<PotState>('idle');
+  // Bumping the key replays a one-shot state (swap, celebrate, gulp) on demand.
+  const [replay, setReplay] = useState(0);
+  const [status, setStatus] = useState<PotStatus>('idle');
+  const flow = usePotFlow(status);
+
+  // One pending demo step at a time: a new tap replaces it, leaving the screen clears it.
+  const demoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearDemo(), []);
+  function clearDemo() {
+    if (demoTimer.current) clearTimeout(demoTimer.current);
+    demoTimer.current = null;
+  }
+  function runDemo(start: () => void, end: PotStatus) {
+    clearDemo();
+    start();
+    setStatus('busy');
+    demoTimer.current = setTimeout(() => setStatus(end), DEMO_LOADING_MS);
+  }
+  const simulate = () => runDemo(() => undefined, 'failed');
+  const retry = () => runDemo(flow.retry, 'idle');
+
+  return (
+    <Section title="Panela">
+      <Row>
+        {POT_STATES.map((state) => (
+          <Chip
+            key={state}
+            label={state}
+            selected={state === heroState}
+            onPress={() => {
+              setHeroState(state);
+              setReplay((n) => n + 1);
+            }}
+          />
+        ))}
+      </Row>
+      <Pot key={`hero-${heroState}-${replay}`} state={heroState} />
+      {SMALL_POTS.map((size) => (
+        <Row key={size}>
+          {POT_STATES.map((state) => (
+            <Pot key={`${size}-${state}-${replay}`} state={state} size={size} />
+          ))}
+        </Row>
+      ))}
+      <Text style={styles.sectionTitle}>
+        {flow.state === 'burnt' ? POT_COPY.burntOverline : `usePotFlow: ${flow.state}`}
+      </Text>
+      <Row>
+        <Pot state={flow.state} accessibilityLabel={`Panela: ${flow.state}`} />
+        <Pot state={flow.state} size="mini" />
+      </Row>
+      <Row>
+        <Button label="Simular carregamento" variant="secondary" onPress={simulate} />
+        <Button label="Tentar novamente" onPress={retry} disabled={flow.state !== 'burnt'} />
+      </Row>
+    </Section>
+  );
 }
 
 /** Every shared/ui component and variant, for visual review against the Figma page (dev only). */
@@ -238,6 +319,8 @@ export default function UiCatalogRoute() {
             <BadgeIcon state="locked" accessibilityLabel="Conquista ainda não obtida" />
           </Row>
         </Section>
+
+        <PotSection />
 
         <Section title="Ícones">
           <Row>
