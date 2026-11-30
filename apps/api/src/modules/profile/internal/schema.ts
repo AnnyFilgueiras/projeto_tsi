@@ -9,15 +9,22 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { ReminderMoment, ReminderType } from '../public/profile-query.js';
 
 // S8: profile_* Drizzle table definitions stay private inside modules/profile/internal.
+// ADR-009 / US08: Column defaults match DEFAULT_PROFILE_REMINDERS so newly created accounts start
+// with the canonical baseline while preserving an explicit empty `types: []` saved later.
 export const profileUsers = pgTable('profile_users', {
   id: uuid('id').primaryKey(),
   name: text('name'),
   culinaryPreferences: jsonb('culinary_preferences').$type<string[]>().notNull().default([]),
   reminderActive: boolean('reminder_active').notNull().default(false),
-  reminderTypes: jsonb('reminder_types').$type<string[]>().notNull().default([]),
-  reminderFrequency: text('reminder_frequency'),
+  reminderTypes: jsonb('reminder_types').$type<ReminderType[]>().notNull().default(['preparation']),
+  reminderFrequency: jsonb('reminder_frequency')
+    .$type<ReminderMoment[]>()
+    .notNull()
+    .default(['on_day']),
+  reminderTime: text('reminder_time').notNull().default('09:00'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

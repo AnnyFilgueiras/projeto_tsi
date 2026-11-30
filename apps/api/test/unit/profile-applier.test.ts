@@ -1,11 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { OperationApplierRegistry } from '../../src/cross-cutting/sync/index.js';
 import { createProfileAppliers } from '../../src/modules/profile/internal/applier.js';
 import {
   ProfileService,
   type ProfileStore,
   type StoredUserRestriction,
 } from '../../src/modules/profile/internal/service.js';
+import {
+  DEFAULT_PROFILE_REMINDERS,
+  type ProfileRemindersDto,
+} from '../../src/modules/profile/public/profile-query.js';
 import type { Tx } from '../../src/shared/tx.js';
 import {
   AesGcmFieldCipher,
@@ -15,12 +20,23 @@ import {
 const FAKE_TX = {} as Tx;
 
 class InMemoryProfileStore implements ProfileStore {
-  readonly users = new Map<string, { culinaryPreferences: readonly string[] }>();
+  readonly users = new Map<
+    string,
+    { culinaryPreferences: readonly string[]; reminders: ProfileRemindersDto }
+  >();
   readonly restrictions = new Map<string, StoredUserRestriction[]>();
 
   async createProfile(accountId: string, _tx: Tx): Promise<void> {
     if (!this.users.has(accountId)) {
-      this.users.set(accountId, { culinaryPreferences: [] });
+      this.users.set(accountId, {
+        culinaryPreferences: [],
+        reminders: {
+          active: DEFAULT_PROFILE_REMINDERS.active,
+          types: [...DEFAULT_PROFILE_REMINDERS.types],
+          frequency: [...DEFAULT_PROFILE_REMINDERS.frequency],
+          time: DEFAULT_PROFILE_REMINDERS.time,
+        },
+      });
     }
   }
 
@@ -34,10 +50,36 @@ class InMemoryProfileStore implements ProfileStore {
   }
 
   async updatePreferences(accountId: string, cuisineIds: readonly string[]): Promise<boolean> {
-    if (!this.users.has(accountId)) {
+    const existing = this.users.get(accountId);
+    if (!existing) {
       return false;
     }
-    this.users.set(accountId, { culinaryPreferences: [...cuisineIds] });
+    this.users.set(accountId, {
+      ...existing,
+      culinaryPreferences: [...cuisineIds],
+    });
+    return true;
+  }
+
+  async updateReminders(
+    accountId: string,
+    reminders: ProfileRemindersDto,
+    _updatedAt: Date,
+    _tx: Tx,
+  ): Promise<boolean> {
+    const existing = this.users.get(accountId);
+    if (!existing) {
+      return false;
+    }
+    this.users.set(accountId, {
+      ...existing,
+      reminders: {
+        active: reminders.active,
+        types: [...reminders.types],
+        frequency: [...reminders.frequency],
+        time: reminders.time,
+      },
+    });
     return true;
   }
 
@@ -46,8 +88,10 @@ class InMemoryProfileStore implements ProfileStore {
   }
 
   async getProfileSummary(accountId: string) {
+    const user = this.users.get(accountId);
     return {
-      culinaryPreferences: this.users.get(accountId)?.culinaryPreferences ?? [],
+      culinaryPreferences: user?.culinaryPreferences ?? [],
+      reminders: user?.reminders ?? DEFAULT_PROFILE_REMINDERS,
     };
   }
 
@@ -93,8 +137,10 @@ describe('ProfileApplier and ProfileService (RN09, A05, ADR-006)', () => {
       new InMemoryKeyProvider({ currentVersion: 1, keys: { 1: randomBytes(32) } }),
     );
     const service = new ProfileService({ store, cipher });
-    const [registerApplier, revokeApplier] = createProfileAppliers(service);
-    return { store, service, registerApplier, revokeApplier };
+    const appliers = createProfileAppliers(service);
+    const [registerApplier, revokeApplier] = appliers;
+    const remindersApplier = appliers.find((item) => item.operationType === 'reminders.set');
+    return { store, service, appliers, registerApplier, revokeApplier, remindersApplier };
   }
 
   it('RN09 / A05: encrypts valid ANVISA/lactose restrictions with consentAt, avoids plaintext storage, and physically deletes on revoke', async () => {
@@ -244,5 +290,182 @@ describe('ProfileApplier and ProfileService (RN09, A05, ADR-006)', () => {
     const message = thrown instanceof Error ? thrown.message : String(thrown);
     expect(message).not.toContain(corruptedCode);
     expect(message).not.toContain(accountId);
+  });
+
+  it('US08 / RN13 / ADR-009: returns default reminders for a new account and replaces all four fields on valid reminders.set with deduplicated types', async () => {
+    const { service, remindersApplier } = setup();
+    const accountId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    await service.createProfile(accountId, FAKE_TX);
+
+    expect(await service.getProfileSummary(accountId)).toEqual({
+      culinaryPreferences: [],
+      reminders: {
+        active: false,
+        types: ['preparation'],
+        frequency: ['on_day'],
+        time: '09:00',
+      },
+    });
+
+    expect(remindersApplier).toBeDefined();
+    const result = await remindersApplier!.apply(
+      {
+        opId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        type: 'reminders.set',
+        createdAt: '2026-11-29T12:00:00.000Z',
+        payload: {
+          active: true,
+          types: ['purchase', 'preparation', 'purchase'],
+          frequency: ['day_before', 'on_day'],
+          time: '18:30',
+        },
+      },
+      { accountId, tx: FAKE_TX },
+    );
+
+    expect(result).toEqual({ status: 'confirmed' });
+    expect(await service.getProfileSummary(accountId)).toEqual({
+      culinaryPreferences: [],
+      reminders: {
+        active: true,
+        types: ['purchase', 'preparation'],
+        frequency: ['day_before', 'on_day'],
+        time: '18:30',
+      },
+    });
+  });
+
+  it('RN13 / ADR-009: keeps types, frequency, and time saved when active is false and preserves explicit empty types', async () => {
+    const { service, remindersApplier } = setup();
+    const accountId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    await service.createProfile(accountId, FAKE_TX);
+
+    await remindersApplier!.apply(
+      {
+        opId: '10101010-1010-4010-8010-101010101010',
+        type: 'reminders.set',
+        createdAt: '2026-11-29T12:00:00.000Z',
+        payload: {
+          active: false,
+          types: ['purchase', 'preparation'],
+          frequency: ['two_days_before', 'on_day'],
+          time: '07:45',
+        },
+      },
+      { accountId, tx: FAKE_TX },
+    );
+
+    expect(await service.getProfileSummary(accountId)).toEqual({
+      culinaryPreferences: [],
+      reminders: {
+        active: false,
+        types: ['purchase', 'preparation'],
+        frequency: ['two_days_before', 'on_day'],
+        time: '07:45',
+      },
+    });
+
+    await remindersApplier!.apply(
+      {
+        opId: '20202020-2020-4020-8020-202020202020',
+        type: 'reminders.set',
+        createdAt: '2026-11-29T12:05:00.000Z',
+        payload: {
+          active: false,
+          types: [],
+          frequency: ['on_day'],
+          time: '20:00',
+        },
+      },
+      { accountId, tx: FAKE_TX },
+    );
+
+    expect(await service.getProfileSummary(accountId)).toEqual({
+      culinaryPreferences: [],
+      reminders: {
+        active: false,
+        types: [],
+        frequency: ['on_day'],
+        time: '20:00',
+      },
+    });
+  });
+
+  it('US08 / RNF07 / A13: rejects empty, unknown, or duplicate frequency and malformed HH:MM time with business-rule without mutating stored reminders', async () => {
+    const { service, remindersApplier } = setup();
+    const accountId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    await service.createProfile(accountId, FAKE_TX);
+
+    const invalidPayloads: readonly unknown[] = [
+      { active: true, types: ['preparation'], frequency: [], time: '09:00' },
+      { active: true, types: ['preparation'], frequency: ['weekly'], time: '09:00' },
+      { active: true, types: ['preparation'], frequency: ['on_day', 'on_day'], time: '09:00' },
+      { active: true, types: ['preparation'], frequency: ['on_day'], time: '24:00' },
+      { active: true, types: ['preparation'], frequency: ['on_day'], time: '9:00' },
+      { active: true, types: ['preparation'], frequency: ['on_day'], time: '12:60' },
+      { active: true, types: ['invalid_type'], frequency: ['on_day'], time: '09:00' },
+      {
+        active: true,
+        types: ['preparation'],
+        frequency: ['on_day'],
+        time: '09:00',
+        unexpectedField: 'secret_probe_value',
+      },
+    ];
+
+    for (const [index, payload] of invalidPayloads.entries()) {
+      const outcome = await remindersApplier!.apply(
+        {
+          opId: `30303030-3030-4030-8030-30303030300${index}`,
+          type: 'reminders.set',
+          createdAt: '2026-11-29T12:10:00.000Z',
+          payload,
+        },
+        { accountId, tx: FAKE_TX },
+      );
+
+      expect(outcome).toMatchObject({
+        status: 'rejected',
+        error: { type: 'business-rule', status: 422 },
+      });
+      expect(JSON.stringify(outcome)).not.toContain('secret_probe_value');
+      expect(JSON.stringify(outcome)).not.toContain('weekly');
+    }
+
+    // Stored reminders remain untouched at default values.
+    expect(await service.getProfileSummary(accountId)).toEqual({
+      culinaryPreferences: [],
+      reminders: DEFAULT_PROFILE_REMINDERS,
+    });
+
+    // Missing profile returns per-item not-found rejection rather than aborting batch.
+    const missingProfileResult = await remindersApplier!.apply(
+      {
+        opId: '40404040-4040-4040-8040-404040404040',
+        type: 'reminders.set',
+        createdAt: '2026-11-29T12:15:00.000Z',
+        payload: {
+          active: true,
+          types: ['preparation'],
+          frequency: ['on_day'],
+          time: '09:00',
+        },
+      },
+      { accountId: '99999999-0000-4000-8000-999999999999', tx: FAKE_TX },
+    );
+    expect(missingProfileResult).toMatchObject({
+      status: 'rejected',
+      error: { type: 'not-found', status: 404 },
+    });
+  });
+
+  it('P01: registers reminders.set without requiring all 8 operation types at boot (requireAllTypes defaults to false)', () => {
+    const { appliers } = setup();
+    const registry = new OperationApplierRegistry(appliers);
+
+    expect(registry.get('reminders.set')).toBeDefined();
+    expect(registry.get('restriction.register')).toBeDefined();
+    expect(registry.get('restriction.revoke')).toBeDefined();
+    expect(registry.get('list.mark_item')).toBeUndefined();
   });
 });

@@ -5,7 +5,10 @@ import type {
   CatalogDishSummaryDto,
   CatalogReadPort,
 } from '../../src/modules/catalog/public/catalog-read.js';
-import type { ProfileQueryPort } from '../../src/modules/profile/public/profile-query.js';
+import {
+  DEFAULT_PROFILE_REMINDERS,
+  type ProfileQueryPort,
+} from '../../src/modules/profile/public/profile-query.js';
 import type { RestrictionsForFilterPort } from '../../src/modules/profile/public/restrictions-for-filter.js';
 import type { ProgressPublicPort } from '../../src/modules/progress/public/progress-public.js';
 import type {
@@ -172,6 +175,7 @@ function createDeps(overrides?: {
     getPantryAndUtensils: async () => ({ pantryIngredientIds: [], utensilIds: [] }),
     getProfileSummary: async () => ({
       culinaryPreferences: overrides?.preferences ?? [CUISINE_FR],
+      reminders: DEFAULT_PROFILE_REMINDERS,
     }),
     listRestrictionTypes: async () => [],
   };

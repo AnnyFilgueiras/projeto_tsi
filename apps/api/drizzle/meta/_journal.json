@@ -36,6 +36,13 @@
       "when": 1795998137637,
       "tag": "0004_routine_plans_and_items",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796002677537,
+      "tag": "0005_profile_reminders",
+      "breakpoints": true
     }
   ]
 }
