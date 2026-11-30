@@ -32,10 +32,12 @@ describe('Migrator (ADR-005, ADR-008 local schema)', () => {
       'catalog_index_local',
       'local_cooking_state',
       'meta_sync',
+      'plans_local',
       'profile_local',
       'ratings_local',
       'recipes_local',
       'restrictions_local',
+      'routine_items_local',
       'unlocks_local',
     ]);
     expect(outcome).toEqual({ from: 0, to: LOCAL_MIGRATIONS.length });
@@ -86,14 +88,50 @@ describe('Migrator (ADR-005, ADR-008 local schema)', () => {
       Object.fromEntries(seed.map(([table]) => [table, db.rows(`SELECT * FROM ${table}`)]));
     const before = snapshot();
 
-    const upgrade = await runMigrations(db, LOCAL_MIGRATIONS);
-    const rerun = await runMigrations(db, LOCAL_MIGRATIONS);
+    const upgrade = await runMigrations(db, LOCAL_MIGRATIONS.slice(0, 2));
+    const rerun = await runMigrations(db, LOCAL_MIGRATIONS.slice(0, 2));
 
     expect(upgrade).toEqual({ from: 1, to: 2 });
     expect(rerun).toEqual({ from: 2, to: 2 });
     expect(userVersion(db)).toBe(2);
     expect(snapshot()).toEqual(before);
     expect(db.rows('SELECT * FROM catalog_index_local')).toEqual([]);
+  });
+
+  it('upgrades a v2 database with data to v3 (plans_local + routine_items_local) idempotently without losing rows', async () => {
+    await runMigrations(db, LOCAL_MIGRATIONS.slice(0, 2));
+    await db.execute("INSERT INTO profile_local (id, name) VALUES (1, 'Ana')");
+    await db.execute(
+      "INSERT INTO catalog_index_local (id, data, generated_at) VALUES (1, '{}', '2026-11-28')",
+    );
+    await db.execute(
+      "INSERT INTO local_cooking_state (dish_id, started_at, current_step) VALUES ('d1', '2026-11-28', 2)",
+    );
+
+    const upgrade = await runMigrations(db, LOCAL_MIGRATIONS);
+    const rerun = await runMigrations(db, LOCAL_MIGRATIONS);
+
+    expect(upgrade).toEqual({ from: 2, to: 3 });
+    expect(rerun).toEqual({ from: 3, to: 3 });
+    expect(userVersion(db)).toBe(3);
+    expect(columnNames(db, 'plans_local')).toEqual([
+      'id',
+      'period',
+      'start_date',
+      'end_date',
+      'shopping_list',
+    ]);
+    expect(columnNames(db, 'routine_items_local')).toEqual([
+      'id',
+      'plan_id',
+      'dish_id',
+      'prep_date',
+      'status',
+    ]);
+    expect(db.rows('SELECT name FROM profile_local')).toEqual([{ name: 'Ana' }]);
+    expect(db.rows('SELECT dish_id, current_step FROM local_cooking_state')).toEqual([
+      { dish_id: 'd1', current_step: 2 },
+    ]);
   });
 
   it('is idempotent: a second run applies nothing and keeps existing rows', async () => {

@@ -101,7 +101,7 @@ apps/mobile/src/
 | Área | Porta (o que features/composição enxergam) | Adaptador concreto (só a composição cria) |
 |---|---|---|
 | `local-db` | `LocalDatabase` (`execute`/`query`/`transaction`) | `openSqlCipherDatabase` (`expo-sqlite` + SQLCipher, chave de 256 bits do `DatabaseKeyStore` no `expo-secure-store`) |
-| `local-db` | `runMigrations` + `LOCAL_MIGRATIONS` (versão em `PRAGMA user_version`, uma transação por migration, idempotente, *append-only*; v2 `stage-1-onda-1a` — `MVP-04E2`) | — |
+| `local-db` | `runMigrations` + `LOCAL_MIGRATIONS` (versão em `PRAGMA user_version`, uma transação por migration, idempotente, *append-only*; v2 `stage-1-onda-1a` — `MVP-04E2`; v3 `stage-1-routine-plans` — `MVP-05D`) | — |
 | `network` | `HttpClient.call(operationId, …)` tipado pelo `openapi.yaml`; sempre envia `X-Allergen-Package-Version`; cabeçalhos do contrato (ex.: `Idempotency-Key`) vão em `header`, tipado pelo `openapi.yaml`; renova o token (refresh rotativo, uma renovação compartilhada entre chamadas concorrentes) | `createFetchHttpClient`, `createSecureStoreTokenStore`, `createSessionGate` (conta anônima na primeira abertura) |
 | `sync` | `OperationEnqueuer.enqueue(request)` → `confirmed` \| `rejected` \| `unavailable` (reenviar a `operation` devolvida, mesmo `opId` UUID v7) \| `queued` (Estágio 2) | `createDirectOnlineOperationEnqueuer` (Estágio 1), `createDownloadSetSync` |
 | `photos` | `PhotoManager` (WebP por SHA-256 em `documentDirectory/photos/`, verificação de integridade, `prune`) | `createFileSystemPhotoManager` (`expo-file-system`) |
@@ -134,6 +134,7 @@ apps/mobile/src/
 | `profile` | `profile_local`, `restrictions_local` | `onboarded_at` é só do aparelho; o download-set não o sobrescreve. |
 | `suggestions` | `candidates_local` | |
 | `recipe` | `recipes_local`, `local_cooking_state` | `local_cooking_state` é **por prato** (`dish_id`, `started_at`, `current_step`), existe só no aparelho e o `DownloadSetSync` nunca a toca (GLOSSARY). |
+| `routine` | `plans_local`, `routine_items_local` | Cópia local dos planos e itens (`MVP-05D`). Escritas via `CreatePlan`/`AddRoutineItem` (online) ou projetores de `item.reschedule`/`item.remove` (pós-confirmação) disparam `onRoutineChanged()` injetado pela composição (`A1`). |
 | `progress` | `ratings_local`, `unlocks_local` | Desbloqueios só acumulam (`RN04`). |
 | `core/sync` | `catalog_index_local`, `meta_sync` | `catalog_index_local` é linha única (`id = 1`) com o JSON do `catalogIndex` e o `generatedAt` do download-set; base do `UnlockCalculator` (Coleção, cadeias de evolução, badges). |
 
