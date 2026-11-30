@@ -66,9 +66,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     ...elevation.card,
   },
+  // min* (not fixed) so the step number still fits at 200% font (§1.6, #135).
   bubble: {
-    width: BUBBLE_SIZE,
-    height: BUBBLE_SIZE,
+    minWidth: BUBBLE_SIZE,
+    minHeight: BUBBLE_SIZE,
+    paddingHorizontal: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,

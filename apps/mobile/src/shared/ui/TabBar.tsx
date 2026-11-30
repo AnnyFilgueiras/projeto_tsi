@@ -41,7 +41,16 @@ export function TabBar({ items, bottomInset = 0 }: TabBarProps) {
               <Icon name={item.icon} color={tint} />
               {item.hasNews ? <View style={styles.dot} testID={`tab-${item.key}-news`} /> : null}
             </View>
-            <Text style={[styles.label, { color: tint }]}>{item.label}</Text>
+            {/* Four tabs share the width: at 200% font a label like "Descobrir" would break mid-word,
+                so it shrinks just enough to fit one line instead (§1.6, #135). */}
+            <Text
+              style={[styles.label, { color: tint }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+            >
+              {item.label}
+            </Text>
           </Pressable>
         );
       })}
