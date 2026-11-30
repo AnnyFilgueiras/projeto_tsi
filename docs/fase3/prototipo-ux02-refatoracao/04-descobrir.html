@@ -114,14 +114,14 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .stamp.yes { left: 16px; color: var(--verde); transform: rotate(-10deg); }
 .stamp.no { right: 16px; color: var(--laranja-queimado); transform: rotate(10deg); }
 .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
-.toprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.toprow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
 .timing { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); white-space: nowrap; }
 .timing i { font-style: normal; color: var(--tinta-suave); }
 .seal { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; line-height: 19px; font-weight: 700; }
 .seal.verified { color: var(--verde); }
 .seal.source_declared { color: #7A5200; }
 .seal.unverified { color: var(--laranja-queimado); }
-.dish { margin: 0; font-size: 22px; line-height: 27px; font-weight: 900; letter-spacing: -.01em; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dish { margin: 0; font-size: 22px; line-height: 27px; font-weight: 900; letter-spacing: -.01em; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
 .meta .flag { width: 22px; height: 15px; border-radius: 3px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 1px rgba(31,42,31,.14); }
 .meta .flag svg { display: block; width: 100%; height: 100%; }
@@ -137,7 +137,7 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .tip { position: absolute; bottom: calc(100% + 8px); right: -6px; background: var(--verde); color: var(--creme); font-size: 14px; line-height: 19px; font-weight: 700; padding: 6px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .2s, transform .2s; z-index: 3; }
 .tip b { font-weight: 900; }
 .tip::after { content: ""; position: absolute; top: 100%; right: 14px; border: 5px solid transparent; border-top-color: var(--verde); }
-.badge.show .tip, .badge:hover .tip, .badge:focus-visible .tip { opacity: 1; transform: none; }
+.badge.show .tip, .badge:focus-visible .tip { opacity: 1; transform: none; }
 .hint { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hint svg { width: 14px; height: 14px; flex: none; opacity: .75; }
 .hint b { font-weight: 800; }
@@ -179,21 +179,22 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .state .btns { display: flex; flex-direction: column; gap: 4px; }
 
 /* Toast */
-/* Compact pill at the top of the card: the bottom already holds the buttons and the hint bubble */
+/* Compact pill at the top of the card: the bottom already holds the buttons and the hint bubble.
+   Centered with left/right + fit-content (not translateX) so a large system font can wrap it to two lines. */
 .toast {
-  position: absolute; top: 186px; left: 50%; z-index: 5; max-width: calc(100% - 40px);
-  background: var(--verde); color: var(--creme); border-radius: 99px; padding: 5px 5px 5px 10px;
-  font-weight: 800; font-size: 14px; line-height: 19px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap;
-  transform: translateX(-50%); animation: pilldrop .35s cubic-bezier(.3,1.5,.5,1);
+  position: absolute; top: 186px; left: 20px; right: 20px; margin: 0 auto; width: fit-content; z-index: 5;
+  background: var(--verde); color: var(--creme); border-radius: 20px; padding: 5px 5px 5px 10px;
+  font-weight: 800; font-size: 14px; line-height: 19px; display: flex; gap: 6px; align-items: center;
+  animation: pilldrop .3s cubic-bezier(.3,1.5,.5,1);
 }
 .toast.alert { background: var(--tinta); padding-right: 12px; }
 .toast:not(:has(button)) { padding-right: 12px; }
 .toast svg { flex: none; }
-.toast button { appearance: none; border: 0; background: rgba(243,232,204,.18); color: var(--amarelo); font: inherit; font-weight: 900; cursor: pointer; padding: 2px 10px; border-radius: 99px; }
+.toast button { flex: none; white-space: nowrap; appearance: none; border: 0; background: rgba(243,232,204,.18); color: var(--amarelo); font: inherit; font-weight: 900; cursor: pointer; padding: 2px 10px; border-radius: 99px; }
 .toast button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .toast.leaving { animation: pillout .25s ease forwards; }
-@keyframes pilldrop { from { opacity: 0; transform: translate(-50%, -10px) scale(.95); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes pillout { to { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes pilldrop { from { opacity: 0; transform: translateY(-10px) scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes pillout { to { opacity: 0; transform: translateY(-8px); } }
 
 /* Tab bar */
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 20px; border-top: 1px solid var(--creme-escuro); background: var(--creme); }
@@ -266,6 +267,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 .decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
 .decisions li { padding-left: 4px; }
 .decisions strong { font-weight: 900; }
+.sim { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; color: var(--page-muted); cursor: pointer; }
+.sim input { width: 18px; height: 18px; accent-color: #19532B; }
 </style>
 
 <div class="wrap">
@@ -309,6 +312,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       <button type="button" data-set="failed"><span class="dot" style="background:#4A3B2E"></span>Falha</button>
     </div>
 
+    <label class="sim"><input type="checkbox" id="sr">Simular leitor de tela ativo (avisos ficam até o próximo toque)</label>
+
     <article class="spec" aria-live="polite">
       <h2 id="spec-title"></h2>
       <p id="spec-desc"></p>
@@ -323,9 +328,10 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <li><strong>Cantos menos arredondados.</strong> Cartão, camadas e botões passam de 24 e 18 px para 14 px de raio; selos e dica continuam em pílula.</li>
         <li><strong>Gesto.</strong> Arrastar para a direita é “Quero cozinhar” e para a esquerda é descartar. Um carimbo aparece durante o arraste para confirmar a direção.</li>
         <li><strong>Botões com nome.</strong> O coração sozinho vira o botão verde “Quero cozinhar”, e o X fica como botão redondo de contorno. Continuam fixos no rodapé, na zona do polegar, para decidir várias vezes seguidas sem mudar a mão de lugar.</li>
-        <li><strong>O prato vai para a Cozinha.</strong> Ao aprovar, o cartão encolhe e cai na aba Cozinha, que pula e ganha o ponto laranja de novidade (nunca vermelho, nunca número). O aviso “Foi para Candidatas · Ver” é uma pílula pequena que desce no topo do cartão por 3 s, longe dos botões e do balão da dica.</li>
+        <li><strong>O prato vai para a Cozinha.</strong> Ao aprovar, o cartão encolhe e cai na aba Cozinha, que pula e ganha o ponto laranja de novidade (nunca vermelho, nunca número). O aviso “Foi para Candidatas · Ver” é uma pílula pequena que desce no topo do cartão por 3 s, longe dos botões e do balão da dica. Com leitor de tela ativo, ele é anunciado e fica até o próximo gesto.</li>
+        <li><strong>Descartar tem desfazer.</strong> Depois de descartar, a mesma pílula mostra “Descartada · Desfazer” por 3,5 s; “Desfazer” traz o cartão de volta ao topo do baralho.</li>
         <li><strong>Bandeira na culinária.</strong> A linha de detalhes usa a mesma bandeira do passo 3, com o placeholder quando não houver uma própria.</li>
-        <li><strong>Selo e dica discretos.</strong> O selo de alérgenos é só ícone e texto pequeno, sem fundo. A dica de curiosidade vira um botão redondo com contorno, à direita da linha da bandeira, que pulsa ao chegar (cadeado para evolução misteriosa, brilho para primeira receita da culinária); a mensagem aparece num balão por 2 s quando o cartão chega e de novo ao toque. Assim o nome do prato manda no cartão. O selo mantém a cor do ícone (verde para Verificado, mostarda para Declarado pela fonte e laranja para Não verificado) e fica sempre abaixo da foto. Os textos são os mesmos de hoje, que são fixos por regra (A06).</li>
+        <li><strong>Selo e dica discretos.</strong> O selo de alérgenos é só ícone e texto pequeno, sem fundo. A dica de curiosidade vira um botão redondo com contorno, à direita da linha da bandeira, que pulsa ao chegar (cadeado para evolução misteriosa, brilho para primeira receita da culinária); a mensagem abre num balão ao toque e fica até tocar fora, sem sumir sozinha. O leitor lê o rótulo completo. Assim o nome do prato manda no cartão. O selo mantém a cor do ícone (verde para Verificado, mostarda para Declarado pela fonte e laranja para Não verificado) e fica sempre abaixo da foto. Os textos são os mesmos de hoje, que são fixos por regra (A06).</li>
         <li><strong>Estados vazios com a panela.</strong> Rodada concluída mostra a panela fumegando; sem internet e falha mostram a panela queimada, trocada por uma nova em “Tentar novamente”.</li>
       </ol>
     </div>
@@ -335,7 +341,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  const main = $('main'), head = $('head');
+  const main = $('main'), head = $('head'), screenEl = $('screen');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const FLAGS = {
@@ -368,6 +374,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     unverified: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 12 3v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V3Z" fill="currentColor"/><path d="M7 4.3v3.4" stroke="#FDDCC4" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="9.8" r=".95" fill="#FDDCC4"/></svg>'
   };
   const SEAL_LABEL = { verified: 'Verificado', source_declared: 'Declarado pela fonte', unverified: 'Não verificado' };
+  const SEAL_SPOKEN = { verified: 'alérgenos verificados', source_declared: 'alérgenos declarados pela fonte', unverified: 'alérgenos não verificados' };
   const CLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.2l2 1.3"/></svg>';
   const SPARK = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6Z" fill="#19532B"/></svg>';
   const UNLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#19532B" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="2" fill="#9ABC04"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/></svg>';
@@ -414,7 +421,10 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   function cardHtml(d) {
     const tipText = !d.hint ? '' : d.hint[0] === 'first' ? `Primeira receita <b>${d.hint[1]}</b>` : 'Abre uma evolução misteriosa';
     const badge = !d.hint ? '' : `<button type="button" class="badge" id="badge" aria-label="${tipText.replace(/<\/?b>/g, '')}">${d.hint[0] === 'first' ? SPARK : UNLOCK}<span class="tip" aria-hidden="true">${tipText}</span></button>`;
-    return `<article class="card enter" id="card" aria-label="${d.name}">
+    // One sentence for the whole card (RN: accessible + accessibilityLabel; actions via accessibilityActions).
+    const spoken = [d.name, d.cuisine, `${d.min} minutos`, d.diff.toLowerCase(), SEAL_SPOKEN[d.seal]]
+      .concat(d.hint ? [tipText.replace(/<\/?b>/g, '').replace(/^./, c => c.toLowerCase())] : []).join(', ');
+    return `<article class="card enter" id="card" aria-label="${spoken}">
       <div class="photo" style="background:${d.bg}">${plate(d.colors)}
         <span class="stamp yes" id="st-yes">QUERO!</span><span class="stamp no" id="st-no">AGORA NÃO</span></div>
       <div class="body">
@@ -457,15 +467,13 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         bd.addEventListener('pointerdown', e => e.stopPropagation());
         bd.addEventListener('click', () => bd.classList.toggle('show'));
         bd.classList.add('pulse');
-        later(() => bd.classList.add('show'), 450);
-        later(() => bd.classList.remove('show'), 2650);
       }
       return;
     }
     const states = {
       done: { pot: 'done', over: 'TUDO PROVADO', title: 'Rodada concluída', msg: 'Novas sugestões na próxima visita.', primary: 'Ir para a Cozinha', link: 'Ajustar perfil' },
-      offline: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Sem conexão', msg: 'Suas receitas baixadas estão na Cozinha.', primary: 'Tentar novamente', link: 'Ir para a Cozinha' },
-      failed: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Algo deu errado', msg: 'Tente de novo em instantes.', primary: 'Tentar novamente', link: '' },
+      offline: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Sem conexão com a internet', msg: 'Suas receitas baixadas estão na Cozinha.', primary: 'Tentar novamente', link: 'Ir para a Cozinha' },
+      failed: { pot: 'burnt', over: 'PANELA QUEIMADA', alert: true, title: 'Não deu para buscar sugestões', msg: 'Tente de novo em instantes.', primary: 'Tentar novamente', link: '' },
       swap: { pot: 'swap', over: 'PANELA NOVA', title: 'Buscando sugestões', msg: 'Trocando a panela…', primary: '', link: '' }
     };
     const st = states[v];
@@ -490,14 +498,33 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   const XICON = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l10 10M16 6 6 16"/></svg>';
   const HEART = '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 17s-6.5-3.8-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13.2 10 17 10 17Z" fill="#9ABC04"/></svg>';
 
-  function toast(msg, withAction, alert) {
+  // action: { label, run } or falsy. With a screen reader on, the pill stays until the next gesture (WCAG 2.2.1).
+  function toast(msg, action, alert, ms = 3000) {
     const icon = alert ? '' : '<svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="#9ABC04" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>';
-    $('toast-slot').innerHTML = `<div class="toast${alert ? ' alert' : ''}" role="status">${icon}<span>${msg}</span>${withAction ? '<button type="button" id="tview">Ver</button>' : ''}</div>`;
+    $('toast-slot').innerHTML = `<div class="toast${alert ? ' alert' : ''}" role="status">${icon}<span>${msg}</span>${action ? `<button type="button" id="tact">${action.label}</button>` : ''}</div>`;
     const t = $('toast-slot').firstChild;
     if (S.view !== 'round') t.style.top = '120px';
-    const b = $('tview'); if (b) b.addEventListener('click', () => toast('Abrindo Candidatas na Cozinha', false));
-    later(() => { if ($('toast-slot').firstChild === t) t.classList.add('leaving'); }, 3000);
-    later(() => { if ($('toast-slot').firstChild === t) $('toast-slot').innerHTML = ''; }, 3250);
+    const b = $('tact'); if (b) b.addEventListener('click', action.run);
+    const gone = () => $('toast-slot').firstChild !== t;
+    if ($('sr').checked) {
+      const onGesture = e => {
+        if (gone()) { screenEl.removeEventListener('pointerdown', onGesture, true); return; }
+        if (t.contains(e.target)) return;
+        screenEl.removeEventListener('pointerdown', onGesture, true);
+        $('toast-slot').innerHTML = '';
+      };
+      setTimeout(() => screenEl.addEventListener('pointerdown', onGesture, true), 0);
+      return;
+    }
+    later(() => { if (!gone()) t.classList.add('leaving'); }, ms);
+    later(() => { if (!gone()) $('toast-slot').innerHTML = ''; }, ms + 250);
+  }
+
+  function undoDiscard(at) {
+    clearTimers();
+    $('toast-slot').innerHTML = '';
+    Object.assign(S, { view: 'round', idx: at, busy: false });
+    render();
   }
 
   function next() {
@@ -533,13 +560,14 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         const t = $('tab-kitchen'); t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump');
         $('kdot').classList.add('on');
         next();
-        toast('Foi para Candidatas', true);
+        toast('Foi para Candidatas', { label: 'Ver', run: () => toast('Abrindo Candidatas na Cozinha') });
       }, reduce ? 0 : 490);
     } else {
       setStamp(-1);
       const cur = card.style.transform || 'translate(0,0)';
       if (!reduce) card.animate([{ transform: cur, opacity: 1 }, { transform: `translate(${-screenR.width}px, 40px) rotate(-22deg)`, opacity: .6 }], { duration: 380, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
-      later(next, reduce ? 0 : 360);
+      const at = S.idx;
+      later(() => { next(); toast('Descartada', { label: 'Desfazer', run: () => undoDiscard(at) }, false, 3500); }, reduce ? 0 : 360);
     }
   }
 
@@ -574,13 +602,28 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   }
 
   const SPEC = {
-    loading: { title: 'Carregando a rodada', desc: 'Um cartão-esqueleto brilha devagar no lugar da sugestão. Os botões aparecem desativados, já na posição final, para nada pular quando o cartão chega.', facts: [['topo', 'A barra da rodada fica oculta até saber quantas sugestões vieram.'], ['esqueleto', 'Mesma altura e cantos do cartão real.']] },
-    round: { title: 'Rodada em andamento', desc: 'Arraste o cartão ou use os botões. Aprovar manda o prato para a aba Cozinha; descartar joga o cartão para a esquerda e o próximo sobe do baralho.', facts: [['arraste', 'Acima de 90 px decide. O cartão inclina 1° a cada 18 px, e o carimbo “QUERO!” ou “AGORA NÃO” acende aos poucos.'], ['aprovar', '0,5 s: o cartão encolhe em arco até a aba Cozinha, que pula e ganha o ponto laranja.'], ['descartar', '0,36 s para a esquerda, girando 22°.'], ['aviso', 'Pílula compacta “✓ Foi para Candidatas · Ver”, no topo do cartão, por 3 s; some subindo.'], ['selo', 'Os 5 cartões de exemplo mostram os 3 selos: Verificado, Declarado pela fonte e Não verificado.']] },
-    actionfail: { title: 'Ação sem internet', desc: 'Nada foi salvo, então o cartão não sai do lugar (ADR-008, estágio 1): ele volta ao centro, balança uma vez e o aviso escuro “Sem conexão. Tente de novo.” aparece. Tente aprovar ou descartar.', facts: [['cartão', 'Volta com mola e balança 8 px para os lados.'], ['aviso', 'Fundo escuro para não confundir com o verde de sucesso.']] },
-    done: { title: 'Rodada concluída', desc: 'As 5 sugestões foram decididas. A panela fumega tampada, a barra fica toda verde e o botão principal leva à Cozinha.', facts: [['texto', '“Rodada concluída · Novas sugestões na próxima visita.”'], ['ações', '“Ir para a Cozinha” e o link “Ajustar perfil”.']] },
-    offline: { title: 'Sem internet', desc: 'A panela queimada do onboarding volta aqui. Em “Tentar novamente” ela sai, entra uma nova, aparece o esqueleto e a rodada recomeça.', facts: [['texto', '“Sem conexão · Suas receitas baixadas estão na Cozinha.”'], ['ações', '“Tentar novamente” e o link “Ir para a Cozinha”.']] },
-    failed: { title: 'Falha', desc: 'Mesma panela queimada, com outro texto e só a ação de tentar de novo.', facts: [['texto', '“Algo deu errado · Tente de novo em instantes.”']] }
+    loading: { title: 'Carregando a rodada', desc: 'Um cartão-esqueleto brilha devagar no lugar da sugestão. Os botões aparecem desativados, já na posição final, para nada pular quando o cartão chega.', facts: [['topo', 'A barra da rodada fica oculta até saber quantas sugestões vieram.'], ['esqueleto', 'Mesma altura e cantos do cartão real.'], ['leitor', 'Baralho com <code>accessibilityState={{ busy: true }}</code>; anuncia “Carregando sugestões”. Botões com <code>disabled</code>.']] },
+    round: { title: 'Rodada em andamento', desc: 'Arraste o cartão ou use os botões. Aprovar manda o prato para a aba Cozinha; descartar joga o cartão para a esquerda e o próximo sobe do baralho, com “Desfazer” no aviso.', facts: [
+      ['arraste', 'Acima de 90 px decide. O cartão inclina 1° a cada 18 px, e o carimbo “QUERO!” ou “AGORA NÃO” acende aos poucos.'],
+      ['aprovar', '0,5 s: o cartão encolhe em arco até a aba Cozinha, que pula e ganha o ponto laranja.'],
+      ['descartar', '0,36 s para a esquerda, girando 22°. Em seguida a pílula “Descartada · Desfazer” aparece no mesmo lugar do “Foi para Candidatas”, por 3,5 s; “Desfazer” devolve o cartão ao topo do baralho.'],
+      ['aviso', 'Pílula compacta “Foi para Candidatas · Ver”, no topo do cartão, por 3 s; some subindo. Ligue “Simular leitor de tela ativo” acima: o aviso fica até o próximo toque na tela.'],
+      ['dica', 'Só ícone, que pulsa ao chegar. O balão abre ao toque e fica até tocar fora (sem tempo para sumir). Fora do cartão, o botão tem <code>accessibilityLabel</code> completo, ex.: “Abre uma evolução misteriosa”.'],
+      ['selo', 'Os 5 cartões de exemplo mostram os 3 selos: Verificado, Declarado pela fonte e Não verificado.'],
+      ['leitor', 'O topo lê “Sugestão 2 de 5”. O cartão é um item só (<code>accessible</code>) com <code>accessibilityLabel</code> “Moqueca Baiana de Peixe, Brasileira, 40 minutos, média, alérgenos verificados, abre uma evolução misteriosa” e <code>accessibilityActions</code> “Quero cozinhar” e “Descartar” (o arraste tem alternativa, 2.5.7). Foto, bandeira e carimbos ficam ocultos.'],
+      ['anúncio', '“Foi para Candidatas” e “Descartada” via <code>announceForAccessibility</code>, sem mover o foco; o foco vai para o próximo cartão. Com leitor ativo (<code>AccessibilityInfo.isScreenReaderEnabled</code>), a pílula não some sozinha e fecha no próximo gesto.']
+    ] },
+    actionfail: { title: 'Ação sem internet', desc: 'Nada foi salvo, então o cartão não sai do lugar (ADR-008, estágio 1): ele volta ao centro, balança uma vez e o aviso escuro “Sem conexão. Tente de novo.” aparece. Tente aprovar ou descartar.', facts: [['cartão', 'Volta com mola e balança 8 px para os lados.'], ['aviso', 'Fundo escuro para não confundir com o verde de sucesso.'], ['leitor', '<code>announceForAccessibility</code>: “Sem conexão. Tente de novo.” O foco fica no cartão.']] },
+    done: { title: 'Rodada concluída', desc: 'As 5 sugestões foram decididas. A panela fumega tampada, a barra fica toda verde e o botão principal leva à Cozinha.', facts: [['texto', '“Rodada concluída · Novas sugestões na próxima visita.”'], ['ações', '“Ir para a Cozinha” e o link “Ajustar perfil”.'], ['leitor', 'Anuncia “Rodada concluída”; a panela fica oculta.']] },
+    offline: { title: 'Sem internet', desc: 'A panela queimada do onboarding volta aqui. Em “Tentar novamente” ela sai, entra uma nova, aparece o esqueleto e a rodada recomeça.', facts: [['texto', '“PANELA QUEIMADA” fica só como rótulo; o título diz o problema: “Sem conexão com a internet · Suas receitas baixadas estão na Cozinha.”'], ['ações', '“Tentar novamente” e o link “Ir para a Cozinha”.'], ['leitor', '<code>announceForAccessibility</code>: “Sem conexão com a internet.” Foco no botão “Tentar novamente”.']] },
+    failed: { title: 'Falha', desc: 'Mesma panela queimada, com outro texto e só a ação de tentar de novo.', facts: [['texto', '“PANELA QUEIMADA” fica só como rótulo; o título diz o problema: “Não deu para buscar sugestões · Tente de novo em instantes.”'], ['leitor', '<code>announceForAccessibility</code>: “Não deu para buscar sugestões.” Foco no botão “Tentar novamente”.']] }
   };
+
+  // Rows shared by every state: screen title as a heading and how the screen behaves at 200% system font.
+  const A11Y = [
+    ['título', 'Ao abrir a aba, o leitor lê “Descobrir” como cabeçalho (<code>accessibilityRole="header"</code>); a aba ativa tem <code>accessibilityState={{ selected: true }}</code>.'],
+    ['200%', 'Com a fonte em 200%, a linha de selo e tempo quebra em duas, o nome do prato vai até 3 linhas e a foto encolhe (mínimo 120 px); as pílulas de aviso aceitam duas linhas com o botão “Ver”/“Desfazer” inteiro ao lado; os botões crescem em altura.']
+  ];
 
   function setPreset(name) {
     clearTimers();
@@ -593,9 +636,13 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const sp = SPEC[name];
     $('spec-title').textContent = sp.title;
     $('spec-desc').textContent = sp.desc;
-    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+    $('spec-facts').innerHTML = sp.facts.concat(A11Y).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
   }
   document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
+  screenEl.addEventListener('pointerdown', e => {
+    const bd = $('badge');
+    if (bd && !bd.contains(e.target)) bd.classList.remove('show');
+  }, true);
   setPreset('round');
 })();
 </script>

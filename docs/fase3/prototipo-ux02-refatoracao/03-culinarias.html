@@ -142,9 +142,9 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .strip { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 .strip .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .strip .txt b { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
-.strip .txt span { font-size: 14px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Summary wraps to a second line instead of being cut (system font up to 200%) */
+.strip .txt span { font-size: 14px; line-height: 19px; }
 .footer[data-tone="alert"] .strip .txt b { color: var(--vermelho); }
-.footer[data-tone="alert"] .strip .txt span { white-space: normal; }
 .cta {
   appearance: none; border: 0; cursor: pointer; width: 100%; min-height: 56px; border-radius: 18px;
   background: var(--verde); color: var(--creme); font: inherit; font-size: 17px; font-weight: 800;
@@ -286,8 +286,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       <ol class="decisions">
         <li><strong>Título que fecha a história da panela.</strong> O passo 2 pergunta o que fica fora; o passo 3 pergunta “O que vai para a sua panela?”.</li>
         <li><strong>Lista com busca.</strong> Uma culinária por linha, com bandeira, nome e origem (“Itália · Europa”). A busca ignora acentos e procura também pelo país e pela região, então “japao” acha Japonesa. Itens marcados nunca somem com a busca, como no passo 2.</li>
-        <li><strong>Bandeiras com placeholder.</strong> As bandeiras usam as cores oficiais, a única exceção à paleta. Quando uma culinária não tem bandeira própria (Árabe, que vem de vários países, ou uma culinária nova no catálogo), aparece uma bandeirinha genérica em verde e lima, no mesmo tamanho, para a lista não desalinhar. Para isso, o catálogo precisaria de um campo opcional com o código do país.</li>
-        <li><strong>A bandeira pula para a panela.</strong> Ao marcar uma linha, a bandeira voa até a minipanela do rodapé, que abre a tampa para recebê-la.</li>
+        <li><strong>Bandeiras com placeholder.</strong> As bandeiras usam as cores oficiais, a única exceção à paleta. Quando uma culinária não tem bandeira própria (Árabe, que vem de vários países, ou uma culinária nova no catálogo), aparece uma bandeirinha genérica em verde e lima, no mesmo tamanho, para a lista não desalinhar. O app mapeia a bandeira pelo <code>id</code> da culinária do seed, sem mudar o contrato; qualquer <code>id</code> fora do mapa recebe a genérica.</li>
+        <li><strong>A bandeira pula para a panela.</strong> Ao marcar uma linha, a bandeira voa até a minipanela do rodapé, que abre a tampa para recebê-la. O voo não trava nada: dá para marcar a próxima linha ou tocar no botão enquanto ele acontece, e com reduzir movimento ele não existe.</li>
         <li><strong>Um botão só no rodapé, como no passo 2.</strong> Sem nada escolhido, ele é o secundário “Ver todas as sugestões”, que tem o mesmo efeito de pular (escolha vazia = pular, RN10). Com escolhas, vira “Ver sugestões” com a contagem. O botão “Pular” separado deixa de ser necessário.</li>
         <li><strong>Carregamento com esqueleto</strong> no lugar das linhas enquanto o catálogo local é lido, e um estado vazio com a panela e “Continuar” quando ainda não há catálogo.</li>
         <li><strong>Erros com a mesma panela queimada,</strong> trocada por uma nova em “Tentar novamente”. As escolhas nunca se perdem.</li>
@@ -298,7 +298,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 
 <script>
 (function () {
-  /* Flags drawn at 40×28. A cuisine without a custom flag (e.g. Árabe, which spans many countries) gets the placeholder. */
+  /* Flags drawn at 40×28, keyed by the seed cuisine id (decision 7: app-side map, no contract change).
+     Any id outside the map (e.g. Árabe, which spans many countries) gets the placeholder. */
   const FLAGS = {
     italiana: '<rect width="13.4" height="28" fill="#009246"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#CE2B37"/>',
     francesa: '<rect width="13.4" height="28" fill="#0055A4"/><rect x="13.3" width="13.4" height="28" fill="#FFFFFF"/><rect x="26.6" width="13.4" height="28" fill="#EF4135"/>',
@@ -444,6 +445,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const peak = Math.min(y0, rimY) - 60;
     const clip = document.createElement('div');
     clip.className = 'flyclip';
+    clip.dataset.id = card.dataset.id;
     clip.style.height = rimY + 'px';
     const el = document.createElement('div');
     el.className = 'flyer';
@@ -466,6 +468,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const id = card.dataset.id;
     const adding = !S.chosen.includes(id);
     S.chosen = adding ? [...S.chosen, id] : S.chosen.filter(c => c !== id);
+    // Unmarking mid-flight drops that flag's flight instead of letting it land in the pot.
+    if (!adding) screen.querySelectorAll(`.flyclip[data-id="${id}"]`).forEach(c => c.remove());
     render();
     if (adding) flyToPot(content.querySelector(`.row[data-id="${id}"]`));
   });
@@ -496,7 +500,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     loading: {
       title: 'Carregando o catálogo',
       desc: 'Enquanto o catálogo local é lido, sete linhas-esqueleto brilham devagar no lugar da lista, e a busca só aparece quando o catálogo chega, e o botão fica desativado.',
-      facts: [['esqueleto', 'Mesma altura e cantos das linhas, para nada pular quando elas chegam.'], ['rodapé', '“PREPARANDO · Separando as culinárias…”']]
+      facts: [['esqueleto', 'Mesma altura e cantos das linhas, para nada pular quando elas chegam.'], ['rodapé', '“PREPARANDO · Separando as culinárias…”'], ['leitor', 'Lista com <code>accessibilityState={{ busy: true }}</code>; anuncia “Carregando culinárias”. O esqueleto fica oculto.']]
     },
     none: {
       title: 'Nada escolhido',
@@ -506,17 +510,17 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     picking: {
       title: 'Escolhendo',
       desc: 'Ao marcar uma linha, a bandeira faz um arco até a minipanela, que abre a tampa e engole. Desmarcar só tira a marcação. A linha da culinária Árabe mostra o placeholder de bandeira.',
-      facts: [['voo', '0,5 s em arco: sobe 60 px, inclina 45° e encolhe até sumir dentro da panela.'], ['tampa', 'Abre 9 px e inclina 8° quando a bandeira chega, depois fecha com um quique.'], ['linha', 'Marcada: fundo verde-lima suave, contorno fino e check verde à direita.'], ['busca', 'Procura nome, país e região, sem acentos. Itens marcados continuam visíveis.'], ['botão', '“Ver sugestões” com a contagem.']]
+      facts: [['voo', '0,5 s em arco: sobe 60 px, inclina 45° e encolhe até sumir dentro da panela. Não bloqueia: o toque seguinte (outra linha, desmarcar ou o botão) funciona durante o voo; desmarcar no meio cancela o voo daquela bandeira. Com reduzir movimento, não há voo.'], ['tampa', 'Abre 9 px e inclina 8° quando a bandeira chega, depois fecha com um quique.'], ['linha', 'Marcada: fundo verde-lima suave, contorno fino e check verde à direita.'], ['busca', 'Procura nome, país e região, sem acentos. Itens marcados continuam visíveis.'], ['botão', '“Ver sugestões” com a contagem.'], ['leitor', 'Busca com rótulo “Buscar culinária ou país”. Cada linha é <code>accessibilityRole="checkbox"</code> com <code>accessibilityLabel</code> “Japonesa, Japão, Ásia” e <code>accessibilityState={{ checked }}</code>; a bandeira fica oculta, porque o nome já diz o país. Quando o resumo muda, anuncia “3 culinárias na panela”.']]
     },
     saving: {
       title: 'Salvando',
       desc: 'A tampa da minipanela levanta e sai vapor, como em todo carregamento do onboarding. As linhas e o voltar ficam travados.',
-      facts: [['botão', 'Spinner e “Salvando…”.'], ['voltar', 'Oculto, mas mantém o espaço para a barra não pular.']]
+      facts: [['botão', 'Spinner e “Salvando…”.'], ['voltar', 'Oculto, mas mantém o espaço para a barra não pular.'], ['leitor', 'Botão com <code>accessibilityState={{ busy: true }}</code>; anuncia “Salvando”.']]
     },
     offline: {
       title: 'Sem internet',
       desc: 'A minipanela queima e o rodapé diz que as escolhas continuam aqui. Em “Tentar novamente” a panela queimada sai, entra uma nova e o salvamento recomeça.',
-      facts: [['texto', '“PANELA QUEIMADA · Sem conexão. Suas escolhas continuam aqui.”'], ['troca', '1,2 s e depois volta para “Salvando”.']]
+      facts: [['texto', '“PANELA QUEIMADA” fica só como rótulo; a frase diz o problema: “Sem conexão. Suas escolhas continuam aqui.”'], ['troca', '1,2 s e depois volta para “Salvando”.'], ['leitor', '<code>announceForAccessibility</code>: “Sem conexão. Suas escolhas continuam aqui.” O foco fica no botão “Tentar novamente”.']]
     },
     nocatalog: {
       title: 'Sem catálogo',
@@ -524,6 +528,12 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       facts: [['texto', '“As culinárias ainda estão chegando. Você pode escolher depois no Perfil.”'], ['botão', '“Continuar” leva direto às sugestões.']]
     }
   };
+
+  // Rows shared by every state: screen title as a heading and how the screen behaves at 200% system font.
+  const A11Y = [
+    ['título', 'Ao abrir, o leitor lê “Passo 3 de 3” e o título como cabeçalho (<code>accessibilityRole="header"</code>). O voltar do Android volta ao passo 2, como o botão.'],
+    ['200%', 'Com a fonte em 200%, o resumo “Na panela” e a linha “país · região” quebram em duas linhas em vez de cortar; as linhas e o botão crescem em altura.']
+  ];
 
   function setPreset(name) {
     clearTimeout(timer);
@@ -539,7 +549,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const sp = SPEC[name];
     $('spec-title').textContent = sp.title;
     $('spec-desc').textContent = sp.desc;
-    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+    $('spec-facts').innerHTML = sp.facts.concat(A11Y).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
   }
   document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
 

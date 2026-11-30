@@ -570,7 +570,8 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         ['0–0,9 s', 'Luva desliza da borda direita até o puxador.'],
         ['1,2–1,8 s', 'Luva e tampa sobem 24 px juntas, tampa inclina 3°.'],
         ['1,5–2,7 s', 'Três fios de vapor sobem e somem, escalonados em 0,15 s.'],
-        ['2,4–3,4 s', 'Tampa desce, luva sai. O botão fica ocupado, com spinner.']
+        ['2,4–3,4 s', 'Tampa desce, luva sai. O botão fica ocupado, com spinner.'],
+        ['leitor', 'Botão com <code>accessibilityState={{ busy: true }}</code> e <code>announceForAccessibility</code>: “Preparando sua cozinha”.']
       ]
     },
     offline: {
@@ -585,13 +586,14 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         ['0–0,6 s', 'Tampa gira 9° a partir da borda esquerda e assenta com um pequeno quique.'],
         ['0–1,2 s', 'Base da panela escurece de baixo para cima.'],
         ['até ~5 s', 'Fumaça sai da fresta da tampa; chama baixa, tremulando devagar. Depois a cena para na pose queimada.'],
-        ['texto', 'Título “Sem conexão por aqui” e orientação para conferir Wi-Fi ou dados móveis.']
+        ['texto', '“PANELA QUEIMADA” é só o rótulo de cima; o título diz o problema: “Sem conexão por aqui”, com a orientação para conferir Wi-Fi ou dados móveis.'],
+        ['leitor', '<code>announceForAccessibility</code>: “Sem conexão. Precisamos de internet neste primeiro acesso.” O foco não sai do botão.']
       ]
     },
     failed: {
       overline: 'PANELA QUEIMADA',
-      headline: 'Algo deu errado',
-      sub: 'Não conseguimos preparar sua cozinha agora. Tente de novo em alguns instantes.',
+      headline: 'Não deu para preparar sua cozinha',
+      sub: 'Tente de novo em alguns instantes.',
       cta: 'Tentar novamente', busy: false,
       note: 'Seus dados não foram perdidos.',
       title: 'Erro: falha inesperada',
@@ -600,7 +602,9 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         ['0–0,6 s', 'Tampa gira 9° a partir da borda esquerda e assenta com um pequeno quique.'],
         ['0–1,2 s', 'Base da panela escurece de baixo para cima (gradiente marrom sobre o laranja).'],
         ['até ~5 s', 'Fumaça sai da fresta da tampa: 6 baforadas a cada 0,55 s, que sobem, crescem e somem.'],
-        ['até ~5 s', 'Chama abaixa para 70% e tremula devagar; sem luva nem ondas de calor.']
+        ['até ~5 s', 'Chama abaixa para 70% e tremula devagar; sem luva nem ondas de calor.'],
+        ['texto', '“PANELA QUEIMADA” é só o rótulo de cima; o título diz o problema em linguagem direta: “Não deu para preparar sua cozinha”.'],
+        ['leitor', '<code>announceForAccessibility</code>: “Não deu para preparar sua cozinha. Tente de novo.”']
       ]
     }
   };
@@ -617,9 +621,15 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       ['0–0,5 s', 'Fogo apaga. Luva entra pela direita e segura a alça da panela queimada.'],
       ['0,6–1,2 s', 'Luva arrasta a panela (ainda soltando fumaça) para fora pela direita.'],
       ['1,2–2,0 s', 'Panela nova, laranja e com a tampa no lugar, desliza da esquerda e assenta com um quique.'],
-      ['2,0 s', 'Entra o estado “Carregando”: o fogo acende e a luva volta para levantar a tampa.']
+      ['2,0 s', 'Entra o estado “Carregando”: o fogo acende e a luva volta para levantar a tampa.'],
+      ['leitor', 'Anuncia “Tentando de novo”; o foco fica no botão, que passa a <code>busy</code>.']
     ]
   };
+  // Screen-reader and font-size rows shared by every state (the HTML stays visual; these describe the RN props).
+  const A11Y = [
+    ['título', 'Ao abrir, o leitor lê “Passo 1 de 3” e o título como cabeçalho (<code>accessibilityRole="header"</code>). A panela fica oculta (<code>importantForAccessibility="no-hide-descendants"</code>).'],
+    ['200%', 'Com a fonte do sistema em 200%, o título e o texto quebram em mais linhas, a ilustração encolhe para caber e o botão cresce em altura; nada é cortado.']
+  ];
   const SWAP_MS = 2000;
   const LOADING_DEMO_MS = 6800;
 
@@ -680,7 +690,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.set === name ? 'true' : 'false'));
     specTitle.textContent = s.title;
     specDesc.textContent = s.desc;
-    specTimeline.innerHTML = s.steps.map(([t, d]) => '<li><time>' + t + '</time><span>' + d + '</span></li>').join('');
+    specTimeline.innerHTML = s.steps.concat(A11Y).map(([t, d]) => '<li><time>' + t + '</time><span>' + d + '</span></li>').join('');
   }
 
   function restartAnimations() {

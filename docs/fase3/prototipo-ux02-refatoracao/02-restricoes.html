@@ -173,9 +173,9 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .strip { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 .strip .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .strip .txt b { font-size: 12px; line-height: 16px; font-weight: 900; letter-spacing: .14em; color: var(--verde); }
-.strip .txt span { font-size: 14px; line-height: 19px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Summary wraps to a second line instead of being cut (system font up to 200%) */
+.strip .txt span { font-size: 14px; line-height: 19px; color: var(--tinta); }
 .footer[data-tone="alert"] .strip .txt b { color: var(--vermelho); }
-.footer[data-tone="alert"] .strip .txt span { white-space: normal; }
 .tokens { display: flex; flex: none; }
 .tokens span {
   width: 30px; height: 30px; border-radius: 50%; background: var(--creme-claro);
@@ -463,7 +463,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     else if (S.error) pot = 'burnt';
     if (S.error && !S.busy && !S.swapping) {
       tone = 'alert'; head = 'PANELA QUEIMADA';
-      body = S.error === 'offline' ? 'Sem conexão. Sua seleção continua aqui.' : 'Algo deu errado. Sua seleção continua aqui.';
+      body = S.error === 'offline' ? 'Sem conexão. Sua seleção continua aqui.' : 'Não deu para salvar. Sua seleção continua aqui.';
     } else if (S.invalid) {
       tone = 'alert'; head = 'FALTA UM PASSO'; body = 'Marque o consentimento acima para salvar.';
     } else if (S.busy || S.swapping) {
@@ -552,29 +552,35 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     picking: {
       title: 'Marcando',
       desc: 'Cada toque dá um pequeno salto no chip e no ícone do grupo que entra na faixa “Fora da panela”. O botão principal mostra quantos itens serão salvos.',
-      facts: [['chip', 'Desmarcado: fundo creme claro, sem borda. Marcado: fundo verde-lima suave, contorno fino e check verde.'], ['grupo', 'O contador verde ao lado do nome mostra quantos itens do grupo estão marcados.'], ['rodapé', 'Mostra os ícones dos 3 últimos itens marcados e “+N” para o resto.'], ['LGPD', 'O cartão de consentimento aparece no fim da lista assim que há algo marcado.']]
+      facts: [['chip', 'Desmarcado: fundo creme claro, sem borda. Marcado: fundo verde-lima suave, contorno fino e check verde.'], ['grupo', 'O contador verde ao lado do nome mostra quantos itens do grupo estão marcados.'], ['rodapé', 'Mostra os ícones dos 3 últimos itens marcados e “+N” para o resto.'], ['LGPD', 'O cartão de consentimento aparece no fim da lista assim que há algo marcado.'], ['toque', 'O salto do chip e a entrada do ícone no rodapé não travam nada: o toque seguinte já vale durante a animação. Com reduzir movimento, não há salto.'], ['leitor', 'Cada grupo é cabeçalho. Cada chip é <code>accessibilityRole="checkbox"</code> com o tipo no nome e <code>accessibilityState={{ checked }}</code>: “Lactose, intolerância, caixa de marcação, marcada”. Quando o resumo muda, anuncia “4 itens fora da panela”; os ícones do rodapé ficam ocultos.']]
     },
     invalid: {
       title: 'Sem consentimento',
       desc: 'O usuário tocou em salvar sem aceitar o uso do dado de saúde. A tela rola até o cartão, a borda fica vermelha e ele balança uma vez. O rodapé repete o aviso para quem não viu o cartão.',
-      facts: [['cartão', 'Borda amarela em repouso e vermelha quando falta o aceite.'], ['rodapé', 'O rótulo vira “FALTA UM PASSO”, em vermelho.'], ['regra', 'Desmarcar tudo também desfaz o consentimento (RN09).']]
+      facts: [['cartão', 'Borda amarela em repouso e vermelha quando falta o aceite.'], ['rodapé', 'O rótulo vira “FALTA UM PASSO”, em vermelho.'], ['regra', 'Desmarcar tudo também desfaz o consentimento (RN09).'], ['leitor', 'O erro é um alerta (<code>accessibilityRole="alert"</code> + <code>announceForAccessibility</code>) e o foco vai para a caixa de consentimento.']]
     },
     saving: {
       title: 'Salvando',
       desc: 'A minipanela do rodapé repete o “se preparar para cozinhar” da tela inicial: a tampa levanta e sai vapor. Chips, consentimento e o botão voltar ficam travados.',
-      facts: [['panela', 'A tampa sobe 6 px e inclina 5°, num ciclo de 1,4 s.'], ['botão', 'Spinner e “Salvando…”.'], ['voltar', 'Fica oculto enquanto salva, mas mantém o espaço para a barra não pular.']]
+      facts: [['panela', 'A tampa sobe 6 px e inclina 5°, num ciclo de 1,4 s.'], ['botão', 'Spinner e “Salvando…”.'], ['voltar', 'Fica oculto enquanto salva, mas mantém o espaço para a barra não pular.'], ['leitor', 'Botão com <code>accessibilityState={{ busy: true }}</code>; anuncia “Salvando”. Chips passam a <code>disabled</code>.']]
     },
     offline: {
       title: 'Sem internet',
       desc: 'A minipanela queima, igual à tela inicial, e o rodapé avisa que a seleção não se perdeu. Em “Tentar novamente” a panela queimada sai pela direita, entra uma nova e o salvamento recomeça.',
-      facts: [['panela', 'A base escurece, a tampa fica de lado e sai fumaça.'], ['texto', '“PANELA QUEIMADA” e “Sem conexão. Sua seleção continua aqui.”'], ['troca', 'A troca leva 1,2 s e depois volta para “Salvando”.']]
+      facts: [['panela', 'A base escurece, a tampa fica de lado e sai fumaça.'], ['texto', '“PANELA QUEIMADA” fica só como rótulo; a frase diz o problema: “Sem conexão. Sua seleção continua aqui.”'], ['troca', 'A troca leva 1,2 s e depois volta para “Salvando”.'], ['leitor', '<code>announceForAccessibility</code>: “Sem conexão. Sua seleção continua aqui.” O foco fica no botão “Tentar novamente”.']]
     },
     failed: {
       title: 'Falha',
       desc: 'É a mesma panela queimada do “Sem internet”, só com outro texto. O retry também troca a panela.',
-      facts: [['texto', '“Algo deu errado. Sua seleção continua aqui.”'], ['botão', '“Tentar novamente”, sem contador.']]
+      facts: [['texto', '“PANELA QUEIMADA” fica só como rótulo; a frase diz o problema: “Não deu para salvar. Sua seleção continua aqui.”'], ['botão', '“Tentar novamente”, sem contador.'], ['leitor', '<code>announceForAccessibility</code>: “Não deu para salvar. Sua seleção continua aqui.”']]
     }
   };
+
+  // Rows shared by every state: screen title as a heading and how the screen behaves at 200% system font.
+  const A11Y = [
+    ['título', 'Ao abrir, o leitor lê “Passo 2 de 3” e o título como cabeçalho (<code>accessibilityRole="header"</code>). O voltar do Android volta ao passo 1, como o botão.'],
+    ['200%', 'Com a fonte em 200%, chips e o resumo “Fora da panela” quebram em duas linhas em vez de cortar com reticências; os ícones do rodapé somem para dar espaço (o texto já diz o mesmo) e o botão cresce em altura.']
+  ];
 
   function setPreset(name) {
     clearTimeout(timer);
@@ -591,7 +597,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const sp = SPEC[name];
     $('spec-title').textContent = sp.title;
     $('spec-desc').textContent = sp.desc;
-    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+    $('spec-facts').innerHTML = sp.facts.concat(A11Y).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
   }
   document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
 
