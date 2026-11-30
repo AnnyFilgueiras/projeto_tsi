@@ -76,6 +76,9 @@ const SWAP_EASE = Easing.bezier(0.5, 0, 0.3, 1);
 /** Fraction of the swap timeline at which the old pot is gone and the fresh one enters. */
 const SWAP_SPLIT: Record<PotSize, number> = { hero: 0.58, mini: 0.48, rider: 0.48 };
 const STEP = 0.0001;
+// A zero scale gives a singular matrix, which Android ignores and draws the flame full size:
+// an unlit stove is hidden by opacity and its scale only shrinks this far.
+const FLAME_MIN = 0.01;
 
 interface LidMotion {
   readonly translateX: Num;
@@ -98,7 +101,10 @@ interface PotMotion {
   readonly steam: readonly Fade[];
   readonly smokeOpacity: Num;
   readonly smoke: readonly Fade[];
+  /** Flame size; never 0 (see FLAME_MIN). */
   readonly flame: Num;
+  /** 0 while the stove is off. */
+  readonly flameOpacity: Num;
   readonly flickerX: Num;
   readonly flickerY: Num;
   readonly mittX: Num;
@@ -280,7 +286,7 @@ function animatedMotion(state: PotState, size: PotSize, drawing: Drawing, c: Clo
       LIFT_EASE,
     );
   } else if (parts.mitt === 'drag') {
-    // Grabs the left handle and carries the burnt pot out to the right.
+    // Grabs the right handle and carries the burnt pot out to the right.
     mittX = lerp(main, [0, 0.26, 0.32, split, 1], [MITT_AWAY, 100, 100, 430, 430], SWAP_EASE);
     mittY = lerp(main, [0, 0.26, 1], [0, 72, 72], SWAP_EASE);
   }
@@ -294,7 +300,13 @@ function animatedMotion(state: PotState, size: PotSize, drawing: Drawing, c: Clo
       ? lerp(main, hero ? [0, 0.4, 0.56, 1] : [0, 0.3, split, 1], [1, 1, 0, 0])
       : 1,
     smoke,
-    flame: c.flame,
+    flame: lerp(c.flame, [0, FLAME_MIN, 1], [FLAME_MIN, FLAME_MIN, 1]),
+    // Clamped: the springy ease dips below 0 when the flame goes out.
+    flameOpacity: c.flame.interpolate({
+      inputRange: [0, FLAME_MIN],
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    }),
     flickerX: lerp(c.flicker, [0, 1], [1, 0.88]),
     flickerY: lerp(c.flicker, [0, 1], [1, 1.12]),
     mittX,
@@ -332,7 +344,8 @@ function stillMotion(state: PotState, size: PotSize, drawing: Drawing): PotMotio
           }
         : { opacity: pose.smoke, translateY: 0 },
     ),
-    flame: pose.flame,
+    flame: Math.max(pose.flame, FLAME_MIN),
+    flameOpacity: pose.flame > 0 ? 1 : 0,
     flickerX: 1,
     flickerY: 1,
     mittX: pose.mitt === 'on-lid' ? 0 : MITT_AWAY,
@@ -570,7 +583,7 @@ function HeroPot({ motion }: { motion: PotMotion }) {
       <G translateY={262}>
         {FLAMES.map((flame) => (
           <G key={flame.x} translateX={flame.x}>
-            <AnimatedG scale={motion.flame}>
+            <AnimatedG scale={motion.flame} opacity={motion.flameOpacity}>
               <Path d={flame.outer} fill={ink.flameOuter} />
               <AnimatedG scaleX={motion.flickerX} scaleY={motion.flickerY}>
                 <Path d={flame.inner} fill={ink.flameInner} />
