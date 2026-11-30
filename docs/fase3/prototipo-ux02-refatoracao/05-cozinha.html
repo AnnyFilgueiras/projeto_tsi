@@ -20,6 +20,7 @@
   --laranja-queimado: #B23E0A;
   --vermelho: #B8231A;
   --vermelho-suave: #F8D9CF;
+  --tijolo: #A3301E;
   --tinta: #1F2A1F;
   --tinta-suave: #4F5745;
 
@@ -77,7 +78,8 @@ body { background: var(--page-bg); color: var(--page-fg); font-family: var(--fon
 .seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--creme-claro); transition: transform .3s cubic-bezier(.3,1.2,.5,1); }
 .seg[data-on="candidates"] .thumb { transform: translateX(100%); }
 .seg button { position: relative; appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--tinta-suave); padding: 9px 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.seg button[aria-selected="true"] { color: var(--verde); }
+.seg button[aria-selected="true"], .seg button[aria-checked="true"] { color: var(--verde); }
+.seg[data-on="fortnight"] .thumb { transform: translateX(100%); }
 .seg button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 10px; }
 .seg.receive { animation: receive .5s cubic-bezier(.3,1.6,.5,1); }
 
@@ -116,7 +118,15 @@ button.seal { appearance: none; border: 0; background: none; font-family: inheri
 
 /* Bottom sheet with the full allergen message */
 .backdrop { position: absolute; inset: 0; z-index: 8; background: rgba(14, 53, 25, .35); animation: fade .25s; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--creme-claro); border-radius: 14px 14px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 8px; animation: up .3s cubic-bezier(.3,1.2,.5,1); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; max-height: 88%; background: var(--creme-claro); border-radius: 14px 14px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 8px; animation: up .3s cubic-bezier(.3,1.2,.5,1); }
+.sheet-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.sheet-body::-webkit-scrollbar { display: none; }
+.sheet h3:focus { outline: none; }
+.sheet-tag.plain { color: var(--verde); }
+.sheet .sub { font-size: 15px; line-height: 22px; color: var(--tinta-suave); }
+.flabel { margin: 4px 0 -2px !important; font-size: 14px !important; line-height: 19px !important; font-weight: 900; color: var(--tinta-suave); }
+.back { align-self: flex-start; appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--verde); display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px 0 0; margin: -8px 0 -8px; cursor: pointer; }
+.back:focus-visible, .pick:focus-visible, .chip:focus-visible, .day:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 .sheet .grab { align-self: center; width: 40px; height: 4px; border-radius: 99px; background: var(--creme-escuro); margin-bottom: 6px; }
 .sheet-tag { display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 19px; font-weight: 800; }
 .sheet-tag.verified { color: var(--verde); }
@@ -136,7 +146,9 @@ button.seal { appearance: none; border: 0; background: none; font-family: inheri
 @keyframes fadeout { to { opacity: 0; } }
 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.btn.sm { min-height: 40px; padding: 0 18px; font-size: 15px; border-radius: 12px; }
+.btn.sm { position: relative; min-height: 40px; padding: 0 18px; font-size: 15px; border-radius: 12px; }
+/* 40 px drawn, 48 dp touch area (hitSlop={{ top: 4, bottom: 4 }}), same rule as the Profile X */
+.btn.sm::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 .btn {
   appearance: none; border: 0; cursor: pointer; min-height: 48px; border-radius: 14px; padding: 0 16px;
   font: inherit; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -148,6 +160,7 @@ button.seal { appearance: none; border: 0; background: none; font-family: inheri
 .btn.secondary { background: transparent; color: var(--verde); border: 1.5px solid rgba(25,83,43,.7); }
 .btn.secondary:active { background: var(--creme); }
 .btn[aria-busy="true"] { background: #2C6A3E; color: var(--creme); border: 0; cursor: progress; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .btn:focus-visible, .link:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 .link { appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--verde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 4px; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(243,232,204,.35); border-top-color: var(--amarelo); animation: spin .8s linear infinite; }
@@ -198,6 +211,57 @@ button.seal { appearance: none; border: 0; background: none; font-family: inheri
 
 .flyer { position: absolute; z-index: 6; pointer-events: none; border-radius: 14px; background: var(--creme-claro); border: 1px solid rgba(25,83,43,.2); overflow: hidden; }
 .toast { position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 5; background: var(--verde); color: var(--creme); border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; animation: drop .35s cubic-bezier(.3,1.5,.5,1); }
+.toast.top { top: 48px; bottom: auto; z-index: 10; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Fail-closed alert inside the card (§1.4c, compact): seen without a tap, same calm brick style as the recipe */
+.alert { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid rgba(163,48,30,.7); font-size: 14px; line-height: 19px; font-weight: 900; color: var(--tijolo); }
+.alert svg { flex: none; }
+
+/* Week plan strip (#120): between the title and the segmented control, ~88 px tall */
+.plan { margin: 0 -20px; }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 20px; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.day { flex: none; width: 58px; min-height: 84px; scroll-snap-align: start; appearance: none; font: inherit; cursor: pointer; border-radius: 14px; border: 1px solid rgba(25,83,43,.14); background: var(--creme-claro); color: var(--tinta); padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; }
+.day .dw { font-size: 14px; line-height: 18px; font-weight: 800; color: var(--tinta-suave); }
+.day .dn { font-size: 20px; line-height: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.day .dots { margin-top: 6px; height: 22px; display: flex; align-items: center; }
+.dot-d { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--creme-claro); margin-left: -8px; display: grid; place-items: center; }
+.dot-d:first-child { margin-left: 0; }
+.dot-d.done { background: var(--verde); }
+.dot-d.more { background: var(--creme-escuro); font-size: 12px; font-weight: 900; color: var(--tinta); }
+.day .slot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed #8C8370; }
+.day.today { background: var(--verde); border-color: var(--verde); color: var(--creme); }
+.day.today .dw { color: var(--lima-suave); }
+.day.today .dot-d { border-color: var(--verde); }
+.day.today .dot-d.done { background: var(--lima); }
+.day.today .slot { border-color: var(--lima-suave); }
+.day.pend { width: auto; padding: 6px 12px; gap: 6px; justify-content: center; background: transparent; border: 1.5px dashed rgba(25,83,43,.7); color: var(--tinta-suave); font-size: 14px; line-height: 18px; font-weight: 800; }
+.day.sk { cursor: default; border: 0; background: linear-gradient(90deg, #F6EDD3 0%, #FFF8E6 50%, #F6EDD3 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.plan-box { margin: 2px 20px; min-height: 84px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 10px 12px; border-radius: 14px; background: var(--creme-claro); font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.plan-box.invite { border: 1.5px dashed rgba(25,83,43,.7); background: transparent; color: var(--verde); }
+.plan-box.invite span { flex: 1; font-size: 16px; line-height: 21px; font-weight: 900; color: var(--tinta); }
+.plan-box .link { padding: 8px 0; }
+
+/* Plan sheet pieces */
+.rows, .picks { display: flex; flex-direction: column; gap: 8px; }
+.prow { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 14px; background: var(--creme); }
+.prow .top { display: flex; align-items: center; gap: 10px; }
+.mini { width: 44px; height: 44px; flex: none; border-radius: 10px; display: grid; place-items: center; overflow: hidden; }
+.mini svg { width: 40px; height: auto; }
+.pn { flex: 1; min-width: 0; font-size: 16px; line-height: 21px; font-weight: 900; }
+.pd { display: block; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.ask { margin: 0 !important; font-size: 16px !important; font-weight: 800; }
+.pick { width: 100%; min-height: 56px; appearance: none; font: inherit; color: var(--tinta); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 1.5px solid transparent; background: var(--creme); }
+.pick[aria-checked="true"] { border-color: var(--verde); background: var(--creme-claro); }
+.radio { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid #8C8370; }
+.pick[aria-checked="true"] .radio { border-color: var(--verde); background: var(--verde); box-shadow: inset 0 0 0 4px var(--creme-claro); }
+.chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-width: 58px; min-height: 52px; appearance: none; font: inherit; cursor: pointer; padding: 4px 10px; border-radius: 12px; border: 1.5px solid rgba(25,83,43,.7); background: var(--creme-claro); color: var(--tinta); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; line-height: 18px; font-weight: 800; }
+.chip b { font-size: 18px; line-height: 22px; font-weight: 900; }
+.chip[aria-checked="true"] { background: var(--verde); border-color: var(--verde); color: var(--creme); }
+.chip:disabled { opacity: .45; cursor: default; }
 
 /* Tab bar */
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 20px; border-top: 1px solid var(--creme-escuro); background: var(--creme); }
@@ -263,6 +327,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 .facts li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .facts b { font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--page-fg); background: var(--page-chip); border-radius: 8px; padding: 2px 8px; text-align: center; }
 .facts span { min-width: 0; }
+.facts code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; background: var(--page-chip); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
 .decisions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
 .decisions li { padding-left: 4px; }
 .decisions strong { font-weight: 900; }
@@ -277,6 +342,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       </div>
       <div class="head" id="head">
         <div><span class="overline">SUAS PANELAS</span><h2 class="title">Cozinha</h2></div>
+        <div class="plan" id="plan"></div>
         <div class="seg" id="seg" role="tablist" aria-label="Seção da cozinha" data-on="cooking">
           <span class="thumb" aria-hidden="true"></span>
           <button type="button" role="tab" data-seg="cooking" aria-selected="true">Em preparo</button>
@@ -286,6 +352,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       <div id="main" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
       <div id="toast-slot"></div>
       <div id="sheet-slot"></div>
+      <div id="live" class="sr" aria-live="polite"></div>
       <nav class="tabs" aria-label="Abas">
         <button class="tab" type="button"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z" fill="currentColor"/></svg></span>Descobrir</button>
         <button class="tab" type="button" aria-current="page"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.2 8.5a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5Z"/><path d="M2 10h20M8 7c0-1.5 1.8-3 4-3s4 1.5 4 3"/></svg></span>Cozinha</button>
@@ -299,9 +366,10 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     <div>
       <p class="eyebrow">Aba · Cozinha</p>
       <h1>Cozinha</h1>
-      <p class="lede">Onde ficam os pratos aprovados em Descobrir: o que está no fogo (“Em preparo”) e o que está esperando a vez (“Candidatas”). A tela é interativa: troque de seção e toque em “Cozinhar” numa candidata para vê-la ir para o fogo. Os pratos de exemplo vêm do catálogo de demonstração do projeto.</p>
+      <p class="lede">Onde ficam os pratos aprovados em Descobrir: o que está no fogo (“Em preparo”) e o que está esperando a vez (“Candidatas”). A tela é interativa: troque de seção e toque em “Cozinhar” numa candidata para vê-la ir para o fogo. Acima das seções fica o plano da semana: toque num dia para ver, adicionar, reagendar ou remover pratos. Os pratos de exemplo vêm do catálogo de demonstração do projeto; “hoje” é segunda, 30 de novembro.</p>
     </div>
 
+    <p class="eyebrow" style="margin-bottom:-14px">Cozinha</p>
     <div class="states" role="group" aria-label="Estado da tela">
       <button type="button" data-set="loading"><span class="dot" style="background:#E6D7B0"></span>Carregando</button>
       <button type="button" data-set="cooking"><span class="dot" style="background:#19532B"></span>Em preparo</button>
@@ -309,6 +377,18 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
       <button type="button" data-set="dloffline"><span class="dot" style="background:#1F2A1F"></span>Baixar sem internet</button>
       <button type="button" data-set="empty"><span class="dot" style="background:#FB6015"></span>Vazia</button>
       <button type="button" data-set="failed"><span class="dot" style="background:#4A3B2E"></span>Falha</button>
+    </div>
+
+    <p class="eyebrow" style="margin-bottom:-14px">Plano da semana</p>
+    <div class="states" role="group" aria-label="Estado do plano da semana">
+      <button type="button" data-set="noplan"><span class="dot" style="background:#E6D7B0"></span>Sem plano</button>
+      <button type="button" data-set="withplan"><span class="dot" style="background:#19532B"></span>Com plano</button>
+      <button type="button" data-set="emptyplan"><span class="dot" style="background:#9ABC04"></span>Plano vazio</button>
+      <button type="button" data-set="planloading"><span class="dot" style="background:#F6EDD3"></span>Carregando</button>
+      <button type="button" data-set="planoffline"><span class="dot" style="background:#1F2A1F"></span>Sem rede</button>
+      <button type="button" data-set="planerror"><span class="dot" style="background:#4A3B2E"></span>Erro</button>
+      <button type="button" data-set="pending"><span class="dot" style="background:#8C8370"></span>Com pendentes</button>
+      <button type="button" data-set="future"><span class="dot" style="background:#FFCA26"></span>Futuro</button>
     </div>
 
     <article class="spec" aria-live="polite">
@@ -324,9 +404,10 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
         <li><strong>Progresso no estilo da barra do onboarding.</strong> “Passo 4 de 7” em verde, com a barra grossa e arredondada logo abaixo.</li>
         <li><strong>A candidata vai para o fogo.</strong> Ao tocar em “Cozinhar”, aparece uma barrinha de download embaixo do botão. Quando termina, o cartão voa até “Em preparo”, a seção troca sozinha e a receita abre.</li>
         <li><strong>Erros com a panela queimada.</strong> Um download que falha mostra uma minipanela queimada dentro do cartão, sem tirar o prato da lista. A falha da tela inteira usa a panela grande, trocada por uma nova em “Tentar novamente”.</li>
-        <li><strong>Ações lado a lado, na largura do cartão.</strong> “Concluir” (contorno) e “Continuar” (verde) dividem a largura meio a meio, com 40 px de altura. Os dois parecem botões, e o principal continua sendo o verde.</li>
-        <li><strong>O selo abre os detalhes.</strong> O selo de alérgenos ganha um ícone de informação e, ao toque, abre uma folha inferior com a mensagem completa. Quando o prato tem alerta de compatibilidade, a folha mostra “Compatibilidade não confirmada” com o motivo. Os textos são os fixos de hoje (A06); só a explicação de “Verificado” é nova.</li>
+        <li><strong>Ações lado a lado, na largura do cartão.</strong> “Concluir” (contorno) e “Continuar” (verde) dividem a largura meio a meio, com 40 px de altura e área de toque de 48 dp (<code>hitSlop</code>). Os dois parecem botões, e o principal continua sendo o verde.</li>
+        <li><strong>O alerta aparece sem toque.</strong> Um prato com alerta de compatibilidade mostra “Compatibilidade não confirmada” no próprio cartão, num aviso compacto com contorno tijolo, igual ao da Receita (§1.4c). O selo continua abrindo a folha com o motivo. Os textos são os fixos de hoje (A06); só a explicação de “Verificado” é nova.</li>
         <li><strong>Sem contadores nas seções</strong> (RN12), para a lista não parecer uma pilha de tarefas atrasadas.</li>
+        <li><strong>Plano da semana numa faixa de dias.</strong> Entre o título e as seções, uma faixa rolável a partir de hoje (até 15 dias) com miniaturas dos pratos de cada dia. Hoje fica sempre em verde. Pratos de dias que passaram ficam num item “Pendentes”, sem vermelho, sem número e sem “atrasado” (RN12, RNF09).</li>
       </ol>
     </div>
   </section>
@@ -363,7 +444,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   };
   const SEAL_LABEL = { verified: 'Verificado', source_declared: 'Declarado pela fonte', unverified: 'Não verificado' };
   const INFO = '<svg class="i" width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5.8"/><path d="M7 6.3v3.6" stroke-linecap="round"/><circle cx="7" cy="4.3" r=".6" fill="currentColor" stroke="none"/></svg>';
-  const seal = (s, id) => `<button type="button" class="seal ${s}" data-seal="${id}" aria-haspopup="dialog" aria-label="Alérgenos: ${SEAL_LABEL[s].toLowerCase()}. Ver detalhes">${SEAL_ICON[s]}${SEAL_LABEL[s]}${INFO}</button>`;
+  const seal = (s, id) => `<button type="button" class="seal ${s}" data-seal="${id}" aria-haspopup="dialog" aria-label="Alérgenos: ${SEAL_LABEL[s].toLowerCase()}" aria-description="Toque para ver detalhes">${SEAL_ICON[s]}${SEAL_LABEL[s]}${INFO}</button>`;
   const CLOCK = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.2l2 1.3"/></svg>';
   const WARN = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1Z" fill="#C2381F"/><path d="M8 6v3.6" stroke="#FFF" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.7" r="1" fill="#FFF"/></svg>';
 
@@ -415,25 +496,32 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     ratatouille: { name: 'Ratatouille Provençal', cuisine: 'Francesa', fid: 'francesa', min: 45, seal: 'verified', colors: ['#D42518', '#FFCA26', '#19532B'], bg: '#FDDCC4' }
   };
 
-  const S = { view: 'ready', segment: 'cooking', cooking: [], candidates: [], attempts: {}, failDownloads: false };
+  const S = { view: 'ready', segment: 'cooking', cooking: [], candidates: [], attempts: {}, failDownloads: false, plan: null, planView: 'ready', netFails: 0 };
   let timers = [];
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  // Stands in for AccessibilityInfo.announceForAccessibility
+  const announce = msg => { const l = $('live'); l.textContent = ''; later(() => { l.textContent = msg; }, 60); };
 
   function thumb(d, steaming) {
     return `<span class="thumb-img" style="background:${d.bg}">${plate(d.colors)}${steaming ? STEAM : ''}</span>`;
   }
 
-  function cookingCard(c, i) {
+  // Fixed title from shared/ui/allergen/copy.ts (FAIL_CLOSED_TITLE, A06); the reason stays in the seal's sheet.
+  const ALERT = `<div class="alert" role="note">${WARN}Compatibilidade não confirmada</div>`;
+
+  function cookingCard(c) {
     const d = DISHES[c.id];
-    return `<article class="card${c.fresh ? ' enter' : ''}" data-id="${c.id}">
+    const label = `${d.name}, passo ${c.step} de ${c.total}${c.alert ? '. Compatibilidade não confirmada' : ''}`;
+    return `<article class="card${c.fresh ? ' enter' : ''}" data-id="${c.id}" aria-label="${label}">
       <div class="row">${thumb(d, true)}
         <div class="info">
           <h3 class="name">${d.name}</h3>
-          <div class="steps"><span>Passo ${c.step} de ${c.total}</span><div class="bar" role="progressbar" aria-label="${d.name}: passo ${c.step} de ${c.total}" aria-valuemin="0" aria-valuemax="${c.total}" aria-valuenow="${c.step}"><i style="width:${(c.step / c.total) * 100}%"></i></div></div>
+          <div class="steps"><span>Passo ${c.step} de ${c.total}</span><div class="bar" aria-hidden="true"><i style="width:${(c.step / c.total) * 100}%"></i></div></div>
           ${seal(d.seal, c.id)}
         </div>
       </div>
-      <div class="actions"><button class="btn sm secondary" type="button" data-finish="${c.id}">Concluir</button><button class="btn sm" type="button" data-resume="${c.id}">Continuar</button></div>
+      ${c.alert ? ALERT : ''}
+      <div class="actions"><button class="btn sm secondary" type="button" data-finish="${c.id}" aria-label="Concluir ${d.name}">Concluir</button><button class="btn sm" type="button" data-resume="${c.id}" aria-label="Continuar ${d.name}">Continuar</button></div>
     </article>`;
   }
 
@@ -443,12 +531,12 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     const primary = i === 0 && S.cooking.length === 0;
     let note = '';
     if (att === 'offline' || att === 'failed') {
-      note = `<div class="note" data-pot="burnt">${POT('nb-' + id)}<span><b>PANELA QUEIMADA</b>${att === 'offline' ? 'Sem conexão. Tente de novo.' : 'Não deu para baixar. Tente de novo.'}</span></div>`;
+      note = `<div class="note" role="alert" data-pot="burnt">${POT('nb-' + id)}<span><b>PANELA QUEIMADA</b>${att === 'offline' ? 'Sem conexão. Tente de novo.' : 'Não deu para baixar. Tente de novo.'}</span></div>`;
     }
     const btn = att === 'downloading'
-      ? `<button class="btn sm full" type="button" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Baixando…</button><div class="dl" aria-hidden="true"><i></i></div>`
-      : `<button class="btn sm full${primary ? '' : ' secondary'}" type="button" data-cook="${id}">${att ? 'Tentar novamente' : 'Cozinhar'}</button>`;
-    return `<article class="card" data-id="${id}">
+      ? `<button class="btn sm full" type="button" aria-busy="true" aria-label="Baixando ${d.name}"><span class="spinner" aria-hidden="true"></span>Baixando…</button><div class="dl" aria-hidden="true"><i></i></div>`
+      : `<button class="btn sm full${primary ? '' : ' secondary'}" type="button" data-cook="${id}" aria-label="${att ? 'Tentar novamente' : 'Cozinhar'} ${d.name}">${att ? 'Tentar novamente' : 'Cozinhar'}</button>`;
+    return `<article class="card" data-id="${id}" aria-label="${d.name}, ${d.cuisine}, ${d.min} minutos">
       <div class="row">${thumb(d, false)}
         <div class="info">
           <h3 class="name">${d.name}</h3>
@@ -460,9 +548,81 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     </article>`;
   }
 
+  /* ───── Week plan (#120). Shapes follow RoutinePlanView / RoutineItemView in features/routine. ───── */
+  const TODAY = '2026-11-30';
+  const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const WD_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  const TOMORROW = addDays(TODAY, 1);
+  const dow = iso => new Date(iso + 'T00:00:00Z').getUTCDay();
+  const dnum = iso => Number(iso.slice(8));
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const shortLabel = iso => iso === TODAY ? 'Hoje' : iso === TOMORROW ? 'Amanhã' : WD[dow(iso)];
+  const longDate = iso => `${cap(WD_LONG[dow(iso)])}, ${dnum(iso)} de ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+  const dayRef = iso => iso === TODAY ? 'hoje' : iso === TOMORROW ? 'amanhã' : `${WD_LONG[dow(iso)]}, ${dnum(iso)}`;
+  const spoken = iso => (iso === TODAY ? 'Hoje, ' : iso === TOMORROW ? 'Amanhã, ' : '') + longDate(iso);
+  // Same rule as computePlanEndDate: week = start..start+6, fortnight = start..start+13
+  const planEnd = (start, period) => addDays(start, period === 'week' ? 6 : 13);
+  const range = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) out.push(d); return out; };
+  let seq = 0;
+  const item = (dishId, prepDate, status = 'planned') => ({ id: 'item-' + (++seq), dishId, prepDate, status });
+
+  function makePlan(kind) {
+    if (kind === 'none') return null;
+    if (kind === 'empty') return { id: 'plan-1', period: 'week', startDate: TODAY, endDate: planEnd(TODAY, 'week'), items: [] };
+    if (kind === 'future') {
+      const s = '2026-12-03';
+      return { id: 'plan-2', period: 'week', startDate: s, endDate: planEnd(s, 'week'), items: [item('onigiri', s), item('ratatouille', '2026-12-05'), item('guaca', '2026-12-06')] };
+    }
+    const s = '2026-11-26';
+    const items = [item('homus', '2026-11-27', 'completed'), item('padthai', TODAY), item('onigiri', TOMORROW),
+      item('guaca', '2026-12-03'), item('homus', '2026-12-03'), item('ratatouille', '2026-12-05'), item('tacos', '2026-12-08')];
+    if (kind === 'pending') items.push(item('guaca', '2026-11-28'), item('onigiri', '2026-11-29'));
+    return { id: 'plan-1', period: 'fortnight', startDate: s, endDate: planEnd(s, 'fortnight'), items };
+  }
+  const pendingItems = () => S.plan ? S.plan.items.filter(i => i.prepDate < TODAY && i.status === 'planned') : [];
+  // The strip, and the dates offered to add or reschedule: from today (or the plan start, if later) to the plan end
+  const planDays = () => S.plan ? range(S.plan.startDate > TODAY ? S.plan.startDate : TODAY, S.plan.endDate).slice(0, 15) : [];
+
+  const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  const HISTORY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4.5l3 1.8"/></svg>';
+  const BACK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+  const PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const CHECK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#FBF5E4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>';
+
+  // Marker for the dish photo the app shows
+  const dot = i => {
+    const d = DISHES[i.dishId];
+    return i.status === 'completed' ? `<span class="dot-d done">${CHECK}</span>` : `<span class="dot-d" style="background:radial-gradient(circle, ${d.colors[1]} 0 40%, ${d.bg} 42%)"></span>`;
+  };
+  function dayCell(iso) {
+    const its = S.plan.items.filter(i => i.prepDate === iso);
+    const shown = its.length > 3 ? its.slice(0, 2) : its;
+    const dots = its.length ? shown.map(dot).join('') + (its.length > 3 ? `<span class="dot-d more">+${its.length - 2}</span>` : '') : '<span class="slot"></span>';
+    const label = `${spoken(iso)}. ${its.length ? its.map(i => DISHES[i.dishId].name + (i.status === 'completed' ? ', cozinhado' : '')).join('; ') : 'Nada planejado'}`;
+    return `<button type="button" class="day${iso === TODAY ? ' today' : ''}" data-day="${iso}" aria-haspopup="dialog" aria-label="${label}"${iso === TODAY ? ' aria-current="date"' : ''}><span class="dw">${shortLabel(iso)}</span><span class="dn">${dnum(iso)}</span><span class="dots" aria-hidden="true">${dots}</span></button>`;
+  }
+  function planHtml() {
+    if (S.view === 'loading' || S.planView === 'loading') return `<div class="strip" aria-busy="true" aria-label="Carregando o plano">${'<span class="day sk"></span>'.repeat(6)}</div>`;
+    if (S.planView === 'error') return `<div class="plan-box" role="alert"><span>Não deu para abrir o plano.</span><button class="link" type="button" data-plan-retry>Tentar de novo</button></div>`;
+    if (!S.plan) return `<div class="plan-box invite">${CAL}<span>Planeje seus pratos</span><button class="btn sm" type="button" data-create aria-haspopup="dialog">Criar plano</button></div>`;
+    const pend = pendingItems().length ? `<button type="button" class="day pend" data-pending aria-haspopup="dialog" aria-label="Pendentes: pratos de dias que já passaram">${HISTORY}<span>Pendentes</span></button>` : '';
+    return `<div class="strip" role="group" aria-label="Plano da semana">${pend}${planDays().map(dayCell).join('')}</div>`;
+  }
+  function renderPlan() {
+    const box = $('plan');
+    const old = box.querySelector('.strip'), x = old ? old.scrollLeft : 0;
+    box.innerHTML = planHtml();
+    const st = box.querySelector('.strip'); if (st) st.scrollLeft = x;
+  }
+
   function render() {
     const v = S.view;
-    $('head').querySelector('.seg').style.display = v === 'ready' || v === 'loading' ? '' : 'none';
+    const head = v === 'ready' || v === 'loading';
+    seg.style.display = head ? '' : 'none';
+    $('plan').style.display = head ? '' : 'none';
+    if (head) renderPlan();
     seg.dataset.on = S.segment;
     seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.seg === S.segment)));
     if (v === 'loading') {
@@ -496,7 +656,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
   }
 
   function toast(msg) {
-    $('toast-slot').innerHTML = `<div class="toast" role="status">${msg}</div>`;
+    $('toast-slot').innerHTML = `<div class="toast${sheet ? ' top' : ''}" role="status">${msg}</div>`;
     const t = $('toast-slot').firstChild;
     later(() => { if ($('toast-slot').firstChild === t) $('toast-slot').innerHTML = ''; }, 2400);
   }
@@ -506,7 +666,7 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
 
   main.addEventListener('click', e => {
     const sealBtn = e.target.closest('[data-seal]');
-    if (sealBtn) { openSheet(sealBtn.dataset.seal, sealBtn); return; }
+    if (sealBtn) { openSealSheet(sealBtn.dataset.seal, sealBtn); return; }
     const cook = e.target.closest('[data-cook]');
     const resume = e.target.closest('[data-resume]');
     const finish = e.target.closest('[data-finish]');
@@ -515,11 +675,45 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     if (!cook) return;
     const id = cook.dataset.cook;
     S.attempts[id] = 'downloading'; render();
+    announce(`Baixando ${DISHES[id].name}`);
     later(() => {
       if (S.failDownloads) { S.attempts[id] = 'offline'; S.failDownloads = false; render(); return; }
       flyToCooking(id);
     }, 1700);
   });
+
+  /* ───── Bottom sheets: focus goes to the title on open and back to the opener on close; Esc stands in for Android back. ───── */
+  let sheet = null;
+  function openShell(restore, paint) {
+    const slot = $('sheet-slot');
+    slot.innerHTML = `<div class="backdrop" id="backdrop"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t"><span class="grab" aria-hidden="true"></span><div class="sheet-body" id="sheet-body"></div></div>`;
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const kill = () => { document.removeEventListener('keydown', onKey); sheet = null; };
+    const close = () => {
+      if (!sheet) return;
+      kill();
+      $('sheet').classList.add('out'); $('backdrop').classList.add('out');
+      setTimeout(() => { slot.innerHTML = ''; const o = restore(); if (o && o.isConnected) o.focus(); }, reduce ? 0 : 200);
+    };
+    sheet = { close, paint, kill };
+    document.addEventListener('keydown', onKey);
+    $('backdrop').addEventListener('click', close);
+    $('sheet-body').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { b.focus(); ACTS[b.dataset.act](b); } });
+    paint(); focusTitle();
+  }
+  function focusTitle() { const t = $('sheet-t'); if (t) { t.tabIndex = -1; t.focus(); } }
+  // Re-render the sheet keeping focus (and chip scroll) where it was; `to` = true sends focus to the title, a string to that data-k.
+  function repaint(to) {
+    if (!sheet) return;
+    const a = document.activeElement;
+    const k = typeof to === 'string' ? to : (a && a.dataset ? a.dataset.k : null);
+    const scrolls = [...$('sheet-body').querySelectorAll('.chips')].map(c => c.scrollLeft);
+    sheet.paint();
+    $('sheet-body').querySelectorAll('.chips').forEach((c, i) => { c.scrollLeft = scrolls[i] || 0; });
+    const el = to !== true && k && $('sheet-body').querySelector(`[data-k="${k}"]`);
+    if (el) el.focus(); else focusTitle();
+  }
 
   // Allergen texts are the fixed ones from shared/ui/allergen/copy.ts (A06); only "verified" is new.
   const SEAL_TEXT = {
@@ -527,32 +721,148 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     source_declared: ['Declarado pela fonte', 'A lista de alérgenos vem da fonte original e não foi confirmada pela curadoria.'],
     unverified: ['Não verificado', 'Os alérgenos desta receita ainda não foram verificados.']
   };
-  function openSheet(id, opener) {
+  function openSealSheet(id, opener) {
     const d = DISHES[id];
     const entry = S.cooking.find(c => c.id === id);
     const danger = !!(entry && entry.alert);
     const [title, body] = danger ? ['Compatibilidade não confirmada', SEAL_TEXT.unverified[1]] : SEAL_TEXT[d.seal];
-    const slot = $('sheet-slot');
-    slot.innerHTML = `<div class="backdrop" id="backdrop"></div>
-      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
-        <span class="grab" aria-hidden="true"></span>
-        <div class="sheet-tag ${danger ? 'danger' : d.seal}">${danger ? WARN : SEAL_ICON[d.seal]}${danger ? 'Atenção' : SEAL_LABEL[d.seal]}<span>· ${d.name}</span></div>
+    openShell(() => opener, () => {
+      $('sheet-body').innerHTML = `<div class="sheet-tag ${danger ? 'danger' : d.seal}">${danger ? WARN : SEAL_ICON[d.seal]}${danger ? 'Atenção' : SEAL_LABEL[d.seal]}<span>· ${d.name}</span></div>
         <h3 id="sheet-t">${title}</h3>
         <p>${body}</p>
         <p class="fine">Checamos os principais alérgenos. Confira sempre o rótulo.</p>
-        <button class="btn full" id="sheet-ok" type="button">Entendi</button>
-      </div>`;
-    const close = () => {
-      document.removeEventListener('keydown', onKey);
-      $('sheet').classList.add('out'); $('backdrop').classList.add('out');
-      setTimeout(() => { slot.innerHTML = ''; if (opener && opener.isConnected) opener.focus(); }, reduce ? 0 : 200);
-    };
-    const onKey = e => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
-    $('backdrop').addEventListener('click', close);
-    $('sheet-ok').addEventListener('click', close);
-    $('sheet-ok').focus();
+        <button class="btn full" type="button" data-act="close" data-k="ok">Entendi</button>`;
+    });
   }
+
+  /* ───── Plan sheet: day, pending, add, reschedule and create views ───── */
+  const P = {};
+  function openPlan(mode, day, opener) {
+    Object.keys(P).forEach(k => delete P[k]);
+    Object.assign(P, { mode, day, from: mode, opener, period: 'week', start: TODAY });
+    openShell(() => document.querySelector(P.opener) || $('plan').querySelector('button'), paintPlan);
+  }
+  const noteFor = key => P.noteFor === key ? `<div class="note" role="alert" data-pot="burnt">${POT('pn-' + key)}<span><b>PANELA QUEIMADA</b>Sem conexão. Nada mudou.</span></div>` : '';
+  const busyBtn = (k, label, cls = 'btn full') => `<button class="${cls}" type="button" aria-busy="true" data-k="${k}"><span class="spinner" aria-hidden="true"></span>${label}</button>`;
+  const backBtn = () => `<button class="back" type="button" data-act="back" data-k="back">${BACK}Voltar</button>`;
+  const chips = (days, sel, lbl, act, current) => `<div class="chips" role="radiogroup" aria-labelledby="${lbl}">${days.map(iso => {
+    const cur = iso === current;
+    return `<button type="button" class="chip" role="radio" aria-checked="${iso === sel}" data-act="${act}" data-iso="${iso}" data-k="${act}-${iso}" aria-label="${spoken(iso)}${cur ? ', dia atual' : ''}"${cur ? ' disabled' : ''}><span>${shortLabel(iso)}</span><b>${dnum(iso)}</b></button>`;
+  }).join('')}</div>`;
+  const pick = id => {
+    const d = DISHES[id];
+    return `<button type="button" class="pick" role="radio" aria-checked="${P.pick === id}" data-act="pick" data-id="${id}" data-k="pick-${id}"><span class="mini" style="background:${d.bg}" aria-hidden="true">${plate(d.colors)}</span><span class="pn">${d.name}</span><span class="radio" aria-hidden="true"></span></button>`;
+  };
+  function row(it, withDate) {
+    const d = DISHES[it.dishId];
+    const sub = withDate ? `<span class="pd">${longDate(it.prepDate)}</span>` : it.status === 'completed' ? '<span class="pd">Cozinhado</span>' : '';
+    const top = `<div class="top"><span class="mini" style="background:${d.bg}" aria-hidden="true">${plate(d.colors)}</span><span class="pn">${d.name}${sub}</span></div>`;
+    if (it.status === 'completed') return `<div class="prow">${top}</div>`;
+    if (P.confirm === it.id) {
+      return `<div class="prow">${top}<p class="ask">Tirar do plano?</p>${noteFor('rm')}<div class="actions"><button class="btn sm secondary" type="button" data-act="rmcancel" data-k="rmc-${it.id}">Cancelar</button>${P.busy === 'rm' ? busyBtn('rm-' + it.id, 'Removendo…', 'btn sm') : `<button class="btn sm" type="button" data-act="dorm" data-id="${it.id}" data-k="rm-${it.id}" aria-label="Remover ${d.name} do plano">Remover</button>`}</div></div>`;
+    }
+    return `<div class="prow">${top}<div class="actions"><button class="btn sm secondary" type="button" data-act="move" data-id="${it.id}" data-k="mv-${it.id}" aria-label="Reagendar ${d.name}">Reagendar</button><button class="btn sm secondary" type="button" data-act="rm" data-id="${it.id}" data-k="rmq-${it.id}" aria-label="Remover ${d.name}">Remover</button></div></div>`;
+  }
+  function paintPlan() {
+    let html = '';
+    if (P.mode === 'day') {
+      const its = S.plan.items.filter(i => i.prepDate === P.day);
+      const tag = P.day === TODAY ? 'Hoje' : P.day === TOMORROW ? 'Amanhã' : '';
+      html = `${tag ? `<div class="sheet-tag plain">${tag}</div>` : ''}<h3 id="sheet-t">${longDate(P.day)}</h3>
+        ${its.length ? `<div class="rows">${its.map(i => row(i, false)).join('')}</div>` : '<p class="sub">Nada planejado.</p>'}
+        <button class="btn full" type="button" data-act="add" data-k="add">${PLUS}Adicionar prato</button>`;
+    } else if (P.mode === 'pending') {
+      html = `<h3 id="sheet-t">Pendentes</h3><p class="sub">Pratos de dias que já passaram.</p>
+        <div class="rows">${pendingItems().map(i => row(i, true)).join('')}</div>`;
+    } else if (P.mode === 'add') {
+      html = `${backBtn()}<h3 id="sheet-t">Adicionar prato</h3>
+        <p class="flabel" id="lbl-dish">Candidata</p>
+        ${S.candidates.length ? `<div class="picks" role="radiogroup" aria-labelledby="lbl-dish">${S.candidates.map(pick).join('')}</div>` : '<p class="sub">Nenhuma candidata. Aprove pratos em Descobrir.</p>'}
+        <p class="flabel" id="lbl-day">Dia</p>${chips(planDays(), P.pickDay, 'lbl-day', 'pickday')}
+        ${noteFor('add')}
+        ${P.busy === 'add' ? busyBtn('add-go', 'Adicionando…') : `<button class="btn full" type="button" data-act="doadd" data-k="add-go"${P.pick && P.pickDay ? '' : ' disabled'}>Adicionar</button>`}`;
+    } else if (P.mode === 'move') {
+      const it = S.plan.items.find(i => i.id === P.move);
+      html = `${backBtn()}<h3 id="sheet-t">Reagendar</h3><p class="sub">${DISHES[it.dishId].name} · ${longDate(it.prepDate)}</p>
+        <p class="flabel" id="lbl-new">Novo dia</p>${chips(planDays(), P.pickDay, 'lbl-new', 'pickday', it.prepDate)}
+        ${noteFor('move')}
+        ${P.busy === 'move' ? busyBtn('move-go', 'Movendo…') : `<button class="btn full" type="button" data-act="domove" data-k="move-go"${P.pickDay ? '' : ' disabled'}>Mover</button>`}`;
+    } else if (P.mode === 'create') {
+      html = `<h3 id="sheet-t">Novo plano</h3>
+        <p class="flabel" id="lbl-per">Duração</p>
+        <div class="seg" role="radiogroup" aria-labelledby="lbl-per" data-on="${P.period}"><span class="thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="${P.period === 'week'}" data-act="period" data-p="week" data-k="p-week">Semana</button>
+          <button type="button" role="radio" aria-checked="${P.period === 'fortnight'}" data-act="period" data-p="fortnight" data-k="p-fortnight">Quinzena</button>
+        </div>
+        <p class="flabel" id="lbl-start">Começa</p>${chips(range(TODAY, addDays(TODAY, 6)), P.start, 'lbl-start', 'start')}
+        <p class="sub">Até ${longDate(planEnd(P.start, P.period)).toLowerCase()}</p>
+        ${noteFor('create')}
+        ${P.busy === 'create' ? busyBtn('create-go', 'Criando…') : '<button class="btn full" type="button" data-act="docreate" data-k="create-go">Criar plano</button>'}`;
+    }
+    $('sheet-body').innerHTML = html;
+  }
+
+  // Stage 1 (ADR-008): writes need the network. Offline, nothing changes and the same button retries with the same id/opId.
+  function write(key, apply) {
+    P.busy = key; P.noteFor = null; repaint();
+    later(() => {
+      P.busy = null;
+      if (S.netFails > 0) { S.netFails--; P.noteFor = key; repaint(); return; }
+      apply();
+    }, 700);
+  }
+  function afterChange(msg) {
+    renderPlan();
+    if (P.mode === 'pending' && !pendingItems().length) { P.opener = '[data-day]'; if (sheet) sheet.close(); }
+    else repaint(true);
+    toast(msg);
+  }
+  const ACTS = {
+    close: () => sheet.close(),
+    add: () => { Object.assign(P, { from: P.mode, mode: 'add', pick: null, pickDay: P.day, noteFor: null }); repaint(true); },
+    back: () => { Object.assign(P, { mode: P.from, noteFor: null, confirm: null }); repaint(true); },
+    pick: b => { P.pick = b.dataset.id; repaint(); },
+    pickday: b => { P.pickDay = b.dataset.iso; repaint(); },
+    start: b => { P.start = b.dataset.iso; repaint(); },
+    period: b => { P.period = b.dataset.p; repaint(); },
+    move: b => { Object.assign(P, { from: P.mode, mode: 'move', move: b.dataset.id, pickDay: null, noteFor: null, confirm: null }); repaint(true); },
+    rm: b => { P.confirm = b.dataset.id; P.noteFor = null; repaint('rmc-' + b.dataset.id); },
+    rmcancel: () => { const id = P.confirm; P.confirm = null; P.noteFor = null; repaint('rmq-' + id); },
+    doadd: () => write('add', () => {
+      const day = P.pickDay;
+      S.plan.items.push(item(P.pick, day));
+      Object.assign(P, { mode: 'day', day, from: 'day', opener: `[data-day="${day}"]` });
+      afterChange(`Adicionado para ${dayRef(day)}`);
+    }),
+    domove: () => write('move', () => {
+      const to = P.pickDay;
+      S.plan.items.find(i => i.id === P.move).prepDate = to;
+      P.mode = P.from;
+      afterChange(`Movido para ${dayRef(to)}`);
+    }),
+    dorm: b => {
+      const id = b.dataset.id;
+      write('rm', () => { S.plan.items = S.plan.items.filter(i => i.id !== id); P.confirm = null; afterChange('Removido do plano'); });
+    },
+    docreate: () => write('create', () => {
+      S.plan = { id: 'plan-new', period: P.period, startDate: P.start, endDate: planEnd(P.start, P.period), items: [] };
+      P.opener = `[data-day="${P.start}"]`;
+      renderPlan();
+      if (sheet) sheet.close();
+      toast('Plano criado');
+    })
+  };
+
+  $('plan').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.day) openPlan('day', b.dataset.day, `[data-day="${b.dataset.day}"]`);
+    else if (b.hasAttribute('data-pending')) openPlan('pending', null, '[data-pending]');
+    else if (b.hasAttribute('data-create')) openPlan('create', null, '[data-create]');
+    else if (b.hasAttribute('data-plan-retry')) {
+      S.planView = 'loading'; renderPlan(); announce('Carregando o plano');
+      later(() => { S.planView = 'ready'; S.plan = makePlan('full'); renderPlan(); }, 900);
+    }
+  });
 
   function flyToCooking(id) {
     const card = main.querySelector(`.card[data-id="${id}"]`);
@@ -587,29 +897,53 @@ h1 { margin: 4px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 900; le
     S.attempts = {};
   }
 
+  const SR_TITLE = ['título', 'Ao entrar na aba, o leitor anuncia “Cozinha” (`announceForAccessibility`); o título tem `accessibilityRole="header"`. “Em preparo” e “Candidatas” são `accessibilityRole="tab"` com `accessibilityState={{ selected }}`.'];
+  const SR_SHEET = ['folha', 'Sobe de baixo em 0,3 s. Ao abrir, foco no título (`AccessibilityInfo.setAccessibilityFocus`, título com `accessibilityRole="header"`) e `accessibilityViewIsModal`. Fecha em “Entendi”, no fundo, no voltar do Android (`onRequestClose`) ou com Esc aqui; o foco volta ao selo.'];
+  const BIG_FONT = ['200%', 'Fonte do sistema em 200%: o nome do prato quebra em quantas linhas precisar (sem `numberOfLines`), “Concluir” e “Continuar” crescem em altura (`minHeight`, nunca `height`) e empilham se não couberem lado a lado; a faixa do plano cresce em altura e mostra menos dias, sempre rolável.'];
+  const PLAN_SR = ['leitor', 'A faixa é uma lista horizontal; cada dia é um botão com `accessibilityLabel` “Hoje, segunda, 30 de novembro. Pad Thai de Camarão” (ou “Nada planejado”), `accessibilityState={{ selected }}` só em hoje e `accessibilityHint` “Abre o dia”. As miniaturas ficam ocultas (`importantForAccessibility="no-hide-descendants"`).'];
   const SPEC = {
-    loading: { title: 'Carregando', desc: 'Três cartões-esqueleto brilham enquanto as listas locais são lidas. As seções já aparecem no lugar final.', facts: [['esqueleto', 'Mesma altura dos cartões reais: miniatura de 72 px e três linhas.']] },
-    cooking: { title: 'Em preparo', desc: 'Os pratos que já estão no fogo. A miniatura solta vapor, a barra mostra o passo salvo e o botão “Continuar” reabre a receita nesse passo. “Concluir” leva à avaliação.', facts: [['vapor', 'Três fios sobem uma vez, escalonados em 0,8 s, e fica um fio parado (loops ambientes param em ~5 s).'], ['passo', '“Passo 4 de 7” em verde, com a barra grossa do onboarding.'], ['selo', 'Toque no selo para abrir a folha com a mensagem completa. Nos Tacos ela mostra o alerta “Compatibilidade não confirmada”.'], ['folha', 'Sobe de baixo em 0,3 s sobre um fundo verde translúcido; fecha em “Entendi”, no fundo ou com Esc.'], ['ações', '“Concluir” com contorno e “Continuar” verde, meio a meio, com 40 px.']] },
-    candidates: { title: 'Candidatas', desc: 'Os pratos aprovados em Descobrir que ainda não foram para o fogo. Toque em “Cozinhar”: a barra de download corre, o cartão voa até “Em preparo” e a seção troca sozinha.', facts: [['botão', 'Só um botão principal por tela: o da primeira candidata quando nada está em preparo. Os outros têm contorno.'], ['download', 'Barrinha lima de 4 px embaixo do botão “Baixando…”.'], ['voo', '0,5 s em arco até a aba “Em preparo”, que pulsa ao receber o prato.']] },
-    dloffline: { title: 'Baixar sem internet', desc: 'Toque em “Cozinhar” em qualquer candidata: o download falha e o cartão ganha uma minipanela queimada com o aviso. O prato continua na lista e o botão vira “Tentar novamente”, que agora funciona.', facts: [['aviso', '“PANELA QUEIMADA · Sem conexão. Tente de novo.”'], ['outros', '“Não deu para baixar” e “Este prato não está mais disponível” usam o mesmo formato.']] },
-    empty: { title: 'Vazia', desc: 'Nada em preparo e nenhuma candidata. A panela parece esquecida: cores desbotadas, uma teia de aranha embaixo da alça direita, entre a alça e a lateral da panela, uma aranhinha balançando no fio e poeira subindo devagar por alguns segundos, até tudo parar. Dá para entender que está vazia antes de ler o texto.', facts: [['texto', '“Nenhum prato ainda · Aprove pratos em Descobrir.”'], ['botão', '“Descobrir pratos”.']] },
-    failed: { title: 'Falha', desc: 'A leitura local falhou. A panela grande queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Algo deu errado · Tente de novo.”']] }
+    loading: { title: 'Carregando', desc: 'Três cartões-esqueleto brilham enquanto as listas locais são lidas; a faixa do plano também mostra dias-esqueleto. As seções já aparecem no lugar final.', facts: [['esqueleto', 'Mesma altura dos cartões reais: miniatura de 72 px e três linhas.'], ['leitor', 'Lista com `accessibilityState={{ busy: true }}` e “Carregando a cozinha” anunciado uma vez.']] },
+    cooking: { title: 'Em preparo', desc: 'Os pratos que já estão no fogo. A miniatura solta vapor, a barra mostra o passo salvo e o botão “Continuar” reabre a receita nesse passo. “Concluir” leva à avaliação. Nos Tacos, o alerta de compatibilidade aparece no próprio cartão.', facts: [
+      ['alerta', '“Compatibilidade não confirmada” no cartão, entre o prato e os botões, com contorno tijolo (texto 6,4:1, contorno 3,6:1). Texto fixo `FAIL_CLOSED_TITLE` (A06); o motivo continua na folha do selo.'],
+      ['cartão', 'O bloco do prato é um item só (`accessible`): `accessibilityLabel` “Pad Thai de Camarão, passo 4 de 7”. Com alerta: “Tacos de Carne com Salsa Fresca, passo 2 de 6. Compatibilidade não confirmada”. Miniatura, vapor e barra ficam ocultos para o leitor.'],
+      ['selo', 'Botão com `accessibilityLabel` “Alérgenos: verificado” (`sealAccessibilityLabel`) e `accessibilityHint` “Toque para ver detalhes”.'],
+      ['ações', '“Concluir” com contorno e “Continuar” verde, meio a meio, com 40 px de desenho e 48 dp de toque (`hitSlop`). No leitor citam o prato: “Continuar Pad Thai de Camarão”.'],
+      SR_SHEET, SR_TITLE, BIG_FONT,
+      ['vapor', 'Três fios sobem uma vez, escalonados em 0,8 s, e fica um fio parado (loops ambientes param em ~5 s).']] },
+    candidates: { title: 'Candidatas', desc: 'Os pratos aprovados em Descobrir que ainda não foram para o fogo. Toque em “Cozinhar”: a barra de download corre, o cartão voa até “Em preparo” e a seção troca sozinha.', facts: [['botão', 'Só um botão principal por tela: o da primeira candidata quando nada está em preparo. Os outros têm contorno.'], ['download', 'Barrinha lima de 4 px embaixo do botão “Baixando…”.'], ['leitor', 'Cartão lido como “Onigiri de Salmão Grelhado, Japonesa, 30 minutos”. Ao tocar em Cozinhar, o botão fica com `accessibilityState={{ busy: true }}` e o leitor anuncia “Baixando Onigiri de Salmão Grelhado”; ao terminar, “Abrindo a receita no passo 1”.'], ['voo', '0,5 s em arco até a aba “Em preparo”, que pulsa ao receber o prato.']] },
+    dloffline: { title: 'Baixar sem internet', desc: 'Toque em “Cozinhar” em qualquer candidata: o download falha e o cartão ganha uma minipanela queimada com o aviso. O prato continua na lista e o botão vira “Tentar novamente”, que agora funciona.', facts: [['aviso', '“PANELA QUEIMADA · Sem conexão. Tente de novo.”'], ['leitor', 'O aviso é anunciado assim que aparece (`accessibilityLiveRegion="assertive"` ou `announceForAccessibility`) e o foco fica no botão “Tentar novamente”.'], ['outros', '“Não deu para baixar” e “Este prato não está mais disponível” usam o mesmo formato.']] },
+    empty: { title: 'Vazia', desc: 'Nada em preparo e nenhuma candidata. A panela parece esquecida: cores desbotadas, uma teia de aranha embaixo da alça direita, entre a alça e a lateral da panela, uma aranhinha balançando no fio e poeira subindo devagar por alguns segundos, até tudo parar. Dá para entender que está vazia antes de ler o texto.', facts: [['texto', '“Nenhum prato ainda · Aprove pratos em Descobrir.”'], ['botão', '“Descobrir pratos”.'], ['leitor', 'A panela e a teia ficam ocultas; lê-se o título, o texto e o botão.']] },
+    failed: { title: 'Falha', desc: 'A leitura local falhou. A panela grande queima e “Tentar novamente” troca por uma nova antes de recarregar.', facts: [['texto', '“Algo deu errado · Tente de novo.”'], ['leitor', '“Algo deu errado. Tente de novo” anunciado como alerta.']] },
+
+    noplan: { title: 'Plano · Sem plano', desc: 'Nenhum plano contém hoje e não há plano futuro. No lugar da faixa, um convite. “Criar plano” abre a folha: duração Semana ou Quinzena e o dia de início (hoje por padrão, até 6 dias à frente).', facts: [['convite', '“Planeje seus pratos” + botão “Criar plano”. Mesma altura da faixa, então as seções não pulam.'], ['folha', '“Novo plano” · Duração: Semana | Quinzena · Começa: Hoje 30, Amanhã 1, Qua 2… · “Até domingo, 6 de dezembro” · botão “Criar plano” → “Criando…” → aviso “Plano criado”.'], ['dados', '`createPlan({ period: "week" | "fortnight", startDate })`; o fim sai de `computePlanEndDate` (início + 6 ou + 13). Períodos não se sobrepõem: se a API recusar (`rejected`), “Já existe um plano nessas datas.”'], ['foco', 'Ao criar, a folha fecha e o foco vai para o dia de início na faixa.']] },
+    withplan: { title: 'Plano · Com plano', desc: 'Plano de quinzena de 26/11 a 9/12. A faixa começa hoje (o que vier por último entre hoje e o início do plano) e rola com encaixe por dia até o fim do plano. Toque num dia para ver os pratos, reagendar, remover ou adicionar.', facts: [['faixa', '58 × 84 px por dia, rótulo “Hoje”, “Amanhã” ou dia da semana, com o número sempre embaixo. Hoje em verde, independente de lembretes. Faixa com 88 px no total.'], ['miniaturas', 'Até 3 por dia; com mais, 2 e “+N”. Dia vazio mostra um círculo tracejado. Prato cozinhado mostra um visto.'], PLAN_SR, ['folha do dia', 'Título com a data (“Segunda, 30 de novembro”), etiqueta “Hoje”/“Amanhã”, cada prato com “Reagendar” e “Remover”, e “Adicionar prato” no fim. Dia sem pratos: “Nada planejado.”'], ['remover', 'Pede confirmação na própria linha: “Tirar do plano?” · Cancelar | Remover → “Removendo…” → aviso “Removido do plano”.'], ['offline', 'Ler o plano funciona sem rede: a faixa vem da cópia local (`loadCurrentPlan`).']] },
+    emptyplan: { title: 'Plano · Plano vazio', desc: 'Existe um plano de semana começando hoje, ainda sem pratos. Cada dia mostra só o círculo tracejado. Toque num dia e em “Adicionar prato”.', facts: [['adicionar', 'Folha “Adicionar prato”: Voltar · Candidata (lista com miniatura e nome, uma escolha) · Dia (chips do período, já marcado o dia tocado) · botão “Adicionar” (desabilitado até escolher a candidata) → “Adicionando…” → volta ao dia escolhido com o aviso “Adicionado para quarta, 2”.'], ['sem candidatas', '“Nenhuma candidata. Aprove pratos em Descobrir.”'], ['leitor', 'Candidatas e dias como grupos de opção (`accessibilityRole="radio"` com `accessibilityState={{ checked }}`); o aviso de sucesso é anunciado.']] },
+    planloading: { title: 'Plano · Carregando', desc: 'A cópia local do plano ainda está sendo lida. Seis dias-esqueleto ocupam o lugar da faixa, com a mesma altura.', facts: [['leitor', 'Faixa com `accessibilityState={{ busy: true }}` e rótulo “Carregando o plano”.']] },
+    planoffline: { title: 'Plano · Sem rede (ação)', desc: 'O plano aparece normalmente, porque a leitura é local. A primeira escrita falha: adicionar, reagendar, remover ou criar mostram o aviso na própria folha e nada muda. Tocar de novo no mesmo botão funciona.', facts: [['aviso', '“PANELA QUEIMADA · Sem conexão. Nada mudou.”, logo acima do botão da ação (na remoção, dentro da linha).'], ['dados', 'Os casos de uso devolvem `offline` com um `retry`; o botão reenvia com o mesmo id e a mesma chave (`Idempotency-Key`/`opId`), então tocar duas vezes não duplica.'], ['leitor', 'O aviso é anunciado como alerta e o foco fica no botão da ação.']] },
+    planerror: { title: 'Plano · Erro', desc: 'A leitura local do plano falhou. A faixa vira uma linha curta com “Tentar de novo”; as seções e os cartões seguem funcionando.', facts: [['texto', '“Não deu para abrir o plano.” + link “Tentar de novo” (carrega e mostra a faixa).'], ['leitor', 'Anunciado como alerta; ao tentar de novo, “Carregando o plano”.']] },
+    pending: { title: 'Plano · Com pendentes', desc: 'Dois pratos de dias que já passaram não foram cozinhados. Antes de “Hoje” aparece o item “Pendentes”, com contorno tracejado, sem vermelho, sem número e sem “atrasado” (RN12, RNF09).', facts: [['pendentes', 'Folha “Pendentes” · “Pratos de dias que já passaram.” · cada prato com a data original, “Reagendar” e “Remover”. Quando o último sai, a folha fecha e o item some.'], ['reagendar', 'Folha “Reagendar”: Voltar · nome e data atual · Novo dia (chips do período a partir de hoje; o dia atual fica desabilitado) · “Mover” → “Movendo…” → aviso “Movido para sexta, 4”.'], ['leitor', '“Pendentes: pratos de dias que já passaram”, botão que abre a folha.']] },
+    future: { title: 'Plano · Futuro', desc: 'Nenhum plano contém hoje, mas há um começando na quinta, 3. A faixa começa no início dele, então “Hoje” não aparece; o primeiro dia é “Qui 3”.', facts: [['regra', '`loadCurrentPlan`: o plano que contém hoje; se não houver, o próximo futuro; senão, nenhum.'], ['adicionar', 'Os dias oferecidos são os do plano futuro.']] }
   };
 
   function setPreset(name) {
     timers.forEach(clearTimeout); timers = [];
     $('toast-slot').innerHTML = '';
+    if (sheet) { sheet.kill(); $('sheet-slot').innerHTML = ''; }
     seed();
     S.failDownloads = name === 'dloffline';
     S.view = ['loading', 'empty', 'failed'].includes(name) ? name : 'ready';
     S.segment = name === 'candidates' || name === 'dloffline' ? 'candidates' : 'cooking';
     if (name === 'empty') { S.cooking = []; S.candidates = []; }
+    S.plan = makePlan({ noplan: 'none', emptyplan: 'empty', pending: 'pending', future: 'future' }[name] || 'full');
+    S.planView = name === 'planloading' ? 'loading' : name === 'planerror' ? 'error' : 'ready';
+    S.netFails = name === 'planoffline' ? 1 : 0;
+    const st = $('plan').querySelector('.strip'); if (st) st.scrollLeft = 0;
     render();
     document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
     const sp = SPEC[name];
     $('spec-title').textContent = sp.title;
     $('spec-desc').textContent = sp.desc;
-    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+    $('spec-facts').innerHTML = sp.facts.map(([k, v]) => `<li><b>${k}</b><span>${v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>')}</span></li>`).join('');
   }
   document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.set)));
   setPreset('cooking');
