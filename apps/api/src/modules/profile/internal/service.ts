@@ -7,6 +7,7 @@ import type { ProfileLifecyclePort } from '../public/profile-lifecycle.js';
 import type {
   ProfilePantryAndUtensils,
   ProfileQueryPort,
+  ProfileRemindersDto,
   ProfileSummaryDto,
   RestrictionTypeDto,
 } from '../public/profile-query.js';
@@ -32,6 +33,12 @@ export interface ProfileStore {
   deleteData(accountId: string, tx: Tx): Promise<void>;
   lockUserForUpdate(accountId: string, tx: Tx): Promise<boolean>;
   updatePreferences(accountId: string, cuisineIds: readonly string[]): Promise<boolean>;
+  updateReminders(
+    accountId: string,
+    reminders: ProfileRemindersDto,
+    updatedAt: Date,
+    tx: Tx,
+  ): Promise<boolean>;
   getPreferences(accountId: string): Promise<readonly string[]>;
   getProfileSummary(accountId: string): Promise<ProfileSummaryDto>;
   listRestrictionTypes(): Promise<readonly RestrictionTypeDto[]>;
@@ -90,6 +97,22 @@ export class ProfileService
   async updatePreferences(accountId: string, cuisineIds: readonly string[]): Promise<void> {
     const deduplicated = [...new Set(cuisineIds)];
     const updated = await this.store.updatePreferences(accountId, deduplicated);
+    if (!updated) {
+      throw new ProblemError(notFoundProblem('Perfil não encontrado para a conta autenticada.'));
+    }
+  }
+
+  async setReminders(accountId: string, reminders: ProfileRemindersDto, tx: Tx): Promise<void> {
+    // US08 / RN13 / ADR-009: Replace all four reminder fields atomically inside `tx`, deduplicating
+    // `types` in first-seen order while keeping `types`/`frequency`/`time` intact when `active: false`.
+    const normalized: ProfileRemindersDto = {
+      active: reminders.active,
+      types: [...new Set(reminders.types)],
+      frequency: [...reminders.frequency],
+      time: reminders.time,
+    };
+
+    const updated = await this.store.updateReminders(accountId, normalized, this.clock(), tx);
     if (!updated) {
       throw new ProblemError(notFoundProblem('Perfil não encontrado para a conta autenticada.'));
     }

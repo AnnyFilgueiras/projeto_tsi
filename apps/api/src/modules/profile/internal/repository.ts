@@ -2,16 +2,26 @@ import { isAllergenCode } from '@panelada/allergen-rules/rules';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Tx } from '../../../shared/tx.js';
-import type {
-  ProfileSummaryDto,
-  ReminderType,
-  RestrictionTypeDto,
+import {
+  DEFAULT_PROFILE_REMINDERS,
+  DEFAULT_REMINDER_TIME,
+  type ProfileRemindersDto,
+  type ProfileSummaryDto,
+  type ReminderMoment,
+  type ReminderType,
+  type RestrictionTypeDto,
 } from '../public/profile-query.js';
 import { profileRestrictions, profileRestrictionTypes, profileUsers } from './schema.js';
 import type { ProfileStore, StoredUserRestriction } from './service.js';
 
-function isReminderType(value: string): value is ReminderType {
+const REMINDER_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isReminderType(value: unknown): value is ReminderType {
   return value === 'purchase' || value === 'preparation';
+}
+
+function isReminderMoment(value: unknown): value is ReminderMoment {
+  return value === 'on_day' || value === 'day_before' || value === 'two_days_before';
 }
 
 /**
@@ -56,6 +66,26 @@ export class DrizzleProfileRepository implements ProfileStore {
     return updated.length > 0;
   }
 
+  async updateReminders(
+    accountId: string,
+    reminders: ProfileRemindersDto,
+    updatedAt: Date,
+    tx: Tx,
+  ): Promise<boolean> {
+    const updated = await tx
+      .update(profileUsers)
+      .set({
+        reminderActive: reminders.active,
+        reminderTypes: [...reminders.types],
+        reminderFrequency: [...reminders.frequency],
+        reminderTime: reminders.time,
+        updatedAt,
+      })
+      .where(eq(profileUsers.id, accountId))
+      .returning({ id: profileUsers.id });
+    return updated.length > 0;
+  }
+
   async getPreferences(accountId: string): Promise<readonly string[]> {
     const rows = await this.db
       .select({ culinaryPreferences: profileUsers.culinaryPreferences })
@@ -72,22 +102,39 @@ export class DrizzleProfileRepository implements ProfileStore {
         reminderActive: profileUsers.reminderActive,
         reminderTypes: profileUsers.reminderTypes,
         reminderFrequency: profileUsers.reminderFrequency,
+        reminderTime: profileUsers.reminderTime,
       })
       .from(profileUsers)
       .where(eq(profileUsers.id, accountId))
       .limit(1);
 
     if (!row) {
-      return { culinaryPreferences: [] };
+      return {
+        culinaryPreferences: [],
+        reminders: DEFAULT_PROFILE_REMINDERS,
+      };
     }
+
+    const types = Array.isArray(row.reminderTypes)
+      ? [...new Set(row.reminderTypes.filter(isReminderType))]
+      : [...DEFAULT_PROFILE_REMINDERS.types];
+    const validFrequency = Array.isArray(row.reminderFrequency)
+      ? [...new Set(row.reminderFrequency.filter(isReminderMoment))]
+      : [];
+    const frequency =
+      validFrequency.length > 0 ? validFrequency : [...DEFAULT_PROFILE_REMINDERS.frequency];
+    const time = REMINDER_TIME_PATTERN.test(row.reminderTime)
+      ? row.reminderTime
+      : DEFAULT_REMINDER_TIME;
 
     return {
       ...(row.name !== null ? { name: row.name } : {}),
       culinaryPreferences: row.culinaryPreferences,
       reminders: {
         active: row.reminderActive,
-        types: row.reminderTypes.filter(isReminderType),
-        ...(row.reminderFrequency !== null ? { frequency: row.reminderFrequency } : {}),
+        types,
+        frequency,
+        time,
       },
     };
   }

@@ -10,18 +10,36 @@ export interface ProfilePantryAndUtensils {
   readonly utensilIds: readonly string[];
 }
 
-export type ReminderType = 'purchase' | 'preparation';
+export const REMINDER_TYPES = ['purchase', 'preparation'] as const;
+export type ReminderType = (typeof REMINDER_TYPES)[number];
+
+export const REMINDER_MOMENTS = ['on_day', 'day_before', 'two_days_before'] as const;
+export type ReminderMoment = (typeof REMINDER_MOMENTS)[number];
+
+export const DEFAULT_REMINDER_TIME = '09:00';
 
 export interface ProfileRemindersDto {
   readonly active: boolean;
   readonly types: readonly ReminderType[];
-  readonly frequency?: string;
+  readonly frequency: readonly ReminderMoment[];
+  readonly time: string;
 }
+
+/**
+ * Default reminder preferences returned for accounts before any `reminders.set` operation
+ * (US08, RN13, RNF07, ADR-009).
+ */
+export const DEFAULT_PROFILE_REMINDERS: ProfileRemindersDto = {
+  active: false,
+  types: ['preparation'],
+  frequency: ['on_day'],
+  time: DEFAULT_REMINDER_TIME,
+};
 
 export interface ProfileSummaryDto {
   readonly name?: string;
   readonly culinaryPreferences: readonly string[];
-  readonly reminders?: ProfileRemindersDto;
+  readonly reminders: ProfileRemindersDto;
 }
 
 export interface RestrictionTypeDto {
