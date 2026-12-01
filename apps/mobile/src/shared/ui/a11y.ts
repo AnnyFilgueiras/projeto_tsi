@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 // A focus move right after a mount or a modal opening is dropped by TalkBack while the view is
@@ -20,7 +20,22 @@ export function focusAccessibility(ref: RefObject<unknown>, delayMs = FOCUS_DELA
   return () => clearTimeout(timer);
 }
 
-/** Speaks a short status the screen does not otherwise put in focus ("Baixando Onigiri…"). */
+/**
+ * Status messages (WCAG 4.1.3): spoken by TalkBack/VoiceOver without moving the focus ("Baixando
+ * Onigiri…"). A no-op when no screen reader is on or `message` is empty.
+ */
 export function announce(message: string): void {
-  AccessibilityInfo.announceForAccessibility(message);
+  if (message) AccessibilityInfo.announceForAccessibility(message);
+}
+
+/**
+ * Announces `message` each time it changes, but not on mount: arriving on a screen is announced
+ * by its focused title, and repeating the status there would talk over it.
+ */
+export function useAnnounceOnChange(message: string | null): void {
+  const previous = useRef(message);
+  useEffect(() => {
+    if (message !== previous.current && message) announce(message);
+    previous.current = message;
+  }, [message]);
 }

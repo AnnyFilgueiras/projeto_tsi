@@ -35,7 +35,7 @@ export function usePotFlow(status: PotStatus, { size = 'hero' }: PotFlowOptions 
 
   useEffect(() => {
     if (state === 'swap') {
-      const timer = setTimeout(() => enter('loading'), swapMs);
+      const timer = setTimeout(() => enter(target), swapMs);
       return () => clearTimeout(timer);
     }
     if (state === target) return;

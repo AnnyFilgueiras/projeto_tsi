@@ -92,8 +92,8 @@ describe('Culinary preferences (RN10)', () => {
     );
 
     expect(await repository(offlineFetch).listCuisines()).toEqual([
-      { id: FR, name: 'Francesa' },
-      { id: TH, name: 'Tailandesa' },
+      { id: FR, name: 'Francesa', continents: ['europa'] },
+      { id: TH, name: 'Tailandesa', continents: ['asia'] },
     ]);
   });
 

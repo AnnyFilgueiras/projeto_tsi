@@ -78,13 +78,11 @@ describe('usePotFlow (PANELA.md §5)', () => {
     expect(result.current.state).toBe('loading');
   });
 
-  it('after the swap, a request that failed again burns only at the end of a full cycle', () => {
+  it('after the swap, a request that already failed burns immediately instead of loading again', () => {
     const { result } = setup('failed');
     act(() => result.current.retry());
-    advance(2000);
-    expect(result.current.state).toBe('loading');
-    advance(3399);
-    expect(result.current.state).toBe('loading');
+    advance(1999);
+    expect(result.current.state).toBe('swap');
     advance(1);
     expect(result.current.state).toBe('burnt');
   });

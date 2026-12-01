@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   borderWidth,
@@ -14,16 +15,25 @@ export interface CheckboxProps {
   readonly label: string;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
+  readonly disabled?: boolean;
   readonly testID?: string;
 }
 
-/** Labelled checkbox; the whole row is the touch target (≥ 48 dp, §1.6). */
-export function Checkbox({ label, checked, onChange, testID }: CheckboxProps) {
+/**
+ * Labelled checkbox; the whole row is the touch target (≥ 48 dp, §1.6). The ref lets a screen move
+ * the screen-reader focus to it (the onboarding consent after a blocked save).
+ */
+export const Checkbox = forwardRef<View, CheckboxProps>(function Checkbox(
+  { label, checked, onChange, disabled = false, testID },
+  ref,
+) {
   return (
     <Pressable
-      onPress={() => onChange(!checked)}
+      ref={ref}
+      onPress={disabled ? undefined : () => onChange(!checked)}
+      disabled={disabled}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
       accessibilityLabel={label}
       style={styles.row}
       testID={testID}
@@ -34,7 +44,7 @@ export function Checkbox({ label, checked, onChange, testID }: CheckboxProps) {
       <Text style={styles.label}>{label}</Text>
     </Pressable>
   );
-}
+});
 
 const BOX = 24;
 

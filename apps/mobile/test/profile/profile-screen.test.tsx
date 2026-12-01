@@ -13,8 +13,8 @@ import { ProfileScreen } from '../../src/features/profile/ui/ProfileScreen';
 import { SCOPE_BANNER_TEXT } from '../../src/shared/ui/allergen/copy';
 
 const CONSENT_AT = new Date(2026, 10, 23, 14, 5);
-const FR = { id: 'c-fr', name: 'Francesa' };
-const TH = { id: 'c-th', name: 'Tailandesa' };
+const FR = { id: 'c-fr', name: 'Francesa', continents: ['europe'] };
+const TH = { id: 'c-th', name: 'Tailandesa', continents: ['asia'] };
 const OFFLINE_RETRY = { operation: {} as never };
 
 /**

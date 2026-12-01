@@ -1,6 +1,8 @@
 export interface CuisineOption {
   readonly id: string;
   readonly name: string;
+  /** Continent codes of the download set (`europe`, `asia`…); shown as the cuisine's region. */
+  readonly continents: readonly string[];
 }
 
 export type SavePreferencesResult = 'saved' | 'unavailable';

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { illustration as ink } from '../../theme';
@@ -437,13 +437,19 @@ export function Pot({ state, size = 'hero', accessibilityLabel, testID }: PotPro
   const reduced = useReducedMotionSetting();
   const hero = size === 'hero';
   const drawing = hero ? HERO : MINI;
-  const clocks = useRef<Clocks>({
-    main: new Animated.Value(0),
-    flicker: new Animated.Value(0),
-    smoke: new Animated.Value(0),
-    burn: new Animated.Value(0),
-    flame: new Animated.Value(0),
-  }).current;
+  // Flame transitions smoothly across states (off ↔ lit ↔ low); the other clocks start fresh per
+  // state so frame 1 never reads the previous state's progress before `playState` runs in useEffect.
+  const flame = useRef(new Animated.Value(0)).current;
+  const clocks = useMemo<Clocks>(
+    () => ({
+      main: new Animated.Value(0),
+      flicker: new Animated.Value(0),
+      smoke: new Animated.Value(0),
+      burn: new Animated.Value(0),
+      flame,
+    }),
+    [state, size, flame],
+  );
   // Until the setting is known (null) the pot stays still, so it never starts and then stops.
   const animate = reduced === false;
 
@@ -467,43 +473,81 @@ export function Pot({ state, size = 'hero', accessibilityLabel, testID }: PotPro
         importantForAccessibility: 'no-hide-descendants' as const,
       };
 
+  const [heroWidth, setHeroWidth] = useState(280);
+  const showSmoke = partsFor(state, size).smoke;
+
   return (
-    <View pointerEvents="none" style={styles[size]} testID={testID} {...a11y}>
-      <Svg width="100%" height="100%" viewBox={drawing.viewBox}>
-        {hero ? <HeroPot motion={motion} /> : <MiniPot motion={motion} />}
-      </Svg>
+    <View
+      pointerEvents="none"
+      style={styles[size]}
+      onLayout={hero ? (e) => setHeroWidth(e.nativeEvent.layout.width) : undefined}
+      testID={testID}
+      {...a11y}
+    >
+      {hero ? (
+        <HeroPot motion={motion} showSmoke={showSmoke} unit={heroWidth / 320} />
+      ) : (
+        <Svg width="100%" height="100%" viewBox={drawing.viewBox}>
+          <MiniPot motion={motion} showSmoke={showSmoke} />
+        </Svg>
+      )}
     </View>
   );
 }
 
-function lidProps(lid: LidMotion, drawing: Drawing) {
-  const [originX, originY] = lid.pivot === 'left' ? drawing.lidHinge : drawing.lidCenter;
-  return {
-    translateX: lid.translateX,
-    translateY: lid.translateY,
-    rotation: lid.rotation,
-    originX,
-    originY,
-  };
+/**
+ * Positions the lid's pivot at (0, 0) using static outer/inner groups so the animated group never
+ * relies on `originX`/`originY` — `react-native-svg`'s `G.setNativeProps` only receives animated
+ * props from RN `Animated`, which dropped static origins and caused the lid to snap/glitch.
+ */
+function LidGroup({
+  lid,
+  drawing,
+  children,
+}: {
+  lid: LidMotion;
+  drawing: Drawing;
+  children: ReactNode;
+}) {
+  const [ox, oy] = lid.pivot === 'left' ? drawing.lidHinge : drawing.lidCenter;
+  return (
+    <G translateX={ox} translateY={oy}>
+      <AnimatedG translateX={lid.translateX} translateY={lid.translateY} rotation={lid.rotation}>
+        <G translateX={-ox} translateY={-oy}>
+          {children}
+        </G>
+      </AnimatedG>
+    </G>
+  );
 }
 
-function Smoke({ motion, drawing }: { motion: PotMotion; drawing: Drawing }) {
+function Smoke({
+  motion,
+  drawing,
+  visible,
+}: {
+  motion: PotMotion;
+  drawing: Drawing;
+  visible: boolean;
+}) {
+  if (!visible) return null;
   return (
     <AnimatedG opacity={motion.smokeOpacity} fill={ink.smoke}>
       {drawing.smoke.map(([cx, cy, r], i) => {
         const puffMotion = motion.smoke[i] ?? HIDDEN;
+        // Place the circle at (0, 0) inside a translated group so `scale` always grows around the
+        // puff's center instead of relying on `originX`/`originY` on an animated G (Fabric).
         return (
-          <AnimatedG
-            key={i}
-            opacity={puffMotion.opacity}
-            translateX={puffMotion.translateX ?? 0}
-            translateY={puffMotion.translateY}
-            scale={puffMotion.scale ?? 1}
-            originX={cx}
-            originY={cy}
-          >
-            <Circle cx={cx} cy={cy} r={r} />
-          </AnimatedG>
+          <G key={i} translateX={cx} translateY={cy}>
+            <AnimatedG
+              opacity={puffMotion.opacity}
+              translateX={puffMotion.translateX ?? 0}
+              translateY={puffMotion.translateY}
+              scale={puffMotion.scale ?? 1}
+            >
+              <Circle cx={0} cy={0} r={r} />
+            </AnimatedG>
+          </G>
         );
       })}
     </AnimatedG>
@@ -559,109 +603,176 @@ const FLAMES = [
   },
 ];
 
-/** Hero drawing, from docs/fase3/prototipo-ux02-refatoracao/01-tela-inicial.html. */
-function HeroPot({ motion }: { motion: PotMotion }) {
+function px(value: Num, unit: number): number | Animated.AnimatedMultiplication<number> {
+  return typeof value === 'number' ? value * unit : Animated.multiply(value, unit);
+}
+
+function deg(value: Num): string | Animated.AnimatedInterpolation<string> {
+  return typeof value === 'number'
+    ? `${value}deg`
+    : value.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] });
+}
+
+/**
+ * Hero drawing, from docs/fase3/prototipo-ux02-refatoracao/01-tela-inicial.html. Moving layers
+ * (pot swap, lid, mitt) use `Animated.View` over static `<Svg>`s so Android Fabric never drops
+ * frames via `RNSVGGroup.setNativeProps`.
+ */
+function HeroPot({
+  motion,
+  showSmoke,
+  unit,
+}: {
+  motion: PotMotion;
+  showSmoke: boolean;
+  unit: number;
+}) {
+  const [ox, oy] = motion.lid.pivot === 'left' ? HERO.lidHinge : HERO.lidCenter;
+
+  // Memoize derived Animated nodes so parent re-renders never detach/reattach listeners mid-frame.
+  const potTransform = useMemo(
+    () => ({ transform: [{ translateX: px(motion.potX, unit) }] }),
+    [motion.potX, unit],
+  );
+  const lidTransform = useMemo(
+    () => ({
+      transformOrigin: [ox * unit, oy * unit, 0] as [number, number, number],
+      transform: [
+        { translateX: px(motion.lid.translateX, unit) },
+        { translateY: px(motion.lid.translateY, unit) },
+        { rotate: deg(motion.lid.rotation) },
+      ],
+    }),
+    [motion.lid.translateX, motion.lid.translateY, motion.lid.rotation, ox, oy, unit],
+  );
+  const mittTransform = useMemo(
+    () => ({
+      transform: [{ translateX: px(motion.mittX, unit) }, { translateY: px(motion.mittY, unit) }],
+    }),
+    [motion.mittX, motion.mittY, unit],
+  );
+
   return (
     <>
-      <Defs>
-        <LinearGradient
-          id="pot-burn-hero"
-          x1="0"
-          y1="150"
-          x2="0"
-          y2="248"
-          gradientUnits="userSpaceOnUse"
-        >
-          <Stop offset="0" stopColor={ink.burnt} stopOpacity={0} />
-          <Stop offset="0.55" stopColor={ink.burnt} stopOpacity={0.3} />
-          <Stop offset="1" stopColor={ink.burnt} stopOpacity={0.75} />
-        </LinearGradient>
-      </Defs>
-      <Ellipse cx={160} cy={282} rx={118} ry={9} fill={ink.stove} opacity={0.12} />
+      <Svg width="100%" height="100%" viewBox={HERO.viewBox} style={StyleSheet.absoluteFill}>
+        <Ellipse cx={160} cy={282} rx={118} ry={9} fill={ink.stove} opacity={0.12} />
 
-      {/* flame: stove fire, hero only */}
-      <G translateY={262}>
-        {FLAMES.map((flame) => (
-          <G key={flame.x} translateX={flame.x}>
-            <AnimatedG scale={motion.flame} opacity={motion.flameOpacity}>
-              <Path d={flame.outer} fill={ink.flameOuter} />
-              <AnimatedG scaleX={motion.flickerX} scaleY={motion.flickerY}>
-                <Path d={flame.inner} fill={ink.flameInner} />
+        {/* flame: stove fire, hero only */}
+        <G translateY={262}>
+          {FLAMES.map((flame) => (
+            <G key={flame.x} translateX={flame.x}>
+              <AnimatedG scale={motion.flame} opacity={motion.flameOpacity}>
+                <Path d={flame.outer} fill={ink.flameOuter} />
+                <AnimatedG scaleX={motion.flickerX} scaleY={motion.flickerY}>
+                  <Path d={flame.inner} fill={ink.flameInner} />
+                </AnimatedG>
               </AnimatedG>
-            </AnimatedG>
-          </G>
-        ))}
-      </G>
-      <Rect x={92} y={262} width={136} height={10} rx={5} fill={ink.stove} />
-      <Rect x={104} y={254} width={8} height={10} rx={2} fill={ink.stove} />
-      <Rect x={208} y={254} width={8} height={10} rx={2} fill={ink.stove} />
+            </G>
+          ))}
+        </G>
+        <Rect x={92} y={262} width={136} height={10} rx={5} fill={ink.stove} />
+        <Rect x={104} y={254} width={8} height={10} rx={2} fill={ink.stove} />
+        <Rect x={208} y={254} width={8} height={10} rx={2} fill={ink.stove} />
+      </Svg>
 
-      <AnimatedG translateX={motion.potX}>
-        {/* handles, body, band, burn, rim */}
-        <Rect x={28} y={136} width={38} height={15} rx={7.5} fill={ink.potRim} />
-        <Rect x={254} y={136} width={38} height={15} rx={7.5} fill={ink.potRim} />
-        <Path d={HERO_BODY} fill={ink.potBody} />
-        <Rect x={69} y={152} width={182} height={14} fill={ink.potBand} />
-        <Path
-          d="M93,178 L96,226"
-          fill="none"
-          stroke={ink.shine}
-          strokeOpacity={0.4}
-          strokeWidth={7}
-          strokeLinecap="round"
-        />
-        <AnimatedG opacity={motion.burn}>
-          <Path d={HERO_BODY} fill="url(#pot-burn-hero)" />
-        </AnimatedG>
-        <Rect x={58} y={118} width={204} height={14} rx={7} fill={ink.potRim} />
-
-        {/* lid */}
-        <AnimatedG {...lidProps(motion.lid, HERO)}>
-          <Path d="M72,118 Q74,84 160,82 Q246,84 248,118 Z" fill={ink.potBody} />
+      <Animated.View collapsable={false} style={[StyleSheet.absoluteFill, potTransform]}>
+        <Svg width="100%" height="100%" viewBox={HERO.viewBox} style={StyleSheet.absoluteFill}>
+          {/* handles, body, band, rim */}
+          <Rect x={28} y={136} width={38} height={15} rx={7.5} fill={ink.potRim} />
+          <Rect x={254} y={136} width={38} height={15} rx={7.5} fill={ink.potRim} />
+          <Path d={HERO_BODY} fill={ink.potBody} />
+          <Rect x={69} y={152} width={182} height={14} fill={ink.potBand} />
           <Path
-            d="M100,108 Q112,94 134,90"
+            d="M93,178 L96,226"
             fill="none"
             stroke={ink.shine}
             strokeOpacity={0.4}
-            strokeWidth={6}
+            strokeWidth={7}
             strokeLinecap="round"
           />
-          <Rect x={64} y={113} width={192} height={9} rx={4.5} fill={ink.potRim} />
-          <Rect x={154} y={74} width={12} height={10} rx={2} fill={ink.potRim} />
-          <Rect x={144} y={64} width={32} height={15} rx={7.5} fill={ink.potRim} />
-        </AnimatedG>
+          <Rect x={58} y={118} width={204} height={14} rx={7} fill={ink.potRim} />
+        </Svg>
 
-        {/* steam is drawn after the lid so it rises in front of it */}
-        <Steam motion={motion} paths={HERO_STEAM} width={5} opacity={0.35} />
-        <Smoke motion={motion} drawing={HERO} />
-      </AnimatedG>
+        {/* burn overlay */}
+        <Animated.View
+          collapsable={false}
+          style={[StyleSheet.absoluteFill, { opacity: motion.burn }]}
+        >
+          <Svg width="100%" height="100%" viewBox={HERO.viewBox}>
+            <Defs>
+              <LinearGradient
+                id="pot-burn-hero"
+                x1="0"
+                y1="150"
+                x2="0"
+                y2="248"
+                gradientUnits="userSpaceOnUse"
+              >
+                <Stop offset="0" stopColor={ink.burnt} stopOpacity={0} />
+                <Stop offset="0.55" stopColor={ink.burnt} stopOpacity={0.3} />
+                <Stop offset="1" stopColor={ink.burnt} stopOpacity={0.75} />
+              </LinearGradient>
+            </Defs>
+            <Path d={HERO_BODY} fill="url(#pot-burn-hero)" />
+          </Svg>
+        </Animated.View>
+
+        <Svg width="100%" height="100%" viewBox={HERO.viewBox} style={StyleSheet.absoluteFill}>
+          <Smoke motion={motion} drawing={HERO} visible={showSmoke} />
+        </Svg>
+
+        {/* lid */}
+        <Animated.View collapsable={false} style={[StyleSheet.absoluteFill, lidTransform]}>
+          <Svg width="100%" height="100%" viewBox={HERO.viewBox}>
+            <Path d="M72,118 Q74,84 160,82 Q246,84 248,118 Z" fill={ink.potBody} />
+            <Path
+              d="M100,108 Q112,94 134,90"
+              fill="none"
+              stroke={ink.shine}
+              strokeOpacity={0.4}
+              strokeWidth={6}
+              strokeLinecap="round"
+            />
+            <Rect x={64} y={113} width={192} height={9} rx={4.5} fill={ink.potRim} />
+            <Rect x={154} y={74} width={12} height={10} rx={2} fill={ink.potRim} />
+            <Rect x={144} y={64} width={32} height={15} rx={7.5} fill={ink.potRim} />
+          </Svg>
+        </Animated.View>
+      </Animated.View>
 
       {/* mitt + arm: fingertips land on the knob at (172, 71) */}
-      <G translateX={170} translateY={71}>
-        <AnimatedG translateX={motion.mittX} translateY={motion.mittY}>
-          <Rect x={60} y={-13} width={200} height={26} rx={4} fill={ink.arm} />
-          <Ellipse
-            cx={24}
-            cy={-15}
-            rx={11}
-            ry={7}
-            fill={ink.mitt}
-            rotation={-28}
-            originX={24}
-            originY={-15}
-          />
-          <Rect x={-4} y={-15} width={56} height={30} rx={15} fill={ink.mitt} />
-          <Path
-            d="M8,1 H40"
-            stroke={ink.shine}
-            strokeWidth={2}
-            strokeDasharray="3 4"
-            strokeLinecap="round"
-            opacity={0.7}
-          />
-          <Rect x={48} y={-18} width={16} height={36} rx={5} fill={ink.mittCuff} />
-        </AnimatedG>
-      </G>
+      <Animated.View collapsable={false} style={[StyleSheet.absoluteFill, mittTransform]}>
+        <Svg width="100%" height="100%" viewBox={HERO.viewBox}>
+          <G translateX={170} translateY={71}>
+            <Rect x={60} y={-13} width={200} height={26} rx={4} fill={ink.arm} />
+            <Ellipse
+              cx={24}
+              cy={-15}
+              rx={11}
+              ry={7}
+              fill={ink.mitt}
+              rotation={-28}
+              originX={24}
+              originY={-15}
+            />
+            <Rect x={-4} y={-15} width={56} height={30} rx={15} fill={ink.mitt} />
+            <Path
+              d="M8,1 H40"
+              stroke={ink.shine}
+              strokeWidth={2}
+              strokeDasharray="3 4"
+              strokeLinecap="round"
+              opacity={0.7}
+            />
+            <Rect x={48} y={-18} width={16} height={36} rx={5} fill={ink.mittCuff} />
+          </G>
+        </Svg>
+      </Animated.View>
+
+      {/* steam is drawn after the mitt so the rising wisps stay in front of the hand */}
+      <Svg width="100%" height="100%" viewBox={HERO.viewBox} style={StyleSheet.absoluteFill}>
+        <Steam motion={motion} paths={HERO_STEAM} width={5} opacity={0.35} />
+      </Svg>
     </>
   );
 }
@@ -669,7 +780,7 @@ function HeroPot({ motion }: { motion: PotMotion }) {
 const MINI_BODY = 'M10 24h44l-2 22q-.5 4-4.5 4h-31q-4 0-4.5-4Z';
 
 /** Mini drawing (mini and rider), from MINI_POT in 02-restricoes.html. */
-function MiniPot({ motion }: { motion: PotMotion }) {
+function MiniPot({ motion, showSmoke }: { motion: PotMotion; showSmoke: boolean }) {
   return (
     <>
       <Defs>
@@ -702,17 +813,17 @@ function MiniPot({ motion }: { motion: PotMotion }) {
           <Path d={MINI_BODY} fill="url(#pot-burn-mini)" />
         </AnimatedG>
         <Rect x={8} y={21} width={48} height={4} rx={2} fill={ink.potRim} />
-        <AnimatedG {...lidProps(motion.lid, MINI)}>
+        <LidGroup lid={motion.lid} drawing={MINI}>
           <Path d="M12 22q1-10 20-11 19 1 20 11Z" fill={ink.potBody} />
           <Rect x={28} y={7} width={8} height={5} rx={2.5} fill={ink.potRim} />
-        </AnimatedG>
+        </LidGroup>
         <Steam
           motion={motion}
           paths={['M26 14c-3-3 3-5 0-8', 'M38 14c-3-3 3-5 0-8']}
           width={2}
           opacity={0.45}
         />
-        <Smoke motion={motion} drawing={MINI} />
+        <Smoke motion={motion} drawing={MINI} visible={showSmoke} />
       </AnimatedG>
     </>
   );
