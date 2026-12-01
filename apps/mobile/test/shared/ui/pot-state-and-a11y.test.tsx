@@ -11,6 +11,7 @@ import {
   ProgressBar,
   announce,
 } from '../../../src/shared/ui';
+import { forgottenSceneAt } from '../../../src/shared/ui/pot/ForgottenPot';
 
 function mockReduceMotion(enabled: boolean) {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(enabled);
@@ -120,6 +121,25 @@ describe('ForgottenPot', () => {
     const pot = screen.getByTestId('forgotten', { includeHiddenElements: true });
     expect(pot.props.importantForAccessibility).toBe('no-hide-descendants');
     expect(pot.props.pointerEvents).toBe('none');
+  });
+
+  // Regression (UX-02F review): the silk floated off the handle and ran through the spider.
+  it('keeps the silk tied to the spider for the whole scene and ends still', () => {
+    const ANCHOR_Y = 30.2;
+    const SILK_END_Y = 41;
+    const BODY_Y = 42;
+    for (let step = 0; step <= 100; step += 1) {
+      const { silk, bob } = forgottenSceneAt(step / 100);
+      const silkEnd = ANCHOR_Y + (SILK_END_Y - ANCHOR_Y) * silk;
+      // The thread reaches the spider's head (body - 1.4) and never passes its body.
+      expect(silkEnd).toBeGreaterThanOrEqual(BODY_Y + bob - 1.4);
+      expect(silkEnd).toBeLessThanOrEqual(BODY_Y + bob);
+    }
+    const end = forgottenSceneAt(1);
+    expect(end.swing).toBeCloseTo(0);
+    expect(end.bob).toBeCloseTo(0);
+    expect(end.silk).toBeCloseTo(1);
+    expect(forgottenSceneAt(null)).toMatchObject({ swing: 0, bob: 0, silk: 1 });
   });
 });
 
