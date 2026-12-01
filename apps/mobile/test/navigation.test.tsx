@@ -400,7 +400,7 @@ async function journeyDependencies(db: FakeLocalDatabase, requests: RecordedRequ
       {
         prepareAccount: async () => 'ready' as const,
         registerRestrictions: createRegisterRestrictions({ enqueuer, now: () => NOW }),
-        listCuisines: async () => [{ id: ITALIAN, name: 'Italiana' }],
+        listCuisines: async () => [{ id: ITALIAN, name: 'Italiana', continents: ['europe'] }],
         saveCulinaryPreferences: async () => 'saved' as const,
         readProfile: createProfileRepository(db).read,
         revokeRestriction: createRevokeRestriction({ enqueuer }),
@@ -464,8 +464,8 @@ describe('Onda 1A happy journey (#86, A02)', () => {
     fireEvent.press(
       screen.getByRole('checkbox', { name: 'Concordo com o uso das minhas restrições' }),
     );
-    await press('Salvar e continuar');
-    await press('Pular');
+    await press(/^Salvar e continuar/);
+    await press('Ver todas as sugestões');
 
     // Discover: "Quero cozinhar" puts a dot on the Kitchen tab.
     expect(await screen.findByText('Spaghetti Aglio e Olio')).toBeTruthy();

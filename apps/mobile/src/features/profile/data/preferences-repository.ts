@@ -26,9 +26,15 @@ export function createPreferencesRepository(
         'SELECT data FROM catalog_index_local WHERE id = 1',
       );
       if (!row) return [];
-      const index = JSON.parse(row.data) as { cuisines?: readonly CuisineOption[] };
+      const index = JSON.parse(row.data) as {
+        cuisines?: readonly { id: string; name: string; continents?: readonly string[] }[];
+      };
       return (index.cuisines ?? [])
-        .map(({ id, name }) => ({ id, name }))
+        .map(({ id, name, continents }): CuisineOption => ({
+          id,
+          name,
+          continents: continents ?? [],
+        }))
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     },
 

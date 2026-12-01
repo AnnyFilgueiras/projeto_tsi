@@ -1,12 +1,17 @@
 // Presentational component library (UX-01 "Componentes"). Props in, callbacks out: no imports
 // from features/ or core/. Adding a component = new file + export here.
-export { announce, focusAccessibility } from './a11y';
+export { announce, focusAccessibility, useAnnounceOnChange } from './a11y';
 export { ActionIconButton, type ActionIconButtonProps } from './ActionIconButton';
 export { ActionSheet, type ActionSheetProps } from './ActionSheet';
 export { AllergenScopeBanner, type AllergenScopeBannerProps } from './allergen/AllergenScopeBanner';
 export { AllergenSeal, type AllergenSealProps } from './allergen/AllergenSeal';
 export { AllergenTag } from './allergen/AllergenTag';
 export { FAIL_CLOSED_TITLE, failClosedReasonText } from './allergen/copy';
+export {
+  ALLERGEN_GROUP_ICONS,
+  AllergenGroupIcon,
+  type AllergenGroupIconProps,
+} from './allergen/group-icons';
 export { FailClosedAlert, type FailClosedAlertProps } from './allergen/FailClosedAlert';
 export { FailClosedNotice } from './allergen/FailClosedNotice';
 export {
@@ -14,12 +19,22 @@ export {
   ALLERGEN_LABELS,
   allergenLabel,
   type AllergenGroup,
+  type AllergenLabel,
 } from './allergen/labels';
 export { BadgeIcon, type BadgeIconProps } from './BadgeIcon';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
+export {
+  CUISINE_ORIGINS,
+  CuisineFlag,
+  FLAG_HEIGHT,
+  FLAG_WIDTH,
+  cuisineOrigin,
+  regionLabel,
+  type CuisineOrigin,
+} from './cuisine-origins';
 export { DishThumb, type DishThumbProps } from './DishThumb';
 export { FieldLabel, type FieldLabelProps } from './FieldLabel';
 export { useAppFonts } from './useAppFonts';
@@ -43,6 +58,7 @@ export {
   ForgottenPot,
   type ForgottenPotProps,
   POT_COPY,
+  POT_MOTION,
   Pot,
   type PotFlow,
   type PotProps,
@@ -54,6 +70,7 @@ export {
 } from './pot';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { RemovableChip, type RemovableChipProps } from './RemovableChip';
+export { SelectableRow, type SelectableRowProps } from './SelectableRow';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export {
   SegmentedControl,
