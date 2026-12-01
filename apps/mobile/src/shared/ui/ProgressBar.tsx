@@ -8,11 +8,17 @@ export interface ProgressBarProps {
   readonly value: number;
   /** e.g. "Culinária francesa: 33%". */
   readonly accessibilityLabel: string;
+  /** Track height in dp; thicker where the bar is the main signal (Cozinha cards use 8). */
+  readonly thickness?: number;
 }
 
 const TRACK_HEIGHT = 6;
 
-export function ProgressBar({ value, accessibilityLabel }: ProgressBarProps) {
+export function ProgressBar({
+  value,
+  accessibilityLabel,
+  thickness = TRACK_HEIGHT,
+}: ProgressBarProps) {
   const clamped = Math.min(1, Math.max(0, value));
   const reduced = useReducedMotion();
   const fill = useRef(new Animated.Value(clamped)).current;
@@ -35,7 +41,7 @@ export function ProgressBar({ value, accessibilityLabel }: ProgressBarProps) {
 
   return (
     <View
-      style={styles.track}
+      style={[styles.track, { height: thickness }]}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
@@ -48,7 +54,6 @@ export function ProgressBar({ value, accessibilityLabel }: ProgressBarProps) {
 
 const styles = StyleSheet.create({
   track: {
-    height: TRACK_HEIGHT,
     overflow: 'hidden',
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceAlt,

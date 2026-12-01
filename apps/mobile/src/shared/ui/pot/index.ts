@@ -1,4 +1,5 @@
 export { POT_COPY } from './copy';
+export { ForgottenPot, type ForgottenPotProps } from './ForgottenPot';
 export { Pot, type PotProps } from './Pot';
 export { POT_MOTION, ambientIterations, loadingCycleMs, swapDurationMs } from './pot-motion';
 export {

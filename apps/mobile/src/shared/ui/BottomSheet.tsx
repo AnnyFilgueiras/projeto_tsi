@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, elevation, radius, spacing, typography } from '../theme';
+import { focusAccessibility } from './a11y';
 import { Button } from './Button';
-import { useReducedMotion } from './motion';
+import { MOTION_DURATION_MS, useReducedMotion } from './motion';
 
 export interface BottomSheetProps {
   readonly visible: boolean;
@@ -11,6 +12,8 @@ export interface BottomSheetProps {
   /** Small label above the title (e.g. "Trocas seguras"). */
   readonly overline?: string;
   readonly children: ReactNode;
+  /** What opened the sheet (e.g. the seal): the screen reader focus goes back there on close. */
+  readonly returnFocusTo?: RefObject<unknown>;
   readonly testID?: string;
 }
 
@@ -19,7 +22,8 @@ const MAX_HEIGHT = '85%';
 
 /**
  * Short contextual sheet (swaps, seal meaning). Closes by the "Fechar" button, the backdrop or the
- * Android back gesture; screen readers stay inside it while open.
+ * Android back gesture; screen readers stay inside it while open, start on its title and return
+ * to `returnFocusTo` when it closes (UX-02 ACESSIBILIDADE, WCAG 2.4.3).
  */
 export function BottomSheet({
   visible,
@@ -27,9 +31,23 @@ export function BottomSheet({
   title,
   overline,
   children,
+  returnFocusTo,
   testID,
 }: BottomSheetProps) {
   const reduced = useReducedMotion();
+  const titleRef = useRef<Text>(null);
+
+  // Runs on open; the cleanup runs on close or when the owner unmounts the open sheet.
+  useEffect(() => {
+    if (!visible) return;
+    // Wait for the slide-in, otherwise TalkBack keeps the focus on the element under the sheet.
+    const cancel = focusAccessibility(titleRef, reduced ? undefined : MOTION_DURATION_MS);
+    return () => {
+      cancel();
+      if (returnFocusTo) focusAccessibility(returnFocusTo);
+    };
+    // `reduced` only tunes the delay: left out so a settings change never bounces the focus.
+  }, [visible, returnFocusTo]);
   return (
     <Modal
       visible={visible}
@@ -48,7 +66,7 @@ export function BottomSheet({
         <View style={styles.sheet} accessibilityViewIsModal testID={testID}>
           <View style={styles.handle} />
           {overline ? <Text style={styles.overline}>{overline}</Text> : null}
-          <Text style={styles.title} accessibilityRole="header">
+          <Text ref={titleRef} style={styles.title} accessibilityRole="header">
             {title}
           </Text>
           <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>

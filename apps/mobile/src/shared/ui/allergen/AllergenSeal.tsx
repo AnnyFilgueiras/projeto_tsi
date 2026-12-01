@@ -1,4 +1,5 @@
 import type { AllergenState } from '@panelada/allergen-rules/rules';
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fontWeight, radius, spacing, touchTarget, typography } from '../../theme';
 import { Icon } from '../icons/Icon';
@@ -30,9 +31,11 @@ export interface AllergenSealProps {
   readonly compact?: boolean;
   /** Opens the sheet explaining the state; the screen that shows the seal owns that sheet. */
   readonly onPress?: () => void;
+  /** The pressable seal, so the sheet it opens can hand the screen reader focus back to it. */
+  readonly pressableRef?: Ref<View>;
 }
 
-export function AllergenSeal({ state, compact = false, onPress }: AllergenSealProps) {
+export function AllergenSeal({ state, compact = false, onPress, pressableRef }: AllergenSealProps) {
   const look = APPEARANCE[state];
   const body = (
     <View
@@ -55,10 +58,11 @@ export function AllergenSeal({ state, compact = false, onPress }: AllergenSealPr
   }
   return (
     <Pressable
+      ref={pressableRef}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={sealAccessibilityLabel(state)}
-      accessibilityHint="Explica o que significa este selo"
+      accessibilityHint="Toque para ver detalhes"
       hitSlop={(touchTarget.min - SEAL_HEIGHT) / 2}
     >
       {body}

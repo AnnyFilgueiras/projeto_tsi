@@ -72,6 +72,10 @@ export const illustration = {
   arm: '#19532B',
   flameOuter: '#FB6015',
   flameInner: '#FFCA26',
+  // Forgotten pot of the empty Kitchen/Collection (05-cozinha.html): cobweb, spider and dust.
+  cobweb: '#8C8370',
+  spider: '#3A3329',
+  dust: '#A39A7E',
 } as const;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
