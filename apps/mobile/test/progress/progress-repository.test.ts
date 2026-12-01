@@ -1,6 +1,9 @@
 import { LOCAL_MIGRATIONS } from '../../src/core/local-db/migrations';
 import { runMigrations } from '../../src/core/local-db/migrator';
-import { createProgressRepository } from '../../src/features/progress/data/progress-repository';
+import {
+  createProgressRepository,
+  type ProgressPhotoLookup,
+} from '../../src/features/progress/data/progress-repository';
 import { createFakeLocalDatabase, type FakeLocalDatabase } from '../support/fake-local-database';
 import { BADGE, CATALOG, CUISINE, DISH, seedCatalog, seedRating, seedUnlock } from './fixtures';
 
@@ -54,7 +57,7 @@ describe('progress-repository read model (US12, US14–US16, RN02–RN07)', () =
 
     const { cuisines } = await load();
 
-    expect(cuisines.map(({ dishes: _dishes, ...counts }) => counts)).toEqual([
+    expect(cuisines.map(({ dishes: _dishes, chains: _chains, ...counts }) => counts)).toEqual([
       {
         cuisineId: CUISINE.brasileira,
         name: 'Brasileira',
@@ -82,6 +85,7 @@ describe('progress-repository read model (US12, US14–US16, RN02–RN07)', () =
     expect(evolutionChains).toEqual([
       {
         rootDishId: DISH.feijoada,
+        cuisineId: CUISINE.brasileira,
         nodes: [
           {
             dishId: DISH.feijoada,
@@ -196,6 +200,69 @@ describe('progress-repository read model (US12, US14–US16, RN02–RN07)', () =
         totalContinents: 5,
         lastSyncAt: null,
       },
+    });
+  });
+
+  describe('local photos (ADR-012, RNF09)', () => {
+    const HASH = {
+      feijoada: 'a'.repeat(64),
+      sushi: 'b'.repeat(64),
+      gone: 'c'.repeat(64),
+    };
+
+    function fakePhotos(onDisk: readonly string[]) {
+      const lookup: ProgressPhotoLookup & { asked: string[] } = {
+        asked: [],
+        async getLocalUri(hash) {
+          lookup.asked.push(hash);
+          return onDisk.includes(hash) ? `file:///photos/${hash}.webp` : null;
+        },
+      };
+      return lookup;
+    }
+
+    async function seedRecipe(dishId: string, photoHash: string | null) {
+      await db.execute(
+        'INSERT INTO recipes_local (dish_id, updated_at, photo_hash, data, downloaded_at) VALUES (?, ?, ?, ?, ?)',
+        [dishId, '2026-11-01', photoHash, '{}', '2026-11-01'],
+      );
+    }
+
+    async function seedCandidate(dishId: string, photoHash: string | null) {
+      await db.execute(
+        'INSERT INTO candidates_local (suggestion_id, dish_id, data) VALUES (?, ?, ?)',
+        [`s-${dishId}`, dishId, JSON.stringify({ dish: { dishId, name: 'x', photoHash } })],
+      );
+    }
+
+    it('resolves photos from disk only, reading the hash from recipes then candidates', async () => {
+      await seedCatalog(db, CATALOG);
+      await seedRating(db, { id: 'r1', dishId: DISH.feijoada, score: 8, date: '2026-11-10' });
+      await seedRecipe(DISH.feijoada, HASH.feijoada);
+      await seedRecipe(DISH.moqueca, HASH.gone);
+      await seedCandidate(DISH.sushi, HASH.sushi);
+      const photos = fakePhotos([HASH.feijoada, HASH.sushi]);
+
+      const model = await createProgressRepository(db, photos).loadProgress();
+
+      const photoOf = (dishId: string) =>
+        model.cuisines.flatMap((cuisine) => cuisine.dishes).find((d) => d.dishId === dishId)
+          ?.photoUri;
+      expect(photoOf(DISH.feijoada)).toBe(`file:///photos/${HASH.feijoada}.webp`);
+      expect(photoOf(DISH.sushi)).toBe(`file:///photos/${HASH.sushi}.webp`);
+      // Pruned from disk: the tile falls back to the placeholder instead of downloading.
+      expect(photoOf(DISH.moqueca)).toBeNull();
+      expect(model.history[0]?.photoUri).toBe(`file:///photos/${HASH.feijoada}.webp`);
+      expect(new Set(photos.asked)).toEqual(new Set(Object.values(HASH)));
+    });
+
+    it('works without a photo lookup (no photos at all)', async () => {
+      await seedCatalog(db, CATALOG);
+      await seedRecipe(DISH.feijoada, HASH.feijoada);
+
+      const model = await createProgressRepository(db).loadProgress();
+
+      expect(model.cuisines.flatMap((c) => c.dishes).every((d) => d.photoUri === null)).toBe(true);
     });
   });
 });

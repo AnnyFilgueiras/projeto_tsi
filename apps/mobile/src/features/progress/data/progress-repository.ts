@@ -2,6 +2,7 @@ import type { LocalDatabase, SqlExecutor } from '../../../core/local-db/local-da
 import {
   buildProgressModel,
   type CatalogIndex,
+  type DishPhotoUris,
   type ProgressModel,
   type ProgressModelSource,
   type ProgressSnapshot,
@@ -15,6 +16,11 @@ export interface ProgressRepository extends ProgressSnapshotSource, ProgressMode
   loadProgress(): Promise<ProgressModel>;
 }
 
+/** Disk-only photo lookup (PhotoManager.getLocalUri); the Collection never downloads (RNF09). */
+export interface ProgressPhotoLookup {
+  getLocalUri(hash: string): Promise<string | null>;
+}
+
 const EMPTY_CATALOG: CatalogIndex = { dishes: [], cuisines: [], badgeDefinitions: [] };
 
 /**
@@ -22,7 +28,10 @@ const EMPTY_CATALOG: CatalogIndex = { dishes: [], cuisines: [], badgeDefinitions
  * `unlocks_local`, `meta_sync`). Before the first download set there is no catalog yet, so it
  * yields an empty one instead of failing.
  */
-export function createProgressRepository(db: LocalDatabase): ProgressRepository {
+export function createProgressRepository(
+  db: LocalDatabase,
+  photos?: ProgressPhotoLookup,
+): ProgressRepository {
   async function load(): Promise<ProgressSnapshot> {
     // One transaction so a download set landing mid-read never mixes a new catalog with old
     // ratings (the Celebration compares this snapshot with the one after the rating).
@@ -32,7 +41,11 @@ export function createProgressRepository(db: LocalDatabase): ProgressRepository 
   return {
     load,
     async loadProgress() {
-      return buildProgressModel(await load());
+      const [snapshot, hashes] = await Promise.all([load(), photos ? readPhotoHashes(db) : null]);
+      return buildProgressModel(
+        snapshot,
+        hashes && photos ? await resolvePhotos(hashes, photos) : undefined,
+      );
     },
   };
 }
@@ -63,4 +76,35 @@ async function readSnapshot(db: SqlExecutor): Promise<ProgressSnapshot> {
     })),
     lastSyncAt: lastSync?.value ?? null,
   };
+}
+
+/**
+ * `catalog_index_local` has no photo, so the hash comes from the downloaded recipe and, when the
+ * recipe is gone, from the approved candidate (same fallback as the weekly plan).
+ */
+async function readPhotoHashes(db: SqlExecutor): Promise<Map<string, string>> {
+  const hashes = new Map<string, string>();
+  const candidateRows = await db.query<{ data: string }>('SELECT data FROM candidates_local');
+  for (const row of candidateRows) {
+    const { dish } = JSON.parse(row.data) as {
+      dish?: { dishId?: string; photoHash?: string | null };
+    };
+    if (dish?.dishId && dish.photoHash) hashes.set(dish.dishId, dish.photoHash);
+  }
+  // Recipes win: their hash is the one PhotoManager keeps on disk while the recipe is downloaded.
+  const recipeRows = await db.query<{ dish_id: string; photo_hash: string | null }>(
+    'SELECT dish_id, photo_hash FROM recipes_local WHERE photo_hash IS NOT NULL',
+  );
+  for (const row of recipeRows) if (row.photo_hash) hashes.set(row.dish_id, row.photo_hash);
+  return hashes;
+}
+
+async function resolvePhotos(
+  hashes: ReadonlyMap<string, string>,
+  photos: ProgressPhotoLookup,
+): Promise<DishPhotoUris> {
+  const entries = await Promise.all(
+    [...hashes].map(async ([dishId, hash]) => [dishId, await photos.getLocalUri(hash)] as const),
+  );
+  return new Map(entries);
 }

@@ -265,7 +265,7 @@ export async function createMobileDependencies(
   // Device-only "em preparo" state, shared by the recipe feature and the rating's completion port.
   const cookingState = createCookingStateRepository(localDatabase);
   const profileRepository = createProfileRepository(localDatabase);
-  const progressRepository = createProgressRepository(localDatabase);
+  const progressRepository = createProgressRepository(localDatabase, photos);
   const routineRepository = createRoutineRepository(localDatabase, photos);
   const routineCandidates = createRoutineCandidatesReader(localDatabase, photos);
   const routineGateway = createRoutineGateway({ http, sessions });
