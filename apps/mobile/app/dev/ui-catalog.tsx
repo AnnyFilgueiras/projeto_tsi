@@ -13,6 +13,7 @@ import {
   DishThumb,
   EmptyState,
   FailClosedAlert,
+  FailClosedNotice,
   FieldLabel,
   ICONS,
   Icon,
@@ -25,6 +26,7 @@ import {
   Pill,
   POT_COPY,
   Pot,
+  PotStateView,
   type PotSize,
   type PotState,
   type PotStatus,
@@ -192,6 +194,10 @@ export default function UiCatalogRoute() {
             </Row>
           ))}
           <Row>
+            <Button label="Concluir" variant="secondary" size="sm" onPress={noop} />
+            <Button label="Continuar" size="sm" onPress={noop} />
+          </Row>
+          <Row>
             <Button label="Salvar" loadingLabel="Salvando…" onPress={noop} />
             <Button label="Quero cozinhar" icon="plus" onPress={noop} />
           </Row>
@@ -241,6 +247,7 @@ export default function UiCatalogRoute() {
           <AllergenScopeBanner size="compact" />
           <FailClosedAlert reasons={['allergen_match']} matchedAllergens={['amendoim']} />
           <FailClosedAlert reasons={['source_declared_unconfirmed']} size="compact" />
+          <FailClosedNotice />
           <AllergenTag />
         </Section>
 
@@ -262,6 +269,22 @@ export default function UiCatalogRoute() {
             title="Sua coleção começa no primeiro prato"
             message="Avalie um prato para ele aparecer aqui."
             actionLabel="Descobrir pratos"
+            onAction={noop}
+          />
+          <PotStateView
+            pot="forgotten"
+            title="Nenhum prato ainda"
+            message="Aprove pratos em Descobrir."
+            actionLabel="Descobrir pratos"
+            onAction={noop}
+          />
+          <PotStateView
+            pot="burnt"
+            alert
+            overline={POT_COPY.burntOverline}
+            title="Não deu para abrir sua cozinha"
+            message="Tente de novo."
+            actionLabel="Tentar novamente"
             onAction={noop}
           />
         </Section>

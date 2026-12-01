@@ -1,11 +1,14 @@
 // Presentational component library (UX-01 "Componentes"). Props in, callbacks out: no imports
 // from features/ or core/. Adding a component = new file + export here.
+export { announce, focusAccessibility } from './a11y';
 export { ActionIconButton, type ActionIconButtonProps } from './ActionIconButton';
 export { ActionSheet, type ActionSheetProps } from './ActionSheet';
 export { AllergenScopeBanner, type AllergenScopeBannerProps } from './allergen/AllergenScopeBanner';
 export { AllergenSeal, type AllergenSealProps } from './allergen/AllergenSeal';
 export { AllergenTag } from './allergen/AllergenTag';
+export { FAIL_CLOSED_TITLE, failClosedReasonText } from './allergen/copy';
 export { FailClosedAlert, type FailClosedAlertProps } from './allergen/FailClosedAlert';
+export { FailClosedNotice } from './allergen/FailClosedNotice';
 export {
   ALLERGEN_GROUPS,
   ALLERGEN_LABELS,
@@ -14,7 +17,7 @@ export {
 } from './allergen/labels';
 export { BadgeIcon, type BadgeIconProps } from './BadgeIcon';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
-export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
 export { DishThumb, type DishThumbProps } from './DishThumb';
@@ -37,6 +40,8 @@ export { Notice, type NoticeProps, type NoticeType } from './Notice';
 export { OfflineBar, type OfflineBarProps } from './OfflineBar';
 export { Pill, type PillProps, type PillType } from './Pill';
 export {
+  ForgottenPot,
+  type ForgottenPotProps,
   POT_COPY,
   Pot,
   type PotFlow,
@@ -57,6 +62,7 @@ export {
 } from './SegmentedControl';
 export { Star, type StarFill, type StarProps } from './Star';
 export { EmptyState, type EmptyStateProps } from './state/EmptyState';
+export { PotStateView, type PotStateViewProps } from './state/PotStateView';
 export { Skeleton, type SkeletonProps } from './state/Skeleton';
 export { StepItem, type StepItemProps, type StepState } from './StepItem';
 export { Stepper, type StepperProps } from './Stepper';
