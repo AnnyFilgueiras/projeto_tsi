@@ -41,7 +41,6 @@ export default function CelebrateRoute() {
       onOpenDish={(id) => router.push({ pathname: '/recipe/[dishId]', params: { dishId: id } })}
       onOpenCollection={(view) => leaveTo({ pathname: '/(tabs)/collection', params: { view } })}
       onGoToKitchen={goToKitchen}
-      onGoToDiscover={() => leaveTo('/(tabs)/discover')}
     />
   );
 }

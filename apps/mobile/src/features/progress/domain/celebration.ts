@@ -1,9 +1,15 @@
-import { completedDishIdsOf, cuisineProgressFor, type ProgressSnapshot } from './progress-model';
+import {
+  completedDishIdsOf,
+  cuisineProgressFor,
+  type CatalogDish,
+  type ProgressSnapshot,
+} from './progress-model';
+import { MAX_EVOLUTION_DEPTH } from './unlock-calculator';
 
 /**
- * Celebration read model (§9, #84): what the rating just changed, rebuilt from the local
- * snapshot plus the ids the Rating screen passes on navigation (#83 contract). Data only; the
- * screen owns the wording.
+ * Celebration read model (§9, #84, UX-02E #141): what the rating just changed, rebuilt from the
+ * local snapshot plus the ids the Rating screen passes on navigation (#83 contract). Data only;
+ * the screen owns the wording.
  */
 
 export interface CelebrationParams {
@@ -30,11 +36,17 @@ export interface CelebrationView {
   readonly isRepeat: boolean;
   /** Only on a first preparation of a catalog dish: a repeat changes no progress (RN01/RN07). */
   readonly cuisine: {
+    readonly cuisineId: string;
     readonly name: string;
     readonly before: CuisineStep;
     readonly after: CuisineStep;
   } | null;
-  readonly evolutions: readonly { readonly dishId: string; readonly name: string }[];
+  readonly evolutions: readonly {
+    readonly dishId: string;
+    readonly name: string;
+    /** 1 = root, 2+ = evolution depth (RN03g). */
+    readonly level: number;
+  }[];
   readonly badges: readonly {
     readonly badgeId: string;
     readonly name: string;
@@ -73,7 +85,15 @@ export function buildCelebration(
   // Unknown ids (catalog changed between the rating and this read) are skipped, never shown blank.
   const evolutions = params.evolutionIds.flatMap((id) => {
     const evolution = dishById.get(id);
-    return evolution ? [{ dishId: evolution.id, name: evolution.name }] : [];
+    return evolution
+      ? [
+          {
+            dishId: evolution.id,
+            name: evolution.name,
+            level: evolutionLevelOf(evolution, dishById),
+          },
+        ]
+      : [];
   });
   const badges = params.badgeIds.flatMap((id) => {
     const badge = badgeById.get(id);
@@ -101,6 +121,20 @@ export function buildCelebration(
   };
 }
 
+/** Walks `baseDishId` up to the root, bounded by MAX_EVOLUTION_DEPTH against cycles (RN18). */
+function evolutionLevelOf(dish: CatalogDish, dishById: ReadonlyMap<string, CatalogDish>): number {
+  let level = 1;
+  const visited = new Set<string>([dish.id]);
+  let current: CatalogDish | undefined = dish;
+  while (current?.baseDishId && level < MAX_EVOLUTION_DEPTH) {
+    if (visited.has(current.baseDishId)) break;
+    visited.add(current.baseDishId);
+    level += 1;
+    current = dishById.get(current.baseDishId);
+  }
+  return level;
+}
+
 /**
  * The rating is already in the snapshot, so "after" is the current state and "before" is the
  * same count without this dish; the bar animates between the two.
@@ -123,7 +157,12 @@ function cuisineStepsOf(
     percent: progress.percent,
     missing: progress.missingDishes,
   });
-  return { name: after.name, before: step(before), after: step(after) };
+  return {
+    cuisineId: after.cuisineId,
+    name: after.name,
+    before: step(before),
+    after: step(after),
+  };
 }
 
 function first(value: RawParam): string {
