@@ -72,6 +72,7 @@ import {
   createSyncReminders,
   type SyncReminders,
 } from '../../features/reminders/domain/sync-reminders';
+import { createRoutineCandidatesReader } from '../../features/routine/data/routine-candidates-reader';
 import { createRoutineGateway } from '../../features/routine/data/routine-gateway';
 import {
   createRoutineRepository,
@@ -94,7 +95,7 @@ import {
   createRescheduleRoutineItem,
   type RescheduleRoutineItem,
 } from '../../features/routine/domain/reschedule-routine-item';
-import type { RoutinePlanView } from '../../features/routine/domain/routine-types';
+import type { PlanCandidate, RoutinePlanView } from '../../features/routine/domain/routine-types';
 import { readMobileConfig, type MobileConfig } from './config';
 import {
   approvalMarksKitchenNews,
@@ -144,6 +145,8 @@ export interface RoutineDependencies {
   readonly loadCurrentPlan: LoadCurrentPlan;
   /** Offline read port with `dishName` resolved, ready to feed ReminderScheduler (A1, A8). */
   readonly listPlans: () => Promise<readonly RoutinePlanView[]>;
+  /** Offline read of `candidates_local` with cached `photoUri` for the "Adicionar prato" sheet. */
+  readonly listCandidates: () => Promise<readonly PlanCandidate[]>;
 }
 
 export interface ReminderDependencies {
@@ -263,7 +266,8 @@ export async function createMobileDependencies(
   const cookingState = createCookingStateRepository(localDatabase);
   const profileRepository = createProfileRepository(localDatabase);
   const progressRepository = createProgressRepository(localDatabase);
-  const routineRepository = createRoutineRepository(localDatabase);
+  const routineRepository = createRoutineRepository(localDatabase, photos);
+  const routineCandidates = createRoutineCandidatesReader(localDatabase, photos);
   const routineGateway = createRoutineGateway({ http, sessions });
   const notifier = createExpoReminderNotifier();
   const syncReminders = createSyncReminders({
@@ -349,6 +353,7 @@ export async function createMobileDependencies(
         now,
       }),
       listPlans: () => routineRepository.listPlansWithItems(),
+      listCandidates: routineCandidates,
     },
     progress: {
       registerRating: createRegisterRating({

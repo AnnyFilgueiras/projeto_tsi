@@ -1,5 +1,5 @@
 import type { AllergenState } from '@panelada/allergen-rules/rules';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../../../../shared/theme';
 import {
@@ -31,6 +31,12 @@ export interface KitchenScreenProps {
   readonly onOpenRecipe: (dishId: string) => void;
   readonly onFinish: (dishId: string) => void;
   readonly onGoToDiscover: () => void;
+  /**
+   * Optional slot between the title and the segmented control, injected by the route so `recipe`
+   * never imports `routine` (A1, A8). Receives `kitchenEmpty` so the route can hide an empty
+   * plan invite over the empty-kitchen state while still showing any saved plan offline.
+   */
+  readonly renderPlanSection?: (context: { readonly kitchenEmpty: boolean }) => ReactNode;
 }
 
 type Segment = 'cooking' | 'candidates';
@@ -75,6 +81,7 @@ export function KitchenScreen({
   onOpenRecipe,
   onFinish,
   onGoToDiscover,
+  renderPlanSection,
 }: KitchenScreenProps) {
   const reduced = useReducedMotion();
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
@@ -219,6 +226,7 @@ export function KitchenScreen({
           <Text ref={titleRef} accessibilityRole="header" style={styles.title}>
             {KITCHEN_COPY.title}
           </Text>
+          {!swapping && renderPlanSection ? renderPlanSection({ kitchenEmpty: isEmpty }) : null}
           {showLists ? (
             <Animated.View
               ref={segmentsRef}

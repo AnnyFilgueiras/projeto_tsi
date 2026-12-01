@@ -45,6 +45,7 @@ export { ICONS, type IconName } from './icons/registry';
 export { IngredientRow, type IngredientRowProps } from './IngredientRow';
 export { LastSync, type LastSyncProps } from './LastSync';
 export { LoadingScreen } from './LoadingScreen';
+export { ModalSheet, type ModalSheetProps } from './ModalSheet';
 export {
   MOTION_AMBIENT_MAX_MS,
   MOTION_DURATION_MS,

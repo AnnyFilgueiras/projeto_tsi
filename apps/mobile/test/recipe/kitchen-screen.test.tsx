@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Text } from 'react-native';
 import type {
   CookingDish,
   KitchenCandidate,
@@ -389,5 +389,27 @@ describe('KitchenScreen — UX-02C visuals and screen reader (#139)', () => {
     expect(focus).toHaveBeenCalledTimes(1);
     expect(focus).toHaveBeenLastCalledWith(expect.anything(), 'focus');
     jest.useRealTimers();
+  });
+
+  it('passes kitchenEmpty to the injected planSection slot without cross-importing routine (A1)', async () => {
+    const kitchen: Pick<RecipeFeature, 'loadKitchen' | 'startCooking'> = {
+      loadKitchen: jest.fn(async () => ({ cooking: [], candidates: [] })),
+      startCooking: jest.fn(async () => ({ status: 'started' as const })),
+    };
+    render(
+      <KitchenScreen
+        kitchen={kitchen}
+        refreshKey={0}
+        onOpenRecipe={jest.fn()}
+        onFinish={jest.fn()}
+        onGoToDiscover={jest.fn()}
+        renderPlanSection={({ kitchenEmpty }) => (
+          <Text testID="plan-slot">{kitchenEmpty ? 'empty' : 'filled'}</Text>
+        )}
+      />,
+    );
+
+    expect(await screen.findByText('Nenhum prato ainda')).toBeTruthy();
+    expect(screen.getByTestId('plan-slot')).toHaveTextContent('empty');
   });
 });
