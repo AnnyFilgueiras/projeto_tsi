@@ -29,17 +29,32 @@ export interface AllergenSealProps {
   readonly state: AllergenState;
   /** Icon only (dense lists); the full label is still read by screen readers. */
   readonly compact?: boolean;
+  /**
+   * Icon and text only, no tinted background: where the seal sits next to a dish name that must
+   * lead (Discover card, UX-02). Text and color stay the fixed ones (A06).
+   */
+  readonly bare?: boolean;
   /** Opens the sheet explaining the state; the screen that shows the seal owns that sheet. */
   readonly onPress?: () => void;
   /** The pressable seal, so the sheet it opens can hand the screen reader focus back to it. */
   readonly pressableRef?: Ref<View>;
 }
 
-export function AllergenSeal({ state, compact = false, onPress, pressableRef }: AllergenSealProps) {
+export function AllergenSeal({
+  state,
+  compact = false,
+  bare = false,
+  onPress,
+  pressableRef,
+}: AllergenSealProps) {
   const look = APPEARANCE[state];
   const body = (
     <View
-      style={[styles.seal, compact && styles.compact, { backgroundColor: look.background }]}
+      style={[
+        styles.seal,
+        compact && styles.compact,
+        bare ? styles.bare : { backgroundColor: look.background },
+      ]}
       testID={`allergen-seal-${state}`}
     >
       <Icon name={look.icon} size={ICON_SIZE} color={look.color} />
@@ -81,6 +96,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
+  bare: { minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 },
   compact: { minWidth: SEAL_HEIGHT, paddingHorizontal: spacing.xs, justifyContent: 'center' },
   label: { ...typography.caption, ...fontWeight.bold },
 });

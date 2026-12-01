@@ -6,7 +6,7 @@ export { ActionSheet, type ActionSheetProps } from './ActionSheet';
 export { AllergenScopeBanner, type AllergenScopeBannerProps } from './allergen/AllergenScopeBanner';
 export { AllergenSeal, type AllergenSealProps } from './allergen/AllergenSeal';
 export { AllergenTag } from './allergen/AllergenTag';
-export { FAIL_CLOSED_TITLE, failClosedReasonText } from './allergen/copy';
+export { FAIL_CLOSED_TITLE, failClosedReasonText, sealAccessibilityLabel } from './allergen/copy';
 export {
   ALLERGEN_GROUP_ICONS,
   AllergenGroupIcon,

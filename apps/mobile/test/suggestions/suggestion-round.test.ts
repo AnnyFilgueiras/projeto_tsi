@@ -248,6 +248,7 @@ describe('Suggestion round (UX-01B: LoadSuggestions, ApproveSuggestion, DiscardS
     await subject.loadSuggestions();
 
     expect(await subject.discardSuggestion('s-1')).toBe('done');
+    expect(await subject.commitDiscard()).toBe('done');
     await subject.loadSuggestions();
 
     expect(subject.snapshot().cards.map((card) => card.suggestionId)).toEqual(['s-2', 's-3']);
@@ -255,12 +256,283 @@ describe('Suggestion round (UX-01B: LoadSuggestions, ApproveSuggestion, DiscardS
     expect(candidates()).toHaveLength(0);
   });
 
-  it('discard offline keeps the card', async () => {
-    const { round: subject } = round({ discardSuggestion: offline });
-    await subject.loadSuggestions();
+  describe('undo window (H3: "Desfazer" for 3.5 s)', () => {
+    const discards = (calls: Call[]) =>
+      calls.filter((call) => call.operationId === 'discardSuggestion');
 
-    expect(await subject.discardSuggestion('s-1')).toBe('offline');
-    expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-1');
+    it('hides the card at once but sends nothing until the discard is committed', async () => {
+      const { round: subject, calls } = round({ discardSuggestion: () => null });
+      await subject.loadSuggestions();
+
+      expect(await subject.discardSuggestion('s-1')).toBe('done');
+
+      expect(subject.snapshot().cards.map((card) => card.suggestionId)).toEqual(['s-2', 's-3']);
+      expect(subject.snapshot().position).toBe(2);
+      expect(discards(calls)).toHaveLength(0);
+
+      await subject.commitDiscard();
+      expect(discards(calls)).toEqual([
+        expect.objectContaining({
+          options: expect.objectContaining({ path: { suggestionId: 's-1' } }),
+        }),
+      ]);
+    });
+
+    it('undo puts the card back in the same place and never reaches the server', async () => {
+      const { round: subject, calls } = round({ discardSuggestion: () => null });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      expect(subject.undoDiscard()).toBe(true);
+      await subject.commitDiscard();
+
+      expect(subject.snapshot().cards.map((card) => card.suggestionId)).toEqual([
+        's-1',
+        's-2',
+        's-3',
+      ]);
+      expect(subject.snapshot().position).toBe(1);
+      expect(discards(calls)).toHaveLength(0);
+    });
+
+    it('undo then approve works, since the server never saw the discard (422 otherwise)', async () => {
+      const { round: subject, calls } = round({
+        discardSuggestion: () => null,
+        approveSuggestion: () => ({ ...item(1), status: 'candidate' }),
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      subject.undoDiscard();
+
+      expect(await subject.approveSuggestion('s-1')).toBe('done');
+      expect(discards(calls)).toHaveLength(0);
+    });
+
+    it('undo is a no-op once the discard was committed', async () => {
+      const { round: subject } = round({ discardSuggestion: () => null });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      await subject.commitDiscard();
+
+      expect(subject.undoDiscard()).toBe(false);
+      expect(subject.snapshot().cards).toHaveLength(2);
+    });
+
+    it('the next decision commits the pending discard first', async () => {
+      const order: string[] = [];
+      const { round: subject } = round({
+        discardSuggestion: (call) => {
+          order.push(`discard:${(call.options.path as { suggestionId: string }).suggestionId}`);
+          return null;
+        },
+        approveSuggestion: (call) => {
+          order.push(`approve:${(call.options.path as { suggestionId: string }).suggestionId}`);
+          return { ...item(2), status: 'candidate' };
+        },
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      expect(await subject.approveSuggestion('s-2')).toBe('done');
+      await subject.discardSuggestion('s-3');
+      await subject.commitDiscard();
+
+      expect(order).toEqual(['discard:s-1', 'approve:s-2', 'discard:s-3']);
+      expect(subject.snapshot().cards).toHaveLength(0);
+    });
+
+    it('a commit that fails offline brings the card back on top, and retries with the same key', async () => {
+      let online = false;
+      const { round: subject, calls } = round({
+        discardSuggestion: () => {
+          if (!online) offline();
+          return null;
+        },
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      expect(await subject.commitDiscard()).toBe('offline');
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-1');
+      expect(subject.snapshot().position).toBe(1);
+
+      online = true;
+      await subject.discardSuggestion('s-1');
+      expect(await subject.commitDiscard()).toBe('done');
+      const keysSent = discards(calls).map(
+        (call) => (call.options.header as Record<string, string>)['Idempotency-Key'],
+      );
+      expect(keysSent).toEqual(['key-1', 'key-1']);
+    });
+
+    it('a failed pending discard stops the next decision, which reports the failure', async () => {
+      const approve = jest.fn(() => ({ ...item(2), status: 'candidate' }));
+      const { round: subject } = round({ discardSuggestion: offline, approveSuggestion: approve });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      expect(await subject.approveSuggestion('s-2')).toBe('offline');
+
+      expect(approve).not.toHaveBeenCalled();
+      expect(subject.snapshot().cards.map((card) => card.suggestionId)).toEqual([
+        's-1',
+        's-2',
+        's-3',
+      ]);
+    });
+
+    it('commits only once when the timer and a decision race', async () => {
+      const { round: subject, calls } = round({ discardSuggestion: () => null });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      await Promise.all([subject.commitDiscard(), subject.commitDiscard()]);
+
+      expect(discards(calls)).toHaveLength(1);
+    });
+
+    it('after invalidate, the next round is fetched only once the pending discard landed', async () => {
+      const order: string[] = [];
+      const { round: subject } = round({
+        discardSuggestion: () => {
+          order.push('discard');
+          return null;
+        },
+        getSuggestions: () => {
+          order.push('fetch');
+          return { suggestions: [item(1)], noResult: false, minPackageVersion: '1.0.0' };
+        },
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      subject.invalidate();
+      await subject.loadSuggestions();
+
+      expect(order).toEqual(['fetch', 'discard', 'fetch']);
+    });
+
+    it('a failed discard sent by invalidate neither restores the card nor blocks the new round', async () => {
+      const { round: subject } = round({
+        discardSuggestion: offline,
+        approveSuggestion: () => ({ ...item(2), status: 'candidate' }),
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      subject.invalidate();
+      await subject.loadSuggestions();
+
+      expect(await subject.approveSuggestion('s-2')).toBe('done');
+    });
+
+    it('a commit in flight during invalidate does not put its card into the new round', async () => {
+      let fail: () => void = () => undefined;
+      const { round: subject } = round({
+        discardSuggestion: () =>
+          new Promise((_, reject) => (fail = () => reject(new NetworkUnavailableError('offline')))),
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      const commit = subject.commitDiscard();
+      subject.invalidate();
+      fail();
+      expect(await commit).toBe('offline');
+      const next = await subject.loadSuggestions();
+
+      expect(next.status === 'ready' && next.cards.map((card) => card.suggestionId)).toEqual([
+        's-1',
+        's-2',
+        's-3',
+      ]);
+    });
+
+    it('after a failed send, the next discard goes straight to the server and fails in place', async () => {
+      const { round: subject, calls } = round({ discardSuggestion: offline });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      expect(subject.hasPendingDiscard()).toBe(true);
+      expect(await subject.commitDiscard()).toBe('offline');
+
+      // Known offline now: no undo window that would only fail later (ADR-008 stage 1).
+      expect(await subject.discardSuggestion('s-1')).toBe('offline');
+
+      expect(subject.hasPendingDiscard()).toBe(false);
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-1');
+      expect(calls.filter((call) => call.operationId === 'discardSuggestion')).toHaveLength(2);
+    });
+
+    it('once a direct discard gets through, the undo window comes back', async () => {
+      let online = false;
+      const { round: subject } = round({
+        discardSuggestion: () => {
+          if (!online) offline();
+          return null;
+        },
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      await subject.commitDiscard();
+      online = true;
+
+      expect(await subject.discardSuggestion('s-1')).toBe('done');
+      expect(subject.hasPendingDiscard()).toBe(false);
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-2');
+
+      await subject.discardSuggestion('s-2');
+      expect(subject.hasPendingDiscard()).toBe(true);
+    });
+
+    it('a successful approve also brings the undo window back', async () => {
+      const { round: subject } = round({
+        discardSuggestion: offline,
+        approveSuggestion: () => ({ ...item(1), status: 'candidate' }),
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      await subject.commitDiscard();
+
+      expect(await subject.approveSuggestion('s-1')).toBe('done');
+      await subject.discardSuggestion('s-2');
+
+      expect(subject.hasPendingDiscard()).toBe(true);
+    });
+
+    it('an approve that fails offline also makes the next discard go straight out', async () => {
+      const { round: subject } = round({
+        approveSuggestion: offline,
+        discardSuggestion: offline,
+      });
+      await subject.loadSuggestions();
+
+      expect(await subject.approveSuggestion('s-1')).toBe('offline');
+      expect(await subject.discardSuggestion('s-1')).toBe('offline');
+
+      expect(subject.hasPendingDiscard()).toBe(false);
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-1');
+    });
+
+    it('discarding a card that is not in the round reports failed', async () => {
+      const { round: subject } = round({});
+      await subject.loadSuggestions();
+
+      expect(await subject.discardSuggestion('s-old')).toBe('failed');
+      expect(subject.undoDiscard()).toBe(false);
+    });
+
+    it('invalidate still sends the pending discard, the person already decided', async () => {
+      const { round: subject, calls } = round({ discardSuggestion: () => null });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+
+      subject.invalidate();
+      await subject.commitDiscard();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(discards(calls)).toHaveLength(1);
+      expect(subject.undoDiscard()).toBe(false);
+    });
   });
 
   it('builds card data with cuisine name, hint and restriction flag from the local copy', async () => {
@@ -282,6 +554,7 @@ describe('Suggestion round (UX-01B: LoadSuggestions, ApproveSuggestion, DiscardS
 
     expect(result).toMatchObject({ status: 'ready', hasRestrictions: true });
     expect(result.status === 'ready' && result.cards[0]).toMatchObject({
+      cuisineId: THAI,
       cuisineName: 'Tailandesa',
       hint: { kind: 'first-cuisine', cuisineName: 'Tailandesa' },
     });

@@ -9,12 +9,21 @@ export default function DiscoverRoute() {
   // Tabs stay mounted: on focus, pick up a round invalidated by a Profile change (#86). Same
   // version → same state → no reload, so plain tab switching keeps the cards in place.
   const [roundVersion, setRoundVersion] = useState(() => suggestions.version());
-  useFocusEffect(useCallback(() => setRoundVersion(suggestions.version()), [suggestions]));
+  // Leaving the tab (another tab or a recipe on top) closes the "Desfazer" window (H3).
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setRoundVersion(suggestions.version());
+      setFocused(true);
+      return () => setFocused(false);
+    }, [suggestions]),
+  );
 
   return (
     <DiscoverScreen
       round={suggestions}
       refreshKey={roundVersion}
+      focused={focused}
       onOpenRecipe={(dishId) => router.push({ pathname: '/recipe/[dishId]', params: { dishId } })}
       onGoToKitchen={() => router.navigate('/(tabs)/kitchen')}
       onGoToProfile={() => router.navigate('/(tabs)/profile')}
