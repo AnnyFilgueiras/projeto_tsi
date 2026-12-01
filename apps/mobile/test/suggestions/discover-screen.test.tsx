@@ -274,7 +274,7 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
 
       fireEvent.press(await screen.findByRole('button', { name: 'Quero cozinhar' }));
       expect(await screen.findByText('Foi para Candidatas')).toBeTruthy();
-      fireEvent.press(screen.getByRole('link', { name: 'Ver' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Ver' }));
       expect(onGoToKitchen).toHaveBeenCalled();
 
       fireEvent.press(screen.getByRole('button', { name: 'Quero cozinhar' }));
@@ -289,7 +289,7 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
 
       fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
       expect(await screen.findByText('2 de 3')).toBeTruthy();
-      fireEvent.press(screen.getByRole('link', { name: 'Desfazer' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Desfazer' }));
 
       expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
       expect(screen.getByText('1 de 3')).toBeTruthy();
@@ -379,7 +379,7 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
       fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
 
       expect(await screen.findByText('Descartada')).toBeTruthy();
-      expect(screen.queryByRole('link', { name: 'Desfazer' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
     });
 
     it('approve offline keeps the card and shows the dark notice', async () => {
@@ -446,7 +446,7 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
       act(() => jest.advanceTimersByTime(DISCARDED_PILL_MS * 10));
 
       expect(sent).toEqual([]);
-      fireEvent.press(screen.getByRole('link', { name: 'Desfazer' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Desfazer' }));
       expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
     });
   });
