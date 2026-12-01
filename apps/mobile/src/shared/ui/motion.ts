@@ -16,15 +16,18 @@ export const MOTION_FEEDBACK_MS = 500;
  */
 export const MOTION_AMBIENT_MAX_MS = 5000;
 
-/** Mirrors the system "reduce motion" setting so animated components can stay static. */
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
+/**
+ * The system "reduce motion" setting, or `null` while it is still being read. Components that
+ * start a loop on mount wait for a value so they never play a few frames before stopping.
+ */
+export function useReducedMotionSetting(): boolean | null {
+  const [reduced, setReduced] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
     AccessibilityInfo.isReduceMotionEnabled()
       .then((value) => active && setReduced(value))
-      .catch(() => undefined);
+      .catch(() => active && setReduced(false));
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
     return () => {
       active = false;
@@ -33,4 +36,9 @@ export function useReducedMotion(): boolean {
   }, []);
 
   return reduced;
+}
+
+/** Mirrors the system "reduce motion" setting so animated components can stay static. */
+export function useReducedMotion(): boolean {
+  return useReducedMotionSetting() === true;
 }
