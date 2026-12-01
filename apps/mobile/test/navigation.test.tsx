@@ -71,6 +71,7 @@ async function fakeDependencies(
       approveSuggestion: async () => 'done',
       discardSuggestion: async () => 'done',
       undoDiscard: () => false,
+      hasPendingDiscard: () => false,
       commitDiscard: async () => 'done',
       snapshot: () => ({ cards: [], position: 1, total: 0, hasRestrictions: false }),
       photoUri: async () => null,

@@ -67,7 +67,8 @@ type ViewState =
 
 type PillState =
   | { readonly kind: 'approved' }
-  | { readonly kind: 'discarded' }
+  /** `undoable`: the discard is still pending, so "Desfazer" can bring the card back. */
+  | { readonly kind: 'discarded'; readonly undoable: boolean }
   | { readonly kind: 'error'; readonly message: string };
 
 // 04-descobrir.html: "Foi para Candidatas" stays 3 s, "Descartada · Desfazer" 3.5 s (H3).
@@ -210,7 +211,16 @@ export function DiscoverScreen({
       motion.enter();
       focusNextCard.current = true;
       if (decision === 'approve') showPill({ kind: 'approved' }, APPROVED_PILL_MS);
-      else showPill({ kind: 'discarded' }, DISCARDED_PILL_MS, () => void commitDiscard());
+      else if (round.hasPendingDiscard()) {
+        showPill(
+          { kind: 'discarded', undoable: true },
+          DISCARDED_PILL_MS,
+          () => void commitDiscard(),
+        );
+      } else {
+        // Sent straight away after a failure (offline mode): already final, nothing to undo.
+        showPill({ kind: 'discarded', undoable: false }, APPROVED_PILL_MS);
+      }
     } else if (mounted.current) {
       // Stage 1 (ADR-008): nothing was saved. A pending discard that failed is back on top.
       showRound();
@@ -442,14 +452,14 @@ export function DiscoverScreen({
                 actionLabel={
                   pill.kind === 'approved'
                     ? DISCOVER_COPY.approvedPillAction
-                    : pill.kind === 'discarded'
+                    : pill.kind === 'discarded' && pill.undoable
                       ? DISCOVER_COPY.discardedPillAction
                       : undefined
                 }
                 onAction={
                   pill.kind === 'approved'
                     ? goToKitchen
-                    : pill.kind === 'discarded'
+                    : pill.kind === 'discarded' && pill.undoable
                       ? undo
                       : undefined
                 }

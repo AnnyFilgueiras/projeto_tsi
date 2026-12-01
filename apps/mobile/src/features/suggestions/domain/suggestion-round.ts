@@ -78,6 +78,8 @@ export interface SuggestionRound {
   discardSuggestion(suggestionId: string): Promise<ActionOutcome>;
   /** "Desfazer": puts the pending card back where it was; false once nothing is pending. */
   undoDiscard(): boolean;
+  /** True while the last discard can still be undone (the screen shows "Desfazer" only then). */
+  hasPendingDiscard(): boolean;
   /**
    * DiscardSuggestion, second half: sends the pending discard once the undo window closes. On 2xx
    * the dish does not return this session (RN11); offline or failed puts the card back on top,
@@ -118,6 +120,11 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
   let pending: { readonly card: SuggestionCardData; readonly index: number } | null = null;
   // The timer and the next decision may both commit; they must share one request.
   let committing: Promise<ActionOutcome> | null = null;
+  // Set when a send just failed: the app has no connectivity signal, so this is how it knows it
+  // is offline. Discards then go straight to the server and fail in place (ADR-008 stage 1)
+  // instead of leaving now and coming back 3.5 s later, which looked like a lost card. Any
+  // request that gets through clears it.
+  let sendFailed = false;
 
   const snapshot = (): RoundSnapshot => ({
     cards,
@@ -177,6 +184,7 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
     const startedAt = generation;
     committing = sendDiscard(staged.card.suggestionId).then((outcome) => {
       committing = null;
+      sendFailed = outcome !== 'done';
       // Nothing was saved: the card returns on top, unless the round was replaced meanwhile.
       if (outcome !== 'done' && startedAt === generation) cards = [staged.card, ...cards];
       return outcome;
@@ -191,6 +199,7 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
       const previous = await commitDiscard();
       if (previous !== 'done') return previous;
       const result = await deps.gateway.approve(suggestionId, keyFor('approve', suggestionId));
+      sendFailed = result.status !== 'ok';
       if (result.status !== 'ok') return result.status;
       try {
         await deps.store.saveCandidate({ ...result.value, status: 'candidate' });
@@ -209,6 +218,13 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
       // Not in this round (e.g. a card left on screen from before an invalidate): nothing to
       // undo or send, so the screen must not show "Descartada".
       if (!card) return 'failed';
+      if (sendFailed) {
+        const outcome = await sendDiscard(suggestionId);
+        if (outcome !== 'done') return outcome;
+        sendFailed = false;
+        advancePast(suggestionId);
+        return 'done';
+      }
       pending = { card, index };
       advancePast(suggestionId);
       return 'done';
@@ -221,6 +237,8 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
       cards = [...cards.slice(0, index), card, ...cards.slice(index)];
       return true;
     },
+
+    hasPendingDiscard: () => pending !== null,
 
     commitDiscard,
 

@@ -85,6 +85,7 @@ function fakeRound(
       cards = cards.filter((c) => c.suggestionId !== id);
       return 'done' as const;
     }),
+    hasPendingDiscard: () => pending !== null,
     undoDiscard: jest.fn(() => {
       if (!pending) return false;
       cards.splice(pending.index, 0, pending.card);
@@ -369,6 +370,16 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
       view.unmount();
 
       await waitFor(() => expect(sent).toEqual(['s-1']));
+    });
+
+    it('a discard that was already sent shows "Descartada" without "Desfazer"', async () => {
+      const { round } = fakeRound([card(1), card(2)]);
+      renderScreen({ ...round, hasPendingDiscard: () => false });
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Desfazer' })).toBeNull();
     });
 
     it('approve offline keeps the card and shows the dark notice', async () => {

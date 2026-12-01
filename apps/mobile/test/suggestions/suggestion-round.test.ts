@@ -448,6 +448,71 @@ describe('Suggestion round (UX-01B: LoadSuggestions, ApproveSuggestion, DiscardS
       ]);
     });
 
+    it('after a failed send, the next discard goes straight to the server and fails in place', async () => {
+      const { round: subject, calls } = round({ discardSuggestion: offline });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      expect(subject.hasPendingDiscard()).toBe(true);
+      expect(await subject.commitDiscard()).toBe('offline');
+
+      // Known offline now: no undo window that would only fail later (ADR-008 stage 1).
+      expect(await subject.discardSuggestion('s-1')).toBe('offline');
+
+      expect(subject.hasPendingDiscard()).toBe(false);
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-1');
+      expect(calls.filter((call) => call.operationId === 'discardSuggestion')).toHaveLength(2);
+    });
+
+    it('once a direct discard gets through, the undo window comes back', async () => {
+      let online = false;
+      const { round: subject } = round({
+        discardSuggestion: () => {
+          if (!online) offline();
+          return null;
+        },
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      await subject.commitDiscard();
+      online = true;
+
+      expect(await subject.discardSuggestion('s-1')).toBe('done');
+      expect(subject.hasPendingDiscard()).toBe(false);
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-2');
+
+      await subject.discardSuggestion('s-2');
+      expect(subject.hasPendingDiscard()).toBe(true);
+    });
+
+    it('a successful approve also brings the undo window back', async () => {
+      const { round: subject } = round({
+        discardSuggestion: offline,
+        approveSuggestion: () => ({ ...item(1), status: 'candidate' }),
+      });
+      await subject.loadSuggestions();
+      await subject.discardSuggestion('s-1');
+      await subject.commitDiscard();
+
+      expect(await subject.approveSuggestion('s-1')).toBe('done');
+      await subject.discardSuggestion('s-2');
+
+      expect(subject.hasPendingDiscard()).toBe(true);
+    });
+
+    it('an approve that fails offline also makes the next discard go straight out', async () => {
+      const { round: subject } = round({
+        approveSuggestion: offline,
+        discardSuggestion: offline,
+      });
+      await subject.loadSuggestions();
+
+      expect(await subject.approveSuggestion('s-1')).toBe('offline');
+      expect(await subject.discardSuggestion('s-1')).toBe('offline');
+
+      expect(subject.hasPendingDiscard()).toBe(false);
+      expect(subject.snapshot().cards[0]?.suggestionId).toBe('s-1');
+    });
+
     it('discarding a card that is not in the round reports failed', async () => {
       const { round: subject } = round({});
       await subject.loadSuggestions();
