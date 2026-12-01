@@ -25,6 +25,8 @@ export interface AllergenPickerProps {
   readonly hidden?: readonly AllergenCode[];
   /** Locks every chip while a save is in flight. */
   readonly disabled?: boolean;
+  /** The picker sits on a `surface` sheet (Profile); see `SelectableRow.onSurface`. */
+  readonly onSurface?: boolean;
 }
 
 const SEARCH = 'Buscar alérgeno ou intolerância';
@@ -40,6 +42,7 @@ export function AllergenPicker({
   onToggle,
   hidden = NONE,
   disabled = false,
+  onSurface = false,
 }: AllergenPickerProps) {
   const [query, setQuery] = useState('');
 
@@ -97,6 +100,7 @@ export function AllergenPicker({
                       selected={selected.includes(code)}
                       onPress={() => onToggle(code)}
                       disabled={disabled}
+                      onSurface={onSurface}
                       pop
                     />
                   );

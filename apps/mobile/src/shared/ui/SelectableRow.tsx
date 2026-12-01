@@ -26,6 +26,12 @@ export interface SelectableRowProps {
   readonly leading?: ReactNode;
   /** Small bounce when it becomes selected (onboarding chips). */
   readonly pop?: boolean;
+  /**
+   * The row sits on a `surface` sheet (Profile, #143): unselected rows take the darker creme
+   * `background` fill instead, or they would melt into the sheet. The check ring still carries
+   * the 3:1 control contrast (1.4.11), so no outline is needed.
+   */
+  readonly onSurface?: boolean;
   readonly testID?: string;
 }
 
@@ -46,6 +52,7 @@ export function SelectableRow({
   layout = 'chip',
   leading,
   pop = false,
+  onSurface = false,
   testID,
 }: SelectableRowProps) {
   const reduced = useReducedMotion();
@@ -84,7 +91,7 @@ export function SelectableRow({
         style={({ pressed }) => [
           styles.base,
           row ? styles.row : styles.chip,
-          selected ? styles.on : styles.off,
+          selected ? styles.on : onSurface ? styles.offOnSurface : styles.off,
           pressed && styles.pressed,
         ]}
         testID={testID}
@@ -120,6 +127,7 @@ const styles = StyleSheet.create({
   row: { gap: spacing.md - spacing.xs, minHeight: 60, padding: spacing.md - spacing.xs },
   // No border colour when idle: the check ring carries the 3:1 control contrast (1.4.11).
   off: { backgroundColor: colors.surface, borderColor: colors.surface },
+  offOnSurface: { backgroundColor: colors.background, borderColor: colors.background },
   on: { backgroundColor: colors.primarySoft, borderColor: colors.primaryOutline },
   pressed: { opacity: 0.85 },
   check: {
