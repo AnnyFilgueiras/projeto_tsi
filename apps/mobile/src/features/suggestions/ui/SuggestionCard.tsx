@@ -172,7 +172,12 @@ export function SuggestionCard({
           ) : null}
           {card.hint ? (
             <View style={styles.badgeSlot}>
-              <CuriosityHintBadge hint={card.hint} onOpen={onOpenHint} />
+              <CuriosityHintBadge
+                // A new card replays the arrival pulse.
+                key={card.suggestionId}
+                hint={card.hint}
+                onOpen={onOpenHint}
+              />
             </View>
           ) : null}
         </View>

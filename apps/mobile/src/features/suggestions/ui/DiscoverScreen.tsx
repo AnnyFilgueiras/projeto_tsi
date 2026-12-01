@@ -368,8 +368,9 @@ export function DiscoverScreen({
                 {/* Next cards as darker cream layers behind the front one; decoration only. */}
                 {remaining > 2 ? <View style={[styles.layer, styles.layerFar]} /> : null}
                 {remaining > 1 ? <View style={[styles.layer, styles.layerNear]} /> : null}
+                {/* No key per card on purpose: the motion runs on the native driver, and a new view
+                    would leave the next card stuck at the opacity the old one flew out with. */}
                 <SuggestionCard
-                  key={current.suggestionId}
                   card={current}
                   loadPhoto={round.photoUri}
                   onOpen={openRecipe}
