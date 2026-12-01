@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react';
-import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { type AccessibilityActionEvent, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { formatStars } from '../../../../shared/format';
-import { spacing } from '../../../../shared/theme';
-import { Star, Stepper, type StarFill } from '../../../../shared/ui';
+import { spacing, touchTarget } from '../../../../shared/theme';
+import { MOTION_DURATION_MS, Star, type StarFill, useReducedMotion } from '../../../../shared/ui';
+import { ratingCaption } from './rating-caption';
 
 export interface StarRatingInputProps {
   /** Null until the user picks a score; 0 is a real score (RN05). */
@@ -12,107 +13,112 @@ export interface StarRatingInputProps {
 }
 
 const STAR_COUNT = 5;
-const STAR_SIZE = 52;
+const STAR_SIZE = 44;
 const STEP = 0.5;
+const POP_UP_MS = 110;
+const POP_DOWN_MS = Math.min(110, MOTION_DURATION_MS - POP_UP_MS);
 
 /**
- * Stars + stepper (UX-01E §8). Each star has a left half (i − 0.5) and a right half (i), by tap
- * or drag. The halves are only 26 dp wide, so they stay out of the accessibility tree and the
- * stepper (48 dp targets) is the guaranteed accessible path — and the only way to give 0.
+ * Half-star rating control (UX-02E, WCAG 2.5.8, H7).
+ *
+ * Sighted users tap any full 48 dp star target: tapping a different star picks its whole score,
+ * and tapping the chosen star again toggles between full and half (the 1st star cycles
+ * 1 → 0.5 → 0 → 1 so 0 stars stays reachable by touch, RN05). Screen readers see one adjustable
+ * control that steps by 0.5 with TalkBack/VoiceOver swipe up/down.
  */
 export function StarRatingInput({ value, onChange, disabled = false }: StarRatingInputProps) {
-  const row = useRef<View>(null);
-  const frame = useRef({ x: 0, width: 0 });
-  // PanResponder is created once; refs keep the handlers on the latest props.
-  const latest = useRef({ onChange, disabled });
-  latest.current = { onChange, disabled };
+  const reduced = useReducedMotion();
+  const scales = useRef(Array.from({ length: STAR_COUNT }, () => new Animated.Value(1))).current;
 
-  const drag = useMemo(() => {
-    const pick = (pageX: number) => {
-      const stars = starValueAt(pageX - frame.current.x, frame.current.width);
-      if (stars !== null) latest.current.onChange(stars);
-    };
-    return PanResponder.create({
-      // Taps go to the halves; only a horizontal move is taken over, so vertical scrolling
-      // that starts on the stars still scrolls the form.
-      onMoveShouldSetPanResponderCapture: (_, gesture) =>
-        !latest.current.disabled && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderMove: (_, gesture) => pick(gesture.moveX),
-      onPanResponderRelease: (_, gesture) => pick(gesture.moveX),
-      onPanResponderTerminationRequest: () => false,
-    });
-  }, []);
+  function popStar(index: number) {
+    if (reduced) return;
+    const scale = scales[index];
+    if (!scale) return;
+    scale.stopAnimation();
+    scale.setValue(1);
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.18, duration: POP_UP_MS, useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 1, duration: POP_DOWN_MS, useNativeDriver: true }),
+    ]).start();
+  }
 
-  // Window coordinates, because the drag reports page coordinates.
-  const measure = () =>
-    row.current?.measureInWindow((x, _y, width) => {
-      frame.current = { x, width };
-    });
+  function handleAction(event: AccessibilityActionEvent) {
+    if (disabled) return;
+    const { actionName } = event.nativeEvent;
+    if (actionName === 'increment' || actionName === 'decrement') {
+      onChange(stepStarScore(value, actionName));
+    }
+  }
 
-  // While empty the stepper shows "–": − gives 0 and + gives 0.5. Placing the hidden value one
-  // step below 0 (with `min` a step lower) keeps both buttons enabled with the stock Stepper.
-  const empty = value === null;
+  const caption = ratingCaption(value);
+  const valueText =
+    value === null
+      ? 'sem nota'
+      : caption
+        ? `${formatStars(value)} de 5, ${caption}`
+        : `${formatStars(value)} de 5`;
+
   return (
-    <View style={styles.container}>
-      <View
-        ref={row}
-        onLayout={measure}
-        style={styles.stars}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        {...drag.panHandlers}
-      >
-        {Array.from({ length: STAR_COUNT }, (_, index) => {
-          const whole = index + 1;
-          return (
-            <View key={whole} style={styles.star}>
+    <View
+      style={styles.stars}
+      accessible
+      focusable
+      accessibilityRole="adjustable"
+      accessibilityLabel="Sua nota"
+      accessibilityValue={{ min: 0, max: STAR_COUNT, now: value ?? 0, text: valueText }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityState={{ disabled }}
+      onAccessibilityAction={handleAction}
+      testID="star-rating-input"
+    >
+      {Array.from({ length: STAR_COUNT }, (_, index) => {
+        const whole = index + 1;
+        return (
+          <Pressable
+            key={whole}
+            testID={`star-${whole}`}
+            disabled={disabled}
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            onPress={() => {
+              onChange(toggleStarScore(value, whole));
+              popStar(index);
+            }}
+            style={styles.starButton}
+          >
+            <Animated.View style={{ transform: [{ scale: scales[index]! }] }}>
               <Star fill={fillOf(value, whole)} size={STAR_SIZE} />
-              <Pressable
-                testID={`star-${whole}-left`}
-                disabled={disabled}
-                onPress={() => onChange(whole - STEP)}
-                style={[styles.half, styles.left]}
-              />
-              <Pressable
-                testID={`star-${whole}-right`}
-                disabled={disabled}
-                onPress={() => onChange(whole)}
-                style={[styles.half, styles.right]}
-              />
-            </View>
-          );
-        })}
-      </View>
-      <Stepper
-        value={empty ? -STEP : value}
-        min={empty ? -2 * STEP : 0}
-        max={STAR_COUNT}
-        formatValue={(stars) => (empty ? '–' : formatStars(stars))}
-        decreaseLabel="Diminuir nota"
-        increaseLabel="Aumentar nota"
-        onDecrease={() => {
-          if (!disabled) onChange(empty ? 0 : Math.max(0, value - STEP));
-        }}
-        onIncrease={() => {
-          if (!disabled) onChange(empty ? STEP : Math.min(STAR_COUNT, value + STEP));
-        }}
-      />
+            </Animated.View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 /**
- * Score under a drag position `x` along a measured row of `width`. Each star owns one fifth of
- * the row (gaps included); its left half is i − 0.5. Dragging never lands on 0, which stays a
- * deliberate stepper choice. Null while the row is not measured yet.
+ * Score after tapping star `whole` (1–5). Stars 2–5 toggle full ↔ half; star 1 cycles
+ * 1 → 0.5 → 0 → 1 so zero stars (RN05) stays reachable without a separate stepper.
  */
-export function starValueAt(x: number, width: number): number | null {
-  if (width <= 0) return null;
-  const slot = width / STAR_COUNT;
-  const clamped = Math.min(Math.max(x, 0), width);
-  const index = Math.min(Math.floor(clamped / slot), STAR_COUNT - 1);
-  const isLeftHalf = clamped - index * slot < slot / 2;
-  return index + (isLeftHalf ? STEP : 1);
+export function toggleStarScore(current: number | null, whole: number): number {
+  if (whole === 1) {
+    if (current === 1) return STEP;
+    if (current === STEP) return 0;
+    return 1;
+  }
+  return current === whole ? whole - STEP : whole;
+}
+
+/** Score after a TalkBack/VoiceOver adjustable step (±0.5, clamped to 0–5). */
+export function stepStarScore(
+  current: number | null,
+  direction: 'increment' | 'decrement',
+): number {
+  if (direction === 'increment') {
+    return current === null ? STEP : Math.min(STAR_COUNT, current + STEP);
+  }
+  return current === null ? 0 : Math.max(0, current - STEP);
 }
 
 function fillOf(value: number | null, whole: number): StarFill {
@@ -121,16 +127,17 @@ function fillOf(value: number | null, whole: number): StarFill {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.xs },
   stars: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignSelf: 'center',
     gap: spacing.xs,
-    paddingTop: spacing.xs + spacing.xxs,
+    paddingVertical: spacing.xs,
   },
-  star: { width: STAR_SIZE, height: STAR_SIZE },
-  half: { position: 'absolute', top: 0, bottom: 0, width: STAR_SIZE / 2 },
-  left: { left: 0 },
-  right: { right: 0 },
+  starButton: {
+    width: touchTarget.min,
+    height: touchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

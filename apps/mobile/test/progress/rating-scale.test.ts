@@ -1,5 +1,8 @@
 import { ratingCaption } from '../../src/features/progress/ui/rating/rating-caption';
-import { starValueAt } from '../../src/features/progress/ui/rating/StarRatingInput';
+import {
+  stepStarScore,
+  toggleStarScore,
+} from '../../src/features/progress/ui/rating/StarRatingInput';
 
 describe('ratingCaption (UX-01E §8)', () => {
   it('has no caption before a score is picked (the save hint already covers it)', () => {
@@ -21,25 +24,36 @@ describe('ratingCaption (UX-01E §8)', () => {
   });
 });
 
-describe('starValueAt (drag over the 5 stars)', () => {
-  const WIDTH = 250; // 5 slots of 50
-
-  it.each([
-    [10, 0.5],
-    [30, 1],
-    [160, 3.5],
-    [190, 4],
-    [249, 5],
-  ])('x = %s → %s stars', (x, stars) => {
-    expect(starValueAt(x, WIDTH)).toBe(stars);
+describe('toggleStarScore (UX-02E: tap again for half, 48 dp targets)', () => {
+  it('tapping the 4th star toggles 4 → 3,5 → 4', () => {
+    expect(toggleStarScore(null, 4)).toBe(4);
+    expect(toggleStarScore(4, 4)).toBe(3.5);
+    expect(toggleStarScore(3.5, 4)).toBe(4);
   });
 
-  it('clamps outside the row: never below half a star (0 only comes from the stepper)', () => {
-    expect(starValueAt(-40, WIDTH)).toBe(0.5);
-    expect(starValueAt(400, WIDTH)).toBe(5);
+  it('tapping another star always picks its whole score', () => {
+    expect(toggleStarScore(3.5, 5)).toBe(5);
+    expect(toggleStarScore(5, 2)).toBe(2);
   });
 
-  it('returns null before the row has been measured', () => {
-    expect(starValueAt(10, 0)).toBeNull();
+  it('tapping the 1st star cycles 1 → 0,5 → 0 → 1 so 0 stays reachable by touch (RN05)', () => {
+    expect(toggleStarScore(null, 1)).toBe(1);
+    expect(toggleStarScore(1, 1)).toBe(0.5);
+    expect(toggleStarScore(0.5, 1)).toBe(0);
+    expect(toggleStarScore(0, 1)).toBe(1);
+  });
+});
+
+describe('stepStarScore (TalkBack adjustable ±0.5)', () => {
+  it('starts from null at 0,5 on increment and 0 on decrement', () => {
+    expect(stepStarScore(null, 'increment')).toBe(0.5);
+    expect(stepStarScore(null, 'decrement')).toBe(0);
+  });
+
+  it('steps by 0,5 and clamps to [0, 5]', () => {
+    expect(stepStarScore(3, 'increment')).toBe(3.5);
+    expect(stepStarScore(3.5, 'decrement')).toBe(3);
+    expect(stepStarScore(5, 'increment')).toBe(5);
+    expect(stepStarScore(0, 'decrement')).toBe(0);
   });
 });

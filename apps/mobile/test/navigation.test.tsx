@@ -489,8 +489,8 @@ describe('Onda 1A happy journey (#86, A02)', () => {
     await press('Concluir e avaliar');
 
     // Rating → Celebration.
-    // The star row is hidden from assistive tech (the stepper is the accessible input).
-    fireEvent.press(await screen.findByTestId('star-4-right', { includeHiddenElements: true }));
+    // The 5 star buttons live inside the single adjustable control for TalkBack.
+    fireEvent.press(await screen.findByTestId('star-4', { includeHiddenElements: true }));
     await press('Salvar avaliação');
     expect(await screen.findByText(/Spaghetti alla Carbonara/)).toBeTruthy();
     await press('Ver na Coleção');

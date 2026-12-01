@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { FC } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
@@ -33,7 +33,6 @@ function setup(
     onOpenDish: jest.fn(),
     onOpenCollection: jest.fn(),
     onGoToKitchen: jest.fn(),
-    onGoToDiscover: jest.fn(),
   };
   render(
     <CelebrationScreen
@@ -52,29 +51,45 @@ function setup(
   return callbacks;
 }
 
-describe('CelebrationScreen (§9, #84)', () => {
-  // The bar animation runs on real timers outside act(); its behavior is ProgressBar's own test.
+describe('CelebrationScreen (§9, #84, UX-02E #141)', () => {
+  let announceSpy: jest.SpyInstance;
+
   beforeEach(() => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('state 1: confirmation, cuisine progress, unlocked evolution and earned badge', async () => {
+  it('state 1: pot, confirmation, cuisine progress, unlocked evolution, earned badge and one-sentence summary', async () => {
     const { onOpenDish, onOpenCollection } = setup([rating()], {
       evolutions: DISH.feijoadaLight,
       badges: BADGE.firstDish,
     });
 
-    expect(await screen.findByText('Prato concluído!')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Prato concluído!' })).toBeTruthy();
     expect(screen.getByText('Feijoada')).toBeTruthy();
+    expect(screen.getByTestId('celebration-pot', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.queryByTestId('celebration-confetti', { includeHiddenElements: true }),
+    ).toBeNull();
     expect(screen.getByLabelText('Sua nota: 4,5 de 5 estrelas')).toBeTruthy();
     expect(screen.getByText('Faltam 3 pratos da culinária Brasileira')).toBeTruthy();
     expect(screen.getByLabelText('Culinária Brasileira: 1 de 4 pratos')).toBeTruthy();
-    expect(screen.getByText('Evolução desbloqueada')).toBeTruthy();
+    expect(screen.getByText('EVOLUÇÃO DESBLOQUEADA')).toBeTruthy();
+    expect(screen.getByText('NÍVEL 2')).toBeTruthy();
     expect(screen.getByText('Feijoada leve')).toBeTruthy();
+    expect(screen.getByText('BADGE CONQUISTADO')).toBeTruthy();
     expect(screen.getByText('Primeiro prato')).toBeTruthy();
     expect(screen.getByText('Conclua um prato.')).toBeTruthy();
     expect(screen.getByText('É seu para sempre.')).toBeTruthy();
+
+    await waitFor(() =>
+      expect(announceSpy).toHaveBeenCalledWith(
+        'Prato concluído. Nota 4,5. Faltam 3 pratos da culinária Brasileira. Evolução desbloqueada: Feijoada leve. Badge Primeiro prato.',
+      ),
+    );
 
     fireEvent.press(screen.getByRole('button', { name: 'Conhecer' }));
     fireEvent.press(screen.getByRole('button', { name: 'Ver na Coleção' }));
@@ -82,22 +97,22 @@ describe('CelebrationScreen (§9, #84)', () => {
     expect(onOpenCollection).toHaveBeenCalledWith('badges');
   });
 
-  it('state 2: only confirmation and cuisine progress when nothing was unlocked', async () => {
-    const { onOpenCollection, onGoToKitchen, onGoToDiscover } = setup([rating()]);
+  it('state 2: only two exits (Collection and Kitchen, no "Descobrir mais")', async () => {
+    const { onOpenCollection, onGoToKitchen } = setup([rating()]);
 
     expect(await screen.findByText('Faltam 3 pratos da culinária Brasileira')).toBeTruthy();
-    expect(screen.queryByText('Evolução desbloqueada')).toBeNull();
+    expect(screen.queryByText('EVOLUÇÃO DESBLOQUEADA')).toBeNull();
     expect(screen.queryByText('É seu para sempre.')).toBeNull();
+    expect(screen.queryByText('Descobrir mais')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Ver na Coleção' }));
     fireEvent.press(screen.getByRole('button', { name: 'Voltar para Cozinha' }));
-    fireEvent.press(screen.getByRole('link', { name: 'Descobrir mais' }));
     expect(onOpenCollection).toHaveBeenCalledWith('cuisines');
     expect(onGoToKitchen).toHaveBeenCalled();
-    expect(onGoToDiscover).toHaveBeenCalled();
   });
 
-  it('state 3: a repeat shows the preparation count and badges, without cuisine progress', async () => {
+  it('state 3: a repeat shows the preparation count and badges, without cuisine progress or confetti', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     setup(
       [
         rating({ changes: 'Sem linguiça' }),
@@ -111,6 +126,20 @@ describe('CelebrationScreen (§9, #84)', () => {
     expect(screen.getByText('Você já registrou 3 preparos deste prato.')).toBeTruthy();
     expect(screen.getByText('Do meu jeito')).toBeTruthy();
     expect(screen.queryByText(/culinária Brasileira/)).toBeNull();
+    expect(
+      screen.queryByTestId('celebration-confetti', { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
+  it('renders decorative confetti hidden from screen readers when motion is allowed on first completion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    setup([rating()]);
+
+    expect(await screen.findByText('Prato concluído!')).toBeTruthy();
+    const confetti = await screen.findByTestId('celebration-confetti', {
+      includeHiddenElements: true,
+    });
+    expect(confetti.props.importantForAccessibility).toBe('no-hide-descendants');
   });
 
   it('a failed local read still confirms the save and offers the exits', async () => {

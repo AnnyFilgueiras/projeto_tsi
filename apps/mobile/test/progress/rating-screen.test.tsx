@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import type {
   EnqueueResult,
   OperationEnqueuer,
@@ -6,8 +7,14 @@ import type {
 } from '../../src/core/sync/operation-enqueuer';
 import type { ProgressSnapshotSource } from '../../src/features/progress/domain/progress-model';
 import { loadRatingContext } from '../../src/features/progress/domain/rating-context';
-import { createRegisterRating } from '../../src/features/progress/domain/register-rating';
-import { RatingScreen } from '../../src/features/progress/ui/rating/RatingScreen';
+import {
+  MAX_RATING_TEXT_LENGTH,
+  createRegisterRating,
+} from '../../src/features/progress/domain/register-rating';
+import {
+  COUNTER_THRESHOLD,
+  RatingScreen,
+} from '../../src/features/progress/ui/rating/RatingScreen';
 import { BADGE, CATALOG, DISH } from './fixtures';
 
 const OP_ID = '0192f0a0-0000-7000-8000-000000000001';
@@ -68,62 +75,71 @@ function setup({
   return { sent, onSaved, onClose };
 }
 
-// The 26 dp halves are hidden from screen readers (the stepper is the accessible path, §8).
-const starHalf = (testID: string) => screen.getByTestId(testID, { includeHiddenElements: true });
+// The 5 star buttons live inside the single adjustable control for TalkBack.
+const star = (n: number) => screen.getByTestId(`star-${n}`, { includeHiddenElements: true });
+const starSlider = () => screen.getByRole('adjustable', { name: 'Sua nota' });
 const saveButton = () => screen.getByRole('button', { name: /Salvar avaliação|Tentar novamente/ });
 
-describe('RatingScreen (UX-01E, US12)', () => {
-  it('shows the dish and keeps Save disabled until a score is picked', async () => {
+describe('RatingScreen (UX-02E, US12)', () => {
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('shows "Avaliar prato" as header, the dish name and keeps Save disabled until rated', async () => {
     setup();
 
+    expect(screen.getByRole('header', { name: 'Avaliar prato' })).toBeTruthy();
     expect(await screen.findByText('Feijoada')).toBeTruthy();
-    expect(screen.getByText('Como ficou?')).toBeTruthy();
+    expect(screen.getByText('PRATO CONCLUÍDO')).toBeTruthy();
+    expect(starSlider().props.accessibilityValue).toMatchObject({
+      min: 0,
+      max: 5,
+      text: 'sem nota',
+    });
     expect(saveButton()).toBeDisabled();
     expect(screen.getByText('Escolha uma nota para salvar')).toBeTruthy();
   });
 
-  it('enables Save with 0 stars given through the stepper', async () => {
+  it('tapping the 4th star twice goes 4,0 → 3,5 and a 3rd tap goes back to 4,0', async () => {
     setup();
     await screen.findByText('Feijoada');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Diminuir nota' }));
+    fireEvent.press(star(4));
+    expect(starSlider().props.accessibilityValue.text).toBe('4 de 5, Muito bom!');
+    expect(screen.getByText('Muito bom!')).toBeTruthy();
 
-    expect(screen.getByText('0')).toBeTruthy();
+    fireEvent.press(star(4));
+    expect(starSlider().props.accessibilityValue.text).toBe('3,5 de 5, Ficou bom');
+    expect(screen.getByText('Ficou bom')).toBeTruthy();
+
+    fireEvent.press(star(4));
+    expect(starSlider().props.accessibilityValue.text).toBe('4 de 5, Muito bom!');
+  });
+
+  it('TalkBack adjustable increment/decrement steps by 0,5 and reaches 0 stars (RN05)', async () => {
+    setup();
+    await screen.findByText('Feijoada');
+
+    fireEvent(starSlider(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(starSlider().props.accessibilityValue.text).toBe('0 de 5, Não rolou dessa vez');
     expect(screen.getByText('Não rolou dessa vez')).toBeTruthy();
     expect(saveButton()).toBeEnabled();
     expect(screen.queryByText('Escolha uma nota para salvar')).toBeNull();
+
+    fireEvent(starSlider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    fireEvent(starSlider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(starSlider().props.accessibilityValue.text).toBe('1 de 5, Dá para melhorar');
   });
 
-  it('starts at half a star with + and steps by half', async () => {
-    setup();
-    await screen.findByText('Feijoada');
-
-    fireEvent.press(screen.getByRole('button', { name: 'Aumentar nota' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Aumentar nota' }));
-
-    expect(screen.getByText('1')).toBeTruthy();
-  });
-
-  it('left half of the 4th star → 3,5; right half → 4', async () => {
-    setup();
-    await screen.findByText('Feijoada');
-
-    fireEvent.press(starHalf('star-4-left'));
-    expect(screen.getByText('3,5')).toBeTruthy();
-    expect(screen.getByText('Ficou bom')).toBeTruthy();
-
-    fireEvent.press(starHalf('star-4-right'));
-    expect(screen.getByText('4')).toBeTruthy();
-    expect(screen.getByText('Muito bom!')).toBeTruthy();
-  });
-
-  it('saves with only the score (score 7) and replaces the screen with the Celebration', async () => {
+  it('saves with only the score (score 7 for 3,5 stars) and replaces with Celebration', async () => {
     const { sent, onSaved } = setup({
       unlocks: { evolutions: [DISH.feijoadaLight], badgeAwards: [BADGE.firstDish] },
     });
     await screen.findByText('Feijoada');
 
-    fireEvent.press(starHalf('star-4-left'));
+    fireEvent.press(star(4));
+    fireEvent.press(star(4));
     fireEvent.press(saveButton());
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -139,13 +155,19 @@ describe('RatingScreen (UX-01E, US12)', () => {
     });
   });
 
-  it('sends the trimmed optional texts and shows the Toque Pessoal hint for changes', async () => {
+  it('shows character counters only near the 500-char limit and shows Toque Pessoal for changes', async () => {
     const { sent } = setup();
     await screen.findByText('Feijoada');
 
-    fireEvent.press(starHalf('star-5-right'));
+    fireEvent.press(star(5));
     fireEvent.changeText(screen.getByLabelText('Relato pessoal'), '  Ficou ótimo com pão. ');
+    expect(screen.queryByText(/\/500$/)).toBeNull();
     expect(screen.queryByText('Conta para Toque Pessoal')).toBeNull();
+
+    const longComment = 'a'.repeat(COUNTER_THRESHOLD);
+    fireEvent.changeText(screen.getByLabelText('Relato pessoal'), longComment);
+    expect(screen.getByText(`${COUNTER_THRESHOLD}/${MAX_RATING_TEXT_LENGTH}`)).toBeTruthy();
+
     fireEvent.changeText(screen.getByLabelText('Alterações que eu fiz'), 'Sem linguiça');
     expect(screen.getByText('Conta para Toque Pessoal')).toBeTruthy();
     fireEvent.press(saveButton());
@@ -154,24 +176,25 @@ describe('RatingScreen (UX-01E, US12)', () => {
     expect(sent[0]?.payload).toEqual({
       dishId: DISH.feijoada,
       score: 10,
-      comment: 'Ficou ótimo com pão.',
+      comment: longComment,
       changes: 'Sem linguiça',
       itemId: null,
     });
   });
 
-  it('offline: keeps the draft, offers "Tentar novamente" and resends the same opId', async () => {
+  it('offline: shows burnt pot alert above Save, keeps draft and resends the same opId', async () => {
     const { sent, onSaved } = setup({ replies: ['unavailable'] });
     await screen.findByText('Feijoada');
 
-    fireEvent.press(starHalf('star-3-right'));
+    fireEvent.press(star(3));
     fireEvent.changeText(screen.getByLabelText('Relato pessoal'), 'Bom');
     fireEvent.press(saveButton());
 
-    expect(await screen.findByText('Sem conexão')).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.props.accessibilityLabel).toBe('Sem conexão. Sua avaliação continua aqui.');
+    expect(screen.getByText('PANELA QUEIMADA')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeEnabled();
     expect(screen.getByLabelText('Relato pessoal').props.value).toBe('Bom');
-    expect(screen.getByText('3')).toBeTruthy();
     expect(onSaved).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
@@ -185,11 +208,11 @@ describe('RatingScreen (UX-01E, US12)', () => {
     const { sent } = setup({ replies: ['unavailable'] });
     await screen.findByText('Feijoada');
 
-    fireEvent.press(starHalf('star-3-right'));
+    fireEvent.press(star(3));
     fireEvent.press(saveButton());
-    await screen.findByText('Sem conexão');
+    await screen.findByRole('alert');
 
-    fireEvent.press(starHalf('star-4-right'));
+    fireEvent.press(star(4));
     expect(saveButton()).toHaveTextContent('Salvar avaliação');
     fireEvent.press(saveButton());
 
@@ -197,30 +220,32 @@ describe('RatingScreen (UX-01E, US12)', () => {
     expect(sent[1]?.opId).toBeUndefined();
   });
 
-  it('offline then the same score tapped again: the draft did not change, so it resends the same opId', async () => {
+  it('offline then same score via clamped adjustable action: keeps the same opId', async () => {
     const { sent } = setup({ replies: ['unavailable'] });
     await screen.findByText('Feijoada');
 
-    fireEvent.press(starHalf('star-3-right'));
+    fireEvent.press(star(5));
     fireEvent.press(saveButton());
-    await screen.findByText('Sem conexão');
+    await screen.findByRole('alert');
 
-    fireEvent.press(starHalf('star-3-right'));
+    fireEvent(starSlider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]?.opId).toBe(OP_ID);
   });
 
-  it('rejected: shows a short error and keeps the draft', async () => {
+  it('rejected: shows burnt pot alert with direct message and keeps the draft', async () => {
     const { onSaved } = setup({ replies: ['rejected'] });
     await screen.findByText('Feijoada');
 
-    fireEvent.press(starHalf('star-2-right'));
+    fireEvent.press(star(2));
     fireEvent.press(saveButton());
 
-    expect(await screen.findByText('Não deu para salvar. Tente de novo.')).toBeTruthy();
-    expect(screen.getByText('2')).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.props.accessibilityLabel).toBe(
+      'Não deu para salvar. Sua avaliação continua aqui.',
+    );
     expect(onSaved).not.toHaveBeenCalled();
   });
 
@@ -228,9 +253,7 @@ describe('RatingScreen (UX-01E, US12)', () => {
     setup({ previousRatings: 2 });
 
     expect(
-      await screen.findByText(
-        'Você já preparou este prato 2 vezes. Este preparo vira um novo registro.',
-      ),
+      await screen.findByText('Você já preparou este prato 2 vezes. Este será um novo registro.'),
     ).toBeTruthy();
   });
 
@@ -245,7 +268,7 @@ describe('RatingScreen (UX-01E, US12)', () => {
     const { onSaved } = setup({ previousRatings: 1 });
     await screen.findByText(/1 vez\./);
 
-    fireEvent.press(starHalf('star-5-right'));
+    fireEvent.press(star(5));
     fireEvent.press(saveButton());
 
     await waitFor(() =>

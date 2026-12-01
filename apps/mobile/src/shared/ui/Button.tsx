@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import {
   borderWidth,
@@ -34,6 +35,8 @@ export interface ButtonProps {
    * when `count` needs a noun ("Salvar e continuar, 4 itens").
    */
   readonly accessibilityLabel?: string;
+  /** Not `ref`: React 18 strips it from function component props. Lets the owner move focus here. */
+  readonly buttonRef?: Ref<View>;
   readonly testID?: string;
 }
 
@@ -111,6 +114,7 @@ export function Button({
   loadingLabel,
   count,
   accessibilityLabel,
+  buttonRef,
   testID,
 }: ButtonProps) {
   const busy = loadingLabel !== undefined;
@@ -120,6 +124,7 @@ export function Button({
 
   return (
     <Pressable
+      ref={buttonRef}
       onPress={inactive ? undefined : onPress}
       disabled={inactive}
       accessibilityRole="button"
