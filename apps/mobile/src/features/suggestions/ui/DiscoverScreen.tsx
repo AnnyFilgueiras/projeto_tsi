@@ -102,6 +102,7 @@ export function DiscoverScreen({
   const [hintOpen, setHintOpen] = useState(false);
   // "Tentar novamente" first swaps the burnt pot for a fresh one (PANELA.md §5).
   const [swapping, setSwapping] = useState(false);
+  const [deckHeight, setDeckHeight] = useState(0);
   const pot = usePotFlow(
     swapping ? 'busy' : view.kind === 'offline' || view.kind === 'failed' ? view.kind : 'idle',
   );
@@ -364,22 +365,28 @@ export function DiscoverScreen({
             ) : null}
 
             {!swapping && current ? (
-              <View style={styles.deck}>
-                {/* Next cards as darker cream layers behind the front one; decoration only. */}
-                {remaining > 2 ? <View style={[styles.layer, styles.layerFar]} /> : null}
-                {remaining > 1 ? <View style={[styles.layer, styles.layerNear]} /> : null}
-                {/* No key per card on purpose: the motion runs on the native driver, and a new view
+              <View
+                style={styles.deck}
+                onLayout={(event) => setDeckHeight(event.nativeEvent.layout.height)}
+              >
+                <View style={styles.stack}>
+                  {/* Next cards as darker cream layers behind the front one; decoration only. */}
+                  {remaining > 2 ? <View style={[styles.layer, styles.layerFar]} /> : null}
+                  {remaining > 1 ? <View style={[styles.layer, styles.layerNear]} /> : null}
+                  {/* No key per card on purpose: the motion runs on the native driver, and a new view
                     would leave the next card stuck at the opacity the old one flew out with. */}
-                <SuggestionCard
-                  card={current}
-                  loadPhoto={round.photoUri}
-                  onOpen={openRecipe}
-                  onDecide={(decision) => void decide(decision)}
-                  motion={motion}
-                  hintOpen={hintOpen}
-                  onOpenHint={() => setHintOpen(true)}
-                  cardRef={cardRef}
-                />
+                  <SuggestionCard
+                    card={current}
+                    loadPhoto={round.photoUri}
+                    onOpen={openRecipe}
+                    onDecide={(decision) => void decide(decision)}
+                    motion={motion}
+                    hintOpen={hintOpen}
+                    onOpenHint={() => setHintOpen(true)}
+                    cardRef={cardRef}
+                    maxHeight={deckHeight > 0 ? deckHeight - spacing.lg : undefined}
+                  />
+                </View>
               </View>
             ) : null}
 
@@ -510,8 +517,10 @@ const styles = StyleSheet.create({
   banner: { paddingHorizontal: spacing.md },
   stage: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  // The 4:3 card keeps its own height, centered in the free space between header and footer.
+  deck: { flex: 1, justifyContent: 'center' },
   // Room under the card for the two layers to peek out.
-  deck: { flex: 1, paddingBottom: spacing.lg },
+  stack: { paddingBottom: spacing.lg },
   layer: { position: 'absolute', top: 0, borderRadius: radius.md },
   layerNear: {
     left: spacing.sm,

@@ -16,7 +16,6 @@ export function DiscoverSkeleton() {
       style={styles.card}
       testID="discover-skeleton"
     >
-      {/* The photo slot stretches with the screen, which a fixed-height Skeleton cannot do. */}
       <View style={styles.photo} />
       <View style={styles.body}>
         <Skeleton height={spacing.md} width="34%" />
@@ -29,13 +28,13 @@ export function DiscoverSkeleton() {
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
     overflow: 'hidden',
     borderRadius: radius.md,
     borderWidth: borderWidth.divider,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  photo: { flex: 1, backgroundColor: colors.surfaceAlt },
+  // Same 4:3 frame as the real card (ADR-012), so nothing jumps when the round arrives.
+  photo: { aspectRatio: 4 / 3, backgroundColor: colors.surfaceAlt },
   body: { gap: spacing.sm, padding: spacing.md },
 });

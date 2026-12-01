@@ -28,7 +28,10 @@ import { CuriosityHintBadge, CuriosityHintBubble } from './CuriosityHintBadge';
 import { SWIPE_DECIDE_DX, type SwipeDecision } from './swipe';
 import type { DeckMotion } from './useDeckMotion';
 
-// 04-descobrir.html: at 200% font the photo gives way first, down to 120 dp, so no text is cut.
+// Catalog photos are curated at 4:3 (ADR-012); the frame keeps that ratio so nothing is cropped
+// on a normal font. When the text grows (200%) and the card would not fit, the photo gives way
+// first, down to 120 dp (04-descobrir.html), so no text is cut.
+const PHOTO_RATIO = 3 / 4;
 const PHOTO_MIN_HEIGHT = 120;
 const FLAG_WIDTH = 22;
 const FLAG_HEIGHT = 15;
@@ -46,6 +49,8 @@ export interface SuggestionCardProps {
   readonly onOpenHint: () => void;
   /** The card itself, so the screen can put the reader on the next card after a decision. */
   readonly cardRef?: Ref<View>;
+  /** Height the deck has for the whole card; the photo shrinks to keep the card inside it. */
+  readonly maxHeight?: number;
 }
 
 /** The whole card as one sentence: "Moqueca, Brasileira, 40 minutos, média, Alérgenos: …". */
@@ -77,9 +82,19 @@ export function SuggestionCard({
   hintOpen,
   onOpenHint,
   cardRef,
+  maxHeight,
 }: SuggestionCardProps) {
   const photoUri = usePhoto(card.photoHash, loadPhoto);
   const [metaHeight, setMetaHeight] = useState(0);
+  const [width, setWidth] = useState(0);
+  const [bodyHeight, setBodyHeight] = useState(0);
+  const fullPhoto = width * PHOTO_RATIO;
+  const photoHeight =
+    width === 0
+      ? undefined
+      : maxHeight
+        ? Math.max(PHOTO_MIN_HEIGHT, Math.min(fullPhoto, maxHeight - bodyHeight))
+        : fullPhoto;
   const open = () => onOpen(card.dishId);
   const Flag = cuisineOrigin(card.cuisineId).flag;
 
@@ -93,6 +108,7 @@ export function SuggestionCard({
     <Animated.View
       ref={cardRef}
       {...motion.panHandlers}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[
         styles.card,
         {
@@ -114,7 +130,8 @@ export function SuggestionCard({
     >
       <Pressable
         onPress={open}
-        style={styles.photo}
+        // Until the card is measured, the 4:3 ratio alone sizes the frame.
+        style={[styles.photo, photoHeight ? { height: photoHeight } : styles.photoRatio]}
         accessibilityLabel={DISCOVER_COPY.openRecipeOf(card.name)}
         importantForAccessibility="no"
         testID="suggestion-photo"
@@ -140,7 +157,10 @@ export function SuggestionCard({
         />
       </Pressable>
 
-      <View style={styles.body}>
+      <View
+        style={styles.body}
+        onLayout={(event) => setBodyHeight(event.nativeEvent.layout.height)}
+      >
         {/* Below the photo, never on it: the seal must not depend on image contrast (§5). */}
         <View style={styles.topRow}>
           <AllergenSeal state={card.allergenState} bare />
@@ -244,7 +264,6 @@ function usePhoto(
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
     overflow: 'hidden',
     borderRadius: radius.md,
     borderWidth: borderWidth.divider,
@@ -252,11 +271,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   photo: {
-    flex: 1,
-    minHeight: PHOTO_MIN_HEIGHT,
     overflow: 'hidden',
     backgroundColor: colors.primarySoft,
   },
+  photoRatio: { aspectRatio: 1 / PHOTO_RATIO },
   body: { gap: spacing.sm, padding: spacing.md },
   topRow: {
     flexDirection: 'row',
