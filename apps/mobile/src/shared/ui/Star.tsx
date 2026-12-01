@@ -18,7 +18,7 @@ const DEFAULT_SIZE = 52;
 export function Star({ fill, size = DEFAULT_SIZE, onPress, accessibilityLabel }: StarProps) {
   const glyph = (
     <View style={{ width: size, height: size }} testID={`star-${fill}`}>
-      <Icon name="star" size={size} color={colors.border} />
+      <Icon name="star" size={size} color={colors.control} />
       {fill === 'empty' ? null : (
         <View style={[styles.fill, { width: fill === 'half' ? size / 2 : size, height: size }]}>
           <Icon name="star" size={size} color={colors.primary} />

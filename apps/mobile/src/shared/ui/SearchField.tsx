@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md - spacing.xs,
     borderRadius: radius.sm,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.control,
     backgroundColor: colors.surface,
   },
   input: { ...typography.body, flex: 1, color: colors.textPrimary, paddingVertical: spacing.sm },

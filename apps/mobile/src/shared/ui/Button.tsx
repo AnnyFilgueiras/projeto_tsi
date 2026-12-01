@@ -26,7 +26,11 @@ interface Look {
 const LOOKS: Readonly<Record<ButtonVariant, Look>> = {
   primary: { container: { backgroundColor: colors.primary }, text: { color: colors.onPrimary } },
   secondary: {
-    container: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.primary },
+    container: {
+      backgroundColor: colors.surface,
+      borderWidth: 2,
+      borderColor: colors.primaryOutline,
+    },
     text: { color: colors.primary },
   },
   ghost: { container: {}, text: { color: colors.primary } },
@@ -37,7 +41,7 @@ const LOOKS: Readonly<Record<ButtonVariant, Look>> = {
   danger: { container: {}, text: { color: colors.danger } },
 };
 
-// Disabled filled buttons sit on surfaceAlt with textSecondary (textMuted fails AA there, §1.2).
+// Disabled filled buttons sit on surfaceAlt with textSecondary (5.29:1, §1.2).
 const DISABLED_LOOKS: Readonly<Record<ButtonVariant, Look>> = {
   primary: {
     container: { backgroundColor: colors.surfaceAlt },

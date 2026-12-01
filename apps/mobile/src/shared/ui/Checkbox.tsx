@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxIdle: { borderColor: colors.textSecondary, backgroundColor: colors.surface },
+  boxIdle: { borderColor: colors.control, backgroundColor: colors.surface },
   boxChecked: { borderColor: colors.primary, backgroundColor: colors.primary },
   label: {
     ...typography.body,

@@ -25,7 +25,12 @@ export { ICONS, type IconName } from './icons/registry';
 export { IngredientRow, type IngredientRowProps } from './IngredientRow';
 export { LastSync, type LastSyncProps } from './LastSync';
 export { LoadingScreen } from './LoadingScreen';
-export { MOTION_DURATION_MS, useReducedMotion } from './motion';
+export {
+  MOTION_AMBIENT_MAX_MS,
+  MOTION_DURATION_MS,
+  MOTION_FEEDBACK_MS,
+  useReducedMotion,
+} from './motion';
 export { Notice, type NoticeProps, type NoticeType } from './Notice';
 export { OfflineBar, type OfflineBarProps } from './OfflineBar';
 export { Pill, type PillProps, type PillType } from './Pill';

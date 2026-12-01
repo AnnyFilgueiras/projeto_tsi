@@ -61,8 +61,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.primary },
-  // Same disabled pairs as Button (textMuted fails AA on surfaceAlt, §1.2).
+  secondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.primaryOutline,
+  },
+  // Same disabled pairs as Button (§1.2).
   primaryDisabled: { backgroundColor: colors.surfaceAlt },
   secondaryDisabled: { borderColor: colors.border },
   pressed: { opacity: 0.85 },
