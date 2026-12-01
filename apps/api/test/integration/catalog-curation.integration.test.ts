@@ -14,6 +14,7 @@ import {
   DEFAULT_SEED_CURATOR_EMAIL,
   DEFAULT_SEED_CURATOR_PASSWORD,
   runSeed,
+  SEED_CURATOR_ACCOUNT_ID,
 } from '../../src/db/seed.js';
 import { DISH_IDS } from '../../src/db/seed-catalog-data.js';
 import { DrizzleCatalogRepository } from '../../src/modules/catalog/internal/repository.js';
@@ -565,7 +566,7 @@ describe('MVP-04B integration: catalog, manual curation, PublicationGate, WebP p
     // Run seed a second time on the already-seeded test database to confirm idempotency.
     await runSeed(databaseUrl, { photoStorageDir: seedPhotoDir });
 
-    const [cuisinesRes, dishesRes, substitutionsRes, badgesRes] = await Promise.all([
+    const [cuisinesRes, dishesRes, proposalsRes, substitutionsRes, badgesRes] = await Promise.all([
       dbClient.pool.query<{ id: string; continents: string[] }>(
         `SELECT id, continents FROM catalog_cuisines WHERE id::text LIKE '10000000-%'`,
       ),
@@ -582,6 +583,32 @@ describe('MVP-04B integration: catalog, manual curation, PublicationGate, WebP p
          JOIN catalog_recipes r ON r.dish_id = d.id
          JOIN catalog_dish_photos p ON p.dish_id = d.id
          WHERE d.id::text LIKE '50000000-%'`,
+      ),
+      dbClient.pool.query<{
+        id: string;
+        publication_state: string;
+        origin: string;
+        allergen_state: AllergenState;
+        confirmed_allergen_free: boolean;
+        verified_by: string | null;
+        verified_at: Date | null;
+        approved_by: string | null;
+        approved_at: Date | null;
+        photo_hash: string | null;
+      }>(
+        `SELECT
+           id,
+           publication_state,
+           origin,
+           data->>'allergenState' AS allergen_state,
+           confirmed_allergen_free,
+           verified_by,
+           verified_at,
+           approved_by,
+           approved_at,
+           photo->>'hash' AS photo_hash
+         FROM importer_proposals
+         WHERE id::text LIKE '50000000-%'`,
       ),
       dbClient.pool.query<{ id: string; allergen_state: string; confirmed_allergen_free: boolean }>(
         `SELECT id, allergen_state, confirmed_allergen_free
@@ -669,5 +696,155 @@ describe('MVP-04B integration: catalog, manual curation, PublicationGate, WebP p
     const loadedPhoto = await localStorage.get(sampleHash);
     expect(loadedPhoto).not.toBeNull();
     expect(isWebpBuffer(loadedPhoto!.bytes)).toBe(true);
+
+    // Verify all 20 seeded dishes are mirrored without duplicates in importer_proposals.
+    expect(proposalsRes.rows).toHaveLength(20);
+    const proposalStateCounts = proposalsRes.rows.reduce<Record<string, number>>((acc, row) => {
+      acc[row.allergen_state] = (acc[row.allergen_state] ?? 0) + 1;
+      return acc;
+    }, {});
+    expect(proposalStateCounts).toEqual({ verified: 18, source_declared: 1, unverified: 1 });
+    for (const proposal of proposalsRes.rows) {
+      const dish = dishById.get(proposal.id);
+      expect(dish).toBeDefined();
+      expect(proposal.publication_state).toBe('approved');
+      expect(proposal.origin).toBe('manual');
+      expect(proposal.allergen_state).toBe(dish!.allergen_state);
+      expect(proposal.confirmed_allergen_free).toBe(dish!.confirmed_allergen_free);
+      expect(proposal.approved_by).toBe(SEED_CURATOR_ACCOUNT_ID);
+      expect(proposal.approved_at).not.toBeNull();
+      expect(proposal.photo_hash).toBe(dish!.file_hash);
+      if (proposal.allergen_state === 'verified') {
+        expect(proposal.verified_by).toBe(SEED_CURATOR_ACCOUNT_ID);
+        expect(proposal.verified_at).not.toBeNull();
+      } else {
+        expect(proposal.verified_by).toBeNull();
+        expect(proposal.verified_at).toBeNull();
+      }
+    }
+  });
+
+  it('FIX-02: lists all 20 seeded dishes via GET /v1/curation/proposals?state=approved and replaces a seeded placeholder photo without changing allergensUpdatedAt', async () => {
+    const app = buildApp({
+      checkDatabaseHealth: dbClient.checkHealth,
+      dbClient,
+      keyProvider: new InMemoryKeyProvider({ currentVersion: 1, keys: { 1: randomBytes(32) } }),
+      photoStorage: new LocalDiskPhotoStorage(seedPhotoDir),
+    });
+
+    const targetDishId = DISH_IDS.aglioEOlio;
+
+    try {
+      const signInRes = await app.inject({
+        method: 'POST',
+        url: '/v1/sessions/sign-in',
+        payload: {
+          email: DEFAULT_SEED_CURATOR_EMAIL,
+          password: DEFAULT_SEED_CURATOR_PASSWORD,
+        },
+      });
+      expect(signInRes.statusCode).toBe(200);
+      const curatorToken = (signInRes.json() as { tokens: { accessToken: string } }).tokens
+        .accessToken;
+
+      const listRes = await app.inject({
+        method: 'GET',
+        url: '/v1/curation/proposals?state=approved&size=50',
+        headers: { authorization: `Bearer ${curatorToken}` },
+      });
+      expect(listRes.statusCode).toBe(200);
+      const listBody = listRes.json() as {
+        items: Array<{
+          id: string;
+          publicationState: string;
+          origin: string;
+          allergenState: AllergenState;
+        }>;
+        total: number;
+      };
+      const listedIds = new Set(listBody.items.map((item) => item.id));
+      for (const seedDishId of Object.values(DISH_IDS)) {
+        expect(listedIds.has(seedDishId)).toBe(true);
+      }
+
+      const beforeRes = await app.inject({
+        method: 'GET',
+        url: `/v1/recipes/${targetDishId}`,
+        headers: { authorization: `Bearer ${curatorToken}` },
+      });
+      expect(beforeRes.statusCode).toBe(200);
+      const beforeRecipe = beforeRes.json() as {
+        photo: { hash: string } | null;
+        allergensUpdatedAt: string;
+      };
+      expect(beforeRecipe.photo).not.toBeNull();
+      const originalHash = beforeRecipe.photo!.hash;
+      const originalAllergensUpdatedAt = beforeRecipe.allergensUpdatedAt;
+
+      const brunoFixture = await readFile(
+        path.resolve(
+          process.cwd(),
+          '../../docs/fase2/04-contratos/bruno/panelada-curadoria/fixtures/dish-example.jpg',
+        ),
+      );
+      const replacePhotoForm = buildMultipartForm(
+        {
+          author: 'Equipe Panelada (curadoria)',
+          title: 'Spaghetti Aglio e Olio',
+          sourceUrl: 'https://example.org/aglio-e-olio-real',
+          license: 'own_work',
+          modified: 'false',
+        },
+        {
+          fieldName: 'image',
+          filename: 'dish-example.jpg',
+          contentType: 'image/jpeg',
+          data: brunoFixture,
+        },
+      );
+      const replaceRes = await app.inject({
+        method: 'PUT',
+        url: `/v1/curation/proposals/${targetDishId}/photo`,
+        headers: {
+          authorization: `Bearer ${curatorToken}`,
+          'content-type': replacePhotoForm.contentType,
+        },
+        payload: replacePhotoForm.payload,
+      });
+      expect(replaceRes.statusCode).toBe(200);
+      const newHash = (replaceRes.json() as { hash: string }).hash;
+      expect(newHash).toMatch(/^[a-f0-9]{64}$/);
+      expect(newHash).not.toBe(originalHash);
+
+      const afterRes = await app.inject({
+        method: 'GET',
+        url: `/v1/recipes/${targetDishId}`,
+        headers: { authorization: `Bearer ${curatorToken}` },
+      });
+      expect(afterRes.statusCode).toBe(200);
+      const afterRecipe = afterRes.json() as {
+        photo: { hash: string } | null;
+        allergensUpdatedAt: string;
+      };
+      expect(afterRecipe.photo?.hash).toBe(newHash);
+      expect(afterRecipe.allergensUpdatedAt).toBe(originalAllergensUpdatedAt);
+
+      const photoRes = await app.inject({
+        method: 'GET',
+        url: `/v1/photos/${newHash}`,
+        headers: { authorization: `Bearer ${curatorToken}` },
+      });
+      expect(photoRes.statusCode).toBe(200);
+      expect(photoRes.headers['content-type']).toBe('image/webp');
+      expect(isWebpBuffer(photoRes.rawPayload)).toBe(true);
+    } finally {
+      await app.close();
+      // Restore the seeded placeholder photo so repeated runs against panelada_test stay deterministic.
+      await dbClient.pool.query(`DELETE FROM catalog_dish_photos WHERE dish_id = $1`, [
+        targetDishId,
+      ]);
+      await dbClient.pool.query(`DELETE FROM importer_proposals WHERE id = $1`, [targetDishId]);
+      await runSeed(databaseUrl, { photoStorageDir: seedPhotoDir });
+    }
   });
 });
