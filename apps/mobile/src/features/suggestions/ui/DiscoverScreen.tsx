@@ -401,30 +401,38 @@ export function DiscoverScreen({
             ) : null}
 
             {!swapping && done ? (
-              <View>
-                <PotStateView
-                  pot="cooking"
-                  overline={DISCOVER_COPY.doneOverline}
-                  title={DISCOVER_COPY.doneTitle}
-                  message={DISCOVER_COPY.doneMessage}
-                  actionLabel={DISCOVER_COPY.goToKitchen}
-                  onAction={goToKitchen}
-                />
+              <View style={styles.stateBlock}>
+                {/* The inner View stops PotStateView's own flexGrow from pushing the link to the
+                    bottom: the pot, text and link stay together, centered. */}
+                <View>
+                  <PotStateView
+                    pot="cooking"
+                    overline={DISCOVER_COPY.doneOverline}
+                    title={DISCOVER_COPY.doneTitle}
+                    message={DISCOVER_COPY.doneMessage}
+                    actionLabel={DISCOVER_COPY.goToKitchen}
+                    onAction={goToKitchen}
+                  />
+                </View>
                 <TextLink label={DISCOVER_COPY.adjustProfile} onPress={onGoToProfile} />
               </View>
             ) : null}
 
             {!swapping && view.kind === 'offline' ? (
-              <View>
-                <PotStateView
-                  pot={pot.state}
-                  alert
-                  overline={POT_COPY.burntOverline}
-                  title={DISCOVER_COPY.offlineTitle}
-                  message={DISCOVER_COPY.offlineMessage}
-                  actionLabel={DISCOVER_COPY.retry}
-                  onAction={retry}
-                />
+              <View style={styles.stateBlock}>
+                {/* The inner View stops PotStateView's own flexGrow from pushing the link to the
+                    bottom: the pot, text and link stay together, centered. */}
+                <View>
+                  <PotStateView
+                    pot={pot.state}
+                    alert
+                    overline={POT_COPY.burntOverline}
+                    title={DISCOVER_COPY.offlineTitle}
+                    message={DISCOVER_COPY.offlineMessage}
+                    actionLabel={DISCOVER_COPY.retry}
+                    onAction={retry}
+                  />
+                </View>
                 <TextLink label={DISCOVER_COPY.goToKitchen} onPress={onGoToKitchen} />
               </View>
             ) : null}
@@ -525,6 +533,7 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.textPrimary },
   position: { ...typography.caption, color: colors.textSecondary },
   banner: { paddingHorizontal: spacing.md },
+  stateBlock: { flexGrow: 1, justifyContent: 'center' },
   stage: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   // The 4:3 card keeps its own height, centered in the free space between header and footer.
