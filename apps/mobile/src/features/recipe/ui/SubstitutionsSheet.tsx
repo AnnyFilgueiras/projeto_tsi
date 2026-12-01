@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import {
   AllergenSeal,
@@ -12,6 +13,8 @@ import type { SafeSubstitutes } from '../domain';
 export interface SubstitutionsSheetProps {
   readonly ingredientName: string;
   readonly substitutes: SafeSubstitutes;
+  /** The "Trocar" button that opened the sheet; focus goes back to it on close. */
+  readonly returnFocusTo?: RefObject<unknown>;
   readonly onClose: () => void;
 }
 
@@ -25,6 +28,7 @@ function hiddenText(count: number): string {
 export function SubstitutionsSheet({
   ingredientName,
   substitutes,
+  returnFocusTo,
   onClose,
 }: SubstitutionsSheetProps) {
   const { allowed, hiddenCount } = substitutes;
@@ -34,6 +38,7 @@ export function SubstitutionsSheet({
       onClose={onClose}
       overline="Trocas seguras"
       title={ingredientName}
+      returnFocusTo={returnFocusTo}
       testID="substitutions-sheet"
     >
       {allowed.length === 0 ? (

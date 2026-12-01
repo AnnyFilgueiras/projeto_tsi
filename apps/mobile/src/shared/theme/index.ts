@@ -114,8 +114,13 @@ export const typography = {
   title: { fontSize: 22, lineHeight: 28, ...fontWeight.bold },
   subtitle: { fontSize: 18, lineHeight: 24, ...fontWeight.semibold },
   body: { fontSize: 16, lineHeight: 24, ...fontWeight.regular },
+  // Dish name heading the recipe (08-receita.html).
+  dishTitle: { fontSize: 24, lineHeight: 30, ...fontWeight.bold },
   // Current recipe step, readable from the kitchen counter (A04). Semibold: the app loads no 500.
-  stepBody: { fontSize: 22, lineHeight: 32, ...fontWeight.semibold },
+  stepBody: { fontSize: 20, lineHeight: 29, ...fontWeight.semibold },
+  // "Aa" (large text) in the step-by-step: read from ~50 cm with the phone on the counter (P2).
+  stepBodyLarge: { fontSize: 26, lineHeight: 36, ...fontWeight.semibold },
+  stepLarge: { fontSize: 18, lineHeight: 26, ...fontWeight.regular },
   caption: { fontSize: 14, lineHeight: 20, ...fontWeight.regular },
   overline: { fontSize: 12, lineHeight: 16, ...fontWeight.bold },
   button: { fontSize: 16, lineHeight: 20, ...fontWeight.semibold },

@@ -11,8 +11,22 @@ export interface PillProps {
   readonly icon?: IconName;
 }
 
-const LOOK: Readonly<Record<PillType, { color: string; background: string; icon?: IconName }>> = {
-  offline: { color: colors.onOfflineBanner, background: colors.offlineBanner, icon: 'check' },
+interface PillLook {
+  readonly color: string;
+  readonly background: string;
+  readonly icon?: IconName;
+  /** Icon before the label ("↓ Disponível offline") instead of after it. */
+  readonly leadingIcon?: boolean;
+}
+
+const LOOK: Readonly<Record<PillType, PillLook>> = {
+  // A downloaded recipe (08-receita.html): what it means for the user, not a network state.
+  offline: {
+    color: colors.primary,
+    background: colors.primarySoft,
+    icon: 'download',
+    leadingIcon: true,
+  },
   unlock: { color: colors.successUnlock, background: colors.successUnlockSoft },
   // textSecondary, not textMuted: the pair textMuted/surfaceAlt fails AA (§1.2).
   soon: { color: colors.textSecondary, background: colors.surfaceAlt },
@@ -24,8 +38,9 @@ export function Pill({ type, label, icon }: PillProps) {
   const glyph = icon ?? look.icon;
   return (
     <View style={[styles.pill, { backgroundColor: look.background }]}>
+      {glyph && look.leadingIcon ? <Icon name={glyph} size={12} color={look.color} /> : null}
       <Text style={[styles.label, { color: look.color }]}>{label}</Text>
-      {glyph ? <Icon name={glyph} size={12} color={look.color} /> : null}
+      {glyph && !look.leadingIcon ? <Icon name={glyph} size={12} color={look.color} /> : null}
     </View>
   );
 }
