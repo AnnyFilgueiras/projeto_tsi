@@ -1,17 +1,17 @@
 import { ALLERGEN_CODES, type AllergenCode } from '@panelada/allergen-rules/rules';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, elevation, radius, spacing, typography } from '../../../shared/theme';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutAnimation, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, spacing, typography } from '../../../shared/theme';
 import {
   ALLERGEN_LABELS,
-  AllergenScopeBanner,
-  Button,
-  Chip,
-  Icon,
-  LastSync,
-  LoadingScreen,
-  Notice,
-  RemovableChip,
+  MOTION_DURATION_MS,
+  POT_COPY,
+  PotStateView,
+  Skeleton,
+  Toast,
+  focusAccessibility,
+  useReducedMotion,
+  usePotFlow,
 } from '../../../shared/ui';
 import type { ProfileSnapshot } from '../domain/profile-snapshot';
 import type { RegisterRestrictions, RestrictionsRetry } from '../domain/register-restrictions';
@@ -19,6 +19,8 @@ import type { RevokeRestriction, RevokeRetry } from '../domain/revoke-restrictio
 import type { CuisineOption, SavePreferencesResult } from '../domain/save-culinary-preferences';
 import { AddRestrictionSheet } from './AddRestrictionSheet';
 import { PROFILE_COPY } from './copy';
+import { CuisinesSheet } from './CuisinesSheet';
+import { AccountCard, CuisinesCard, RestrictionsCard } from './ProfileCards';
 import { RemoveRestrictionSheet } from './RemoveRestrictionSheet';
 import type { SheetError } from './sheet-error';
 
@@ -27,7 +29,11 @@ export interface ProfileScreenProps {
   readonly listCuisines: () => Promise<readonly CuisineOption[]>;
   readonly registerRestrictions: RegisterRestrictions;
   readonly revokeRestriction: RevokeRestriction;
-  /** Sends the whole list, empty included: unchecking the last cuisine must reach the server. */
+  /**
+   * Sends the whole list, empty included: unchecking the last cuisine must reach the server.
+   * Wired to `CulinaryPreferencesStore.save`, never to `createSaveCulinaryPreferences`, which
+   * skips empty lists for onboarding (RN10).
+   */
   readonly savePreferences: (cuisineIds: readonly string[]) => Promise<SavePreferencesResult>;
 }
 
@@ -46,39 +52,83 @@ interface AddState {
   readonly picked: readonly AllergenCode[];
   readonly consent: boolean;
   readonly consentInvalid: boolean;
+  /** Blocked saves without consent: each one shakes and focuses the consent card again. */
+  readonly attempt: number;
   readonly busy: boolean;
   readonly error: SheetError | null;
   /** Resumes an offline attempt; dropped as soon as the selection changes. */
   readonly retry?: RestrictionsRetry;
 }
 
+interface CuisinesState {
+  readonly busy: boolean;
+  readonly error: SheetError | null;
+}
+
 const EMPTY_ADD: AddState = {
   picked: [],
   consent: false,
   consentInvalid: false,
+  attempt: 0,
   busy: false,
   error: null,
 };
 
+const TOAST_MS = 4000;
+const SKELETON_HEIGHTS = [170, 110, 80] as const;
+
 /**
- * Profile tab (US09, RN09, RN10): active restrictions with removal, culinary preferences and the
- * account line. Every change goes to the server first and the screen re-reads the local copy only
- * after it is confirmed (ADR-008 Stage 1), so an offline attempt leaves everything as it was.
+ * Profile tab (US09, RN09, RN10; UX-02 07-perfil.html): account placeholder, active restrictions
+ * with removal and the culinary preferences. Every change goes to the server first and the screen
+ * re-reads the local copy only after it is confirmed (ADR-008 Stage 1), so an offline attempt
+ * leaves everything as it was and the sheet stays open with what was chosen.
  */
 export function ProfileScreen(props: ProfileScreenProps) {
   const { readProfile, listCuisines } = props;
+  const reduced = useReducedMotion();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [cuisines, setCuisines] = useState<readonly CuisineOption[]>([]);
   const [remove, setRemove] = useState<RemoveState | null>(null);
   const [add, setAdd] = useState<AddState | null>(null);
-  const [savingCuisine, setSavingCuisine] = useState<string | null>(null);
-  const [preferencesError, setPreferencesError] = useState<SheetError | null>(null);
+  const [editing, setEditing] = useState<CuisinesState | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [tipOpen, setTipOpen] = useState(false);
+  // "Tentar novamente" first swaps the burnt pot for a fresh one (PANELA.md §5).
+  const [swapping, setSwapping] = useState(false);
+  const pot = usePotFlow(swapping ? 'busy' : load.kind === 'failed' ? 'failed' : 'idle');
+
   // Kept per code across sheet openings: a resent revoke must reuse its opId (idempotency key).
   const revokeRetries = useRef(new Map<string, RevokeRetry>());
+  // State only disables a button on the next render; the ref blocks a double tap right away.
+  const pending = useRef(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const badgeTouch = useRef(false);
+  const lastRemove = useRef<RemoveState | null>(null);
+  const lastAdd = useRef<AddState>(EMPTY_ADD);
+
+  // Focus targets (WCAG 2.4.3): where the reader goes when a sheet closes.
+  const titleRef = useRef<Text>(null);
+  const restrictionsTitleRef = useRef<Text>(null);
+  const addRef = useRef<View>(null);
+  const editRef = useRef<View>(null);
+  const removeRefs = useRef(new Map<string, View>());
+  const opener = useRef<unknown>(null);
+  /** After a removal the X is gone: the focus moves on to "Adicionar" (07-perfil.html). */
+  const changed = useRef(false);
+  const returnFocus = useMemo<RefObject<unknown>>(
+    () => ({
+      get current() {
+        if (changed.current) return addRef.current ?? restrictionsTitleRef.current;
+        return opener.current;
+      },
+    }),
+    [],
+  );
 
   const refresh = useCallback(async () => {
     try {
-      setLoad({ kind: 'ready', profile: await readProfile() });
+      const profile = await readProfile();
+      setLoad({ kind: 'ready', profile });
     } catch {
       setLoad({ kind: 'failed' });
     }
@@ -91,15 +141,90 @@ export function ProfileScreen(props: ProfileScreenProps) {
       .catch(() => setCuisines([]));
   }, [refresh, listCuisines]);
 
-  if (load.kind === 'loading') return <LoadingScreen />;
+  // Arriving on the tab puts the reader on the title, read as a header (WCAG 2.4.2).
+  useEffect(() => focusAccessibility(titleRef), []);
 
-  if (load.kind === 'failed') {
+  // The swap is over once the pot leaves it: show whatever the reload brought meanwhile.
+  useEffect(() => {
+    if (swapping && pot.state !== 'swap') setSwapping(false);
+  }, [swapping, pot.state]);
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
+  function showToast(message: string) {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+  }
+
+  /** Chips grow in and shrink out instead of jumping; a still swap with reduced motion. */
+  function animateNextLayout() {
+    if (reduced) return;
+    LayoutAnimation.configureNext(
+      LayoutAnimation.create(MOTION_DURATION_MS, 'easeInEaseOut', 'scaleXY'),
+    );
+  }
+
+  function retryLoad() {
+    if (!reduced) {
+      setSwapping(true);
+      pot.retry();
+    }
+    setLoad({ kind: 'loading' });
+    void refresh();
+  }
+
+  function openSheet(from: unknown) {
+    changed.current = false;
+    opener.current = from;
+    setTipOpen(false);
+  }
+
+  if (swapping || load.kind !== 'ready') {
     return (
       <SafeAreaView style={styles.screen}>
-        <Header />
-        <View style={styles.content}>
-          <Notice type="error" message={PROFILE_COPY.loadFailed} onRetry={() => void refresh()} />
-        </View>
+        <Header titleRef={titleRef} />
+        <ScrollView contentContainerStyle={[styles.content, styles.fill]}>
+          {swapping ? (
+            <PotStateView
+              pot={pot.state}
+              overline={PROFILE_COPY.swapOverline}
+              title={PROFILE_COPY.swapTitle}
+              message={PROFILE_COPY.loadFailedDetail}
+              actionLabel={PROFILE_COPY.retry}
+              busyLabel={PROFILE_COPY.swapBusy}
+              onAction={retryLoad}
+            />
+          ) : load.kind === 'failed' ? (
+            <PotStateView
+              pot="burnt"
+              alert
+              overline={POT_COPY.burntOverline}
+              title={PROFILE_COPY.loadFailed}
+              message={PROFILE_COPY.loadFailedDetail}
+              actionLabel={PROFILE_COPY.retry}
+              onAction={retryLoad}
+              testID="profile-failed"
+            />
+          ) : (
+            <View
+              style={styles.skeleton}
+              accessible
+              accessibilityLabel={PROFILE_COPY.loading}
+              accessibilityState={{ busy: true }}
+              testID="profile-loading"
+            >
+              {SKELETON_HEIGHTS.map((height) => (
+                <Skeleton key={height} height={height} radius="md" />
+              ))}
+            </View>
+          )}
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -108,8 +233,9 @@ export function ProfileScreen(props: ProfileScreenProps) {
   const hasRestrictions = profile.restrictions.length > 0;
 
   async function confirmRemove() {
-    if (!remove || remove.busy) return;
+    if (!remove || pending.current) return;
     const { code } = remove;
+    pending.current = true;
     setRemove({ code, busy: true, error: null });
     let error: SheetError | null = null;
     try {
@@ -127,22 +253,30 @@ export function ProfileScreen(props: ProfileScreenProps) {
     } catch {
       error = 'failed';
     }
+    pending.current = false;
     if (error) {
       setRemove({ code, busy: false, error });
       return;
     }
-    setRemove(null);
+    changed.current = true;
+    animateNextLayout();
+    // Reload before closing: the sheet hands the focus back 100 ms after it closes, and by then
+    // the target ("Adicionar", or the card title once the last chip is gone) must already be the
+    // one on screen, not the old button that the reload is about to unmount.
     await refresh();
+    setRemove(null);
+    showToast(PROFILE_COPY.removed(nameOf(code)));
   }
 
   async function saveAdd() {
-    if (!add || add.busy || add.picked.length === 0) return;
+    if (!add || pending.current || add.picked.length === 0) return;
     // An active restriction means the consent is already on record (RN09); ask only when none.
     const consented = hasRestrictions || add.consent;
     if (!consented) {
-      setAdd({ ...add, consentInvalid: true });
+      setAdd({ ...add, consentInvalid: true, attempt: add.attempt + 1 });
       return;
     }
+    pending.current = true;
     setAdd({ ...add, busy: true, error: null, consentInvalid: false });
     try {
       const result = await props.registerRestrictions({
@@ -150,15 +284,20 @@ export function ProfileScreen(props: ProfileScreenProps) {
         consented,
         retry: add.retry,
       });
+      pending.current = false;
       if (result.status === 'saved') {
+        animateNextLayout();
         setAdd(null);
         await refresh();
+        showToast(PROFILE_COPY.added(add.picked.length));
         return;
       }
+      const consentMissing = result.status === 'consent-required';
       setAdd({
         ...add,
         busy: false,
-        consentInvalid: result.status === 'consent-required',
+        consentInvalid: consentMissing,
+        attempt: consentMissing ? add.attempt + 1 : add.attempt,
         error:
           result.status === 'unavailable'
             ? 'offline'
@@ -168,6 +307,7 @@ export function ProfileScreen(props: ProfileScreenProps) {
         retry: result.status === 'unavailable' ? result.retry : undefined,
       });
     } catch {
+      pending.current = false;
       setAdd({ ...add, busy: false, error: 'failed' });
     }
   }
@@ -181,125 +321,99 @@ export function ProfileScreen(props: ProfileScreenProps) {
     setAdd({ ...add, picked, error: null, retry: undefined });
   }
 
-  async function toggleCuisine(id: string) {
-    if (savingCuisine !== null) return;
-    const before = profile.preferences;
-    const next = before.includes(id) ? before.filter((item) => item !== id) : [...before, id];
-    setSavingCuisine(id);
-    setPreferencesError(null);
-    // Optimistic chip, rolled back if the server does not take it. Only `preferences` is touched:
-    // a restriction removed while the save is pending must not come back with the rollback.
-    const setPreferences = (preferences: readonly string[]) =>
-      setLoad((current) =>
-        current.kind === 'ready'
-          ? { kind: 'ready', profile: { ...current.profile, preferences } }
-          : current,
-      );
-    setPreferences(next);
+  async function saveCuisines(cuisineIds: readonly string[]) {
+    if (pending.current) return;
+    pending.current = true;
+    setEditing({ busy: true, error: null });
     let result: SavePreferencesResult | 'failed';
     try {
-      result = await props.savePreferences(next);
+      result = await props.savePreferences(cuisineIds);
     } catch {
       result = 'failed';
     }
-    setSavingCuisine(null);
-    if (result === 'saved') return;
-    setPreferencesError(result === 'unavailable' ? 'offline' : 'failed');
-    setPreferences(before);
+    pending.current = false;
+    if (result !== 'saved') {
+      // The sheet stays open with the edited choice, so retrying is one tap (07-perfil.html).
+      setEditing({ busy: false, error: result === 'unavailable' ? 'offline' : 'failed' });
+      return;
+    }
+    // Only `preferences` is touched: anything else on the profile keeps its latest value.
+    setLoad((current) =>
+      current.kind === 'ready'
+        ? { kind: 'ready', profile: { ...current.profile, preferences: cuisineIds } }
+        : current,
+    );
+    setEditing(null);
+    showToast(PROFILE_COPY.cuisinesSaved);
   }
 
   const lastRemaining = profile.restrictions.length === 1;
+  // The sheets stay mounted and slide out after their state is cleared: keep drawing the last
+  // content meanwhile, so the title never reads "Remover ?" and Salvar never greys out mid-slide.
+  if (remove) lastRemove.current = remove;
+  if (add) lastAdd.current = add;
+  const shownRemove = remove ?? lastRemove.current;
+  const shownAdd = add ?? lastAdd.current;
 
   return (
     <SafeAreaView style={styles.screen}>
-      <Header />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle} accessibilityRole="header">
-            {PROFILE_COPY.restrictions}
-          </Text>
-          {hasRestrictions ? (
-            <>
-              <View style={styles.chips}>
-                {profile.restrictions.map((code) => (
-                  <RemovableChip
-                    key={code}
-                    label={labelOf(code)}
-                    onRemove={() => setRemove({ code, busy: false, error: null })}
-                    testID={`restriction-${code}`}
-                  />
-                ))}
-              </View>
-              {profile.consentAt ? (
-                <View style={styles.consent}>
-                  <Icon name="lock" size={14} color={colors.textMuted} />
-                  <Text style={styles.consentText}>{PROFILE_COPY.consent(profile.consentAt)}</Text>
-                </View>
-              ) : null}
-              <AllergenScopeBanner size="compact" />
-              <Button
-                label={PROFILE_COPY.add}
-                icon="plus"
-                variant="secondary"
-                onPress={() => setAdd(EMPTY_ADD)}
-              />
-            </>
-          ) : (
-            <>
-              <Notice type="info" message={PROFILE_COPY.emptyRestrictions} />
-              <Button
-                label={PROFILE_COPY.addRestriction}
-                icon="plus"
-                variant="secondary"
-                onPress={() => setAdd(EMPTY_ADD)}
-              />
-            </>
-          )}
-        </View>
+      <View
+        style={styles.screen}
+        // The consent bubble stays until the next tap anywhere else (WCAG 1.4.13).
+        onTouchStart={() => {
+          if (badgeTouch.current) badgeTouch.current = false;
+          else if (tipOpen) setTipOpen(false);
+        }}
+      >
+        <Header titleRef={titleRef} />
+        <ScrollView contentContainerStyle={styles.content}>
+          <AccountCard lastSyncAt={profile.lastSyncAt} />
+          <RestrictionsCard
+            restrictions={profile.restrictions}
+            consentAt={profile.consentAt}
+            titleRef={restrictionsTitleRef}
+            addRef={addRef}
+            removeRef={(code, node) => {
+              if (node) removeRefs.current.set(code, node);
+              else removeRefs.current.delete(code);
+            }}
+            onAdd={() => {
+              openSheet(hasRestrictions ? addRef.current : restrictionsTitleRef.current);
+              setAdd(EMPTY_ADD);
+            }}
+            onRemove={(code) => {
+              openSheet(removeRefs.current.get(code) ?? null);
+              setRemove({ code, busy: false, error: null });
+            }}
+            tipOpen={tipOpen}
+            onToggleTip={() => setTipOpen((open) => !open)}
+            onBadgeTouch={() => (badgeTouch.current = true)}
+          />
+          <CuisinesCard
+            cuisines={cuisines}
+            preferences={profile.preferences}
+            editRef={editRef}
+            onEdit={() => {
+              openSheet(editRef.current);
+              setEditing({ busy: false, error: null });
+            }}
+          />
+        </ScrollView>
 
-        {cuisines.length > 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle} accessibilityRole="header">
-              {PROFILE_COPY.cuisines}
-            </Text>
-            <View style={styles.chips}>
-              {cuisines.map((cuisine) => (
-                <Chip
-                  key={cuisine.id}
-                  label={cuisine.name}
-                  selected={profile.preferences.includes(cuisine.id)}
-                  onPress={() => void toggleCuisine(cuisine.id)}
-                  disabled={savingCuisine !== null}
-                  fill
-                  testID={`cuisine-${cuisine.id}`}
-                />
-              ))}
-            </View>
-            {preferencesError ? (
-              <Notice
-                type={preferencesError === 'offline' ? 'offline' : 'error'}
-                message={
-                  preferencesError === 'offline' ? PROFILE_COPY.offline : PROFILE_COPY.failed
-                }
-              />
-            ) : null}
+        {toast ? (
+          <View style={styles.toast}>
+            <Toast message={toast} />
           </View>
         ) : null}
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle} accessibilityRole="header">
-            {PROFILE_COPY.account}
-          </Text>
-          <Text style={styles.accountText}>{PROFILE_COPY.anonymous}</Text>
-          {profile.lastSyncAt ? <LastSync syncedAt={profile.lastSyncAt} /> : null}
-        </View>
-      </ScrollView>
+      </View>
 
       <RemoveRestrictionSheet
-        label={remove ? labelOf(remove.code) : null}
+        visible={remove !== null}
+        name={shownRemove ? nameOf(shownRemove.code) : ''}
         isLast={lastRemaining}
-        busy={remove?.busy ?? false}
-        error={remove?.error ?? null}
+        busy={shownRemove?.busy ?? false}
+        error={shownRemove?.error ?? null}
+        returnFocusTo={returnFocus}
         onConfirm={() => void confirmRemove()}
         onCancel={() => setRemove(null)}
       />
@@ -307,25 +421,41 @@ export function ProfileScreen(props: ProfileScreenProps) {
       <AddRestrictionSheet
         visible={add !== null}
         active={profile.restrictions.filter(isAllergenCode)}
-        picked={add?.picked ?? []}
+        picked={shownAdd.picked}
         needsConsent={!hasRestrictions}
-        consent={add?.consent ?? false}
-        consentInvalid={add?.consentInvalid ?? false}
-        busy={add?.busy ?? false}
-        error={add?.error ?? null}
+        consent={shownAdd.consent}
+        consentInvalid={shownAdd.consentInvalid}
+        attempt={shownAdd.attempt}
+        busy={shownAdd.busy}
+        error={shownAdd.error}
+        returnFocusTo={returnFocus}
         onToggle={toggleAddCode}
         onConsentChange={(consent) => add && setAdd({ ...add, consent, consentInvalid: false })}
         onSave={() => void saveAdd()}
         onCancel={() => setAdd(null)}
       />
+
+      {/* Mounted only while open: each opening starts from the saved choice. */}
+      {editing ? (
+        <CuisinesSheet
+          cuisines={cuisines}
+          saved={profile.preferences}
+          busy={editing.busy}
+          error={editing.error}
+          returnFocusTo={returnFocus}
+          onSave={(ids) => void saveCuisines(ids)}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
-function Header() {
+function Header({ titleRef }: { readonly titleRef: RefObject<Text> }) {
   return (
     <View style={styles.header}>
-      <Text style={styles.title} accessibilityRole="header">
+      <Text style={styles.overline}>{PROFILE_COPY.overline}</Text>
+      <Text ref={titleRef} style={styles.title} accessibilityRole="header">
         {PROFILE_COPY.title}
       </Text>
     </View>
@@ -338,25 +468,17 @@ function isAllergenCode(code: string): code is AllergenCode {
 
 // The server only accepts the controlled codes (A7), but a newer catalog could send one this
 // build does not know yet: show the raw code rather than crash.
-function labelOf(code: string): string {
-  return isAllergenCode(code) ? ALLERGEN_LABELS[code].label : code;
+function nameOf(code: string): string {
+  return isAllergenCode(code) ? ALLERGEN_LABELS[code].name : code;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  header: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs },
+  overline: { ...typography.overline, color: colors.primary, letterSpacing: 1.5 },
   title: { ...typography.title, color: colors.textPrimary },
-  content: { gap: spacing.md, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
-  card: {
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    ...elevation.card,
-  },
-  cardTitle: { ...typography.subtitle, color: colors.textPrimary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  consent: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  consentText: { ...typography.overline, flexShrink: 1, color: colors.textMuted },
-  accountText: { ...typography.body, color: colors.textSecondary },
+  content: { gap: spacing.md, padding: spacing.md, paddingBottom: spacing.xxl },
+  fill: { flexGrow: 1 },
+  skeleton: { gap: spacing.md },
+  toast: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm },
 });

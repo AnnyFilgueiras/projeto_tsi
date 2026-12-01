@@ -28,3 +28,17 @@ export function createSaveCulinaryPreferences(
 ): SaveCulinaryPreferences {
   return async (cuisineIds) => (cuisineIds.length === 0 ? 'saved' : store.save(cuisineIds));
 }
+
+/**
+ * Whether two cuisine choices differ, whatever their order: the Profile's batch editor shows
+ * "Salvar" and asks "Descartar alterações?" only when this is true. The Profile sends its list
+ * through `CulinaryPreferencesStore.save` directly, not through the function above, because an
+ * empty list there must reach the server (RN10: unchecking the last cuisine is a real change).
+ */
+export function preferencesDiffer(before: readonly string[], after: readonly string[]): boolean {
+  const saved = new Set(before);
+  const chosen = new Set(after);
+  if (saved.size !== chosen.size) return true;
+  for (const id of chosen) if (!saved.has(id)) return true;
+  return false;
+}

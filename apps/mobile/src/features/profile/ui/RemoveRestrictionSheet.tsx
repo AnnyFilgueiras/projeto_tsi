@@ -1,73 +1,82 @@
+import type { RefObject } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, typography } from '../../../shared/theme';
-import { ActionSheet, Button, Notice } from '../../../shared/ui';
+import { colors, fontWeight, spacing, typography } from '../../../shared/theme';
+import { Button, Icon } from '../../../shared/ui';
 import { PROFILE_COPY } from './copy';
+import { ProfileSheet } from './ProfileSheet';
 import type { SheetError } from './sheet-error';
 
 export interface RemoveRestrictionSheetProps {
-  /** Label of the restriction being removed; `null` keeps the sheet closed. */
-  readonly label: string | null;
+  readonly visible: boolean;
+  /** Name of the restriction being removed; kept while the sheet slides out. */
+  readonly name: string;
   /** Removing the last restriction also withdraws the LGPD consent (RN09). */
   readonly isLast: boolean;
   readonly busy: boolean;
   readonly error: SheetError | null;
+  readonly returnFocusTo?: RefObject<unknown>;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
 
 export function RemoveRestrictionSheet({
-  label,
+  visible,
+  name,
   isLast,
   busy,
   error,
+  returnFocusTo,
   onConfirm,
   onCancel,
 }: RemoveRestrictionSheetProps) {
-  const shown = label ?? '';
   return (
-    <ActionSheet
-      visible={label !== null}
-      onClose={busy ? noop : onCancel}
-      title={PROFILE_COPY.removeTitle(shown)}
+    <ProfileSheet
+      visible={visible}
+      title={PROFILE_COPY.removeTitle(name)}
+      onRequestClose={busy ? noop : onCancel}
+      returnFocusTo={returnFocusTo}
+      error={busy ? null : error}
       testID="remove-restriction-sheet"
       actions={
         <>
-          <View style={styles.action}>
-            <Button
-              label={PROFILE_COPY.cancel}
-              variant="secondary"
-              onPress={onCancel}
-              disabled={busy}
-            />
-          </View>
-          <View style={styles.action}>
-            <Button
-              label={error ? PROFILE_COPY.retry : PROFILE_COPY.remove}
-              variant="danger"
-              onPress={onConfirm}
-              loadingLabel={busy ? PROFILE_COPY.removing : undefined}
-            />
-          </View>
+          <Button
+            label={error ? PROFILE_COPY.retry : PROFILE_COPY.remove}
+            variant="dangerFilled"
+            size="lg"
+            onPress={onConfirm}
+            loadingLabel={busy ? PROFILE_COPY.removing : undefined}
+          />
+          <Button
+            label={PROFILE_COPY.cancel}
+            variant="secondary"
+            size="lg"
+            onPress={onCancel}
+            disabled={busy}
+          />
         </>
       }
     >
-      <Text style={styles.body}>
-        {PROFILE_COPY.removeBody(shown)}
-        {isLast ? ` ${PROFILE_COPY.removeRevokesConsent}` : ''}
-      </Text>
-      {error ? (
-        <Notice
-          type={error === 'offline' ? 'offline' : 'error'}
-          message={error === 'offline' ? PROFILE_COPY.offline : PROFILE_COPY.failed}
-        />
+      <Text style={styles.body}>{PROFILE_COPY.removeBody(name)}</Text>
+      {isLast ? (
+        // Read right after the body, as its own sentence (07-perfil.html, "Remover a última").
+        <View style={styles.warn}>
+          <Icon name="lock" size={16} color={colors.allergenWarning} />
+          <Text style={styles.warnText}>{PROFILE_COPY.removeRevokesConsent}</Text>
+        </View>
       ) : null}
-    </ActionSheet>
+    </ProfileSheet>
   );
 }
 
 function noop() {}
 
 const styles = StyleSheet.create({
-  action: { flex: 1 },
-  body: { ...typography.body, color: colors.textSecondary },
+  body: { ...typography.body, color: colors.textPrimary },
+  warn: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  warnText: {
+    ...typography.caption,
+    ...fontWeight.bold,
+    flex: 1,
+    color: colors.allergenWarning,
+  },
 });
