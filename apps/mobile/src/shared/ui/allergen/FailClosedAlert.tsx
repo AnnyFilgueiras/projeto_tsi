@@ -1,6 +1,7 @@
 import type { AllergenCode, ClassificationReason } from '@panelada/allergen-rules/rules';
+import type { Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontWeight, radius, spacing, typography } from '../../theme';
+import { borderWidth, colors, fontWeight, radius, spacing, typography } from '../../theme';
 import { Icon } from '../icons/Icon';
 import { FAIL_CLOSED_TITLE, failClosedReasonText } from './copy';
 
@@ -9,47 +10,63 @@ export interface FailClosedAlertProps {
   readonly reasons: readonly ClassificationReason[];
   /** `Classification.matchedAllergens`, named in the message on a profile match. */
   readonly matchedAllergens?: readonly AllergenCode[];
-  /** Compact repeats the alert above the "Concluir e avaliar prato" button. */
+  /**
+   * Compact repeats only the title above the completion button; the full alert at the top of
+   * the screen is the one read first, so the repeat is not announced as a second alert.
+   */
   readonly size?: 'default' | 'compact';
+  /**
+   * The alert itself (the accessible node), so a screen can put the screen reader on it first:
+   * focusing a plain wrapper does nothing on Android.
+   */
+  readonly alertRef?: Ref<View>;
 }
 
 /**
- * Blocking food-safety alert (A06, RN08). Intentionally has no close button and no collapsed
- * state: ambiguity here is a health risk.
+ * Blocking food-safety alert (A06, RN08), in the calm style of 08-receita.html: light card, red
+ * outline and title. Intentionally has no close button and no collapsed state at the top:
+ * ambiguity here is a health risk.
  */
 export function FailClosedAlert({
   reasons,
   matchedAllergens = [],
   size = 'default',
+  alertRef,
 }: FailClosedAlertProps) {
   const compact = size === 'compact';
+  const reason = failClosedReasonText(reasons, matchedAllergens);
   return (
     <View
+      ref={alertRef}
       style={[styles.alert, compact && styles.compact]}
       accessible
-      accessibilityRole="alert"
-      testID="fail-closed-alert"
+      accessibilityRole={compact ? 'text' : 'alert'}
+      accessibilityLabel={compact ? FAIL_CLOSED_TITLE : `${FAIL_CLOSED_TITLE}. ${reason}`}
+      testID={compact ? 'fail-closed-alert-compact' : 'fail-closed-alert'}
     >
-      <View style={styles.heading}>
-        <Icon name="warning" size={compact ? 16 : 20} color={colors.onAllergenDanger} />
-        <Text style={[styles.title, compact && styles.compactTitle]}>{FAIL_CLOSED_TITLE}</Text>
+      <Icon name="warning" size={16} color={colors.allergenDanger} />
+      <View style={styles.text}>
+        <Text style={styles.title}>{FAIL_CLOSED_TITLE}</Text>
+        {compact ? null : <Text style={styles.body}>{reason}</Text>}
       </View>
-      <Text style={styles.body}>{failClosedReasonText(reasons, matchedAllergens)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   alert: {
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm + spacing.xs,
+    paddingVertical: spacing.sm + spacing.xxs,
     borderRadius: radius.md,
-    backgroundColor: colors.allergenDanger,
+    borderWidth: borderWidth.divider,
+    borderColor: colors.allergenDanger,
+    backgroundColor: colors.surface,
   },
-  compact: { paddingHorizontal: spacing.md - spacing.xs, paddingVertical: spacing.sm },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { ...typography.body, flex: 1, color: colors.onAllergenDanger, ...fontWeight.bold },
-  compactTitle: { ...typography.overline, ...fontWeight.bold },
-  body: { ...typography.caption, color: colors.onAllergenDanger },
+  compact: { paddingHorizontal: spacing.sm + spacing.xxs, paddingVertical: spacing.sm },
+  text: { flex: 1, gap: spacing.xxs },
+  title: { ...typography.caption, color: colors.allergenDanger, ...fontWeight.bold },
+  body: { ...typography.caption, color: colors.textSecondary },
 });

@@ -1,0 +1,65 @@
+import type { Difficulty } from '../domain';
+
+// Recipe screen copy, following 08-receita.html (UX-02D): short, no technical details such as
+// download dates. Allergen texts are NOT here: they live in shared/ui/allergen/copy.ts and are
+// never rewritten by screens (A06).
+export const RECIPE_COPY = {
+  screenTitle: 'Receita',
+  loading: 'Carregando receita',
+  available: 'Disponível offline',
+  tabs: 'Conteúdo da receita',
+  ingredientsTab: 'Ingredientes',
+  stepsTab: 'Passo a passo',
+  ingredientsLabel: 'INGREDIENTES',
+  utensilsLabel: 'UTENSÍLIOS',
+  source: (name: string) => `Receita adaptada de ${name}`,
+  sourceHint: 'Abre a receita original',
+  minutes: (minutes: number) => `${minutes} min`,
+  minutesA11y: (minutes: number) => `${minutes} minutos`,
+  swap: 'Trocar',
+  swapA11y: (ingredient: string) => `Trocar ${ingredient}`,
+  stepCounter: (current: number, total: number) => `Passo ${current} de ${total}`,
+  /** Spoken on every step move, so the new step is heard without looking (P1). */
+  stepAnnouncement: (current: number, total: number, text: string) =>
+    `Passo ${current} de ${total}. ${text}`,
+  largeText: 'Letra grande',
+  largeOn: 'Letra grande ligada',
+  largeOff: 'Letra grande desligada',
+  finish: 'Concluir',
+  finishAndRate: 'Concluir e avaliar',
+  start: 'Iniciar passo a passo',
+  continueAt: (step: number) => `Continuar no passo ${step}`,
+  cookNow: 'Cozinhar agora',
+  downloading: 'Baixando…',
+  downloaded: 'Receita baixada. Funciona sem internet.',
+  previous: '‹ Anterior',
+  next: 'Próximo ›',
+  previousA11y: 'Passo anterior',
+  nextA11y: 'Próximo passo',
+  lockedTitle: 'Evolução bloqueada',
+  lockedMessage: (base: string) => `Conclua ${base} para abrir.`,
+  lockedCaption: (base: string) => `Conclua ${base} para liberar`,
+  openBase: (base: string) => `Abrir ${base}`,
+  baseFallback: 'o prato base',
+  downloadOffline: 'Sem conexão. Tente de novo.',
+  downloadFailed: 'Não deu para baixar. Tente de novo.',
+  failedTitle: 'Não deu para abrir a receita',
+  failedMessage: 'Tente de novo.',
+  offlineTitle: 'Sem conexão',
+  offlineMessage: 'Tente de novo quando a conexão voltar.',
+  notFoundOverline: 'PANELA VAZIA',
+  notFoundTitle: 'Receita não encontrada',
+  notFoundMessage: 'Este prato não está mais no catálogo.',
+  back: 'Voltar',
+  retry: 'Tentar novamente',
+  swapOverline: 'PANELA NOVA',
+  swapTitle: 'Abrindo a receita',
+  swapMessage: 'Trocando a panela…',
+  swapBusy: 'Abrindo…',
+} as const;
+
+export const DIFFICULTY_LABELS: Readonly<Record<Difficulty, string>> = {
+  easy: 'Fácil',
+  medium: 'Média',
+  hard: 'Difícil',
+};

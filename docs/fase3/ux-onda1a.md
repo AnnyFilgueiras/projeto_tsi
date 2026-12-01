@@ -458,7 +458,7 @@ Cartão `surface` com borda `allergenWarning`, visível assim que há ≥ 1 rest
 ### Anatomia
 
 1. **Barra superior:** ← Voltar · nome do prato (trunca) · pílula **"Offline ✓"** quando baixada.
-2. **Cabeçalho:** foto WebP `4:3` · nome · bandeira/culinária · ⏱ tempo · dificuldade · selo `allergenState` (§1.4b) · lista de alérgenos declarados ("Contém: ovo, amendoim") · **Fonte:** "Receita adaptada de *Nome da fonte*" (`RN17`) · "Disponível offline · atualizado em DD/MM às HH:MM" (`lastSyncAt`).
+2. **Cabeçalho:** foto WebP em moldura que acompanha a proporção da foto, limitada entre `4:3` e `16:9` (`ADR-012`; atualizado em UX-02D, `#140`) · nome · bandeira/culinária · ⏱ tempo · dificuldade · selo `allergenState` (§1.4b) · lista de alérgenos declarados ("Contém: ovo, amendoim") · **Fonte:** "Receita adaptada de *Nome da fonte*" (`RN17`) · "Disponível offline · atualizado em DD/MM às HH:MM" (`lastSyncAt`).
 3. **Alerta fail-closed** (§1.4c) quando aplicável — logo abaixo da barra superior, **acima da foto**, para ficar visível na primeira dobra.
    - **Cabeçalho compacto no modo passo a passo:** sem foto; só selo, culinária/tempo, `lastSyncAt` e banner `RN16` em versão de 1 linha (a fonte `RN17` e os detalhes ficam na aba Ingredientes). O alerta fail-closed **nunca** é compactado no topo. A tela rola automaticamente até o passo atual ao abrir/avançar, para que ele caiba na primeira dobra.
 4. **Alternador segmentado:** **Ingredientes | Passo a passo** — trocar de aba **preserva o passo atual** (estado vive na tela, não na aba).

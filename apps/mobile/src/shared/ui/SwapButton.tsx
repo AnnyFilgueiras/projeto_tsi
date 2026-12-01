@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, StyleSheet, Text, type View } from 'react-native';
 import {
   borderWidth,
   colors,
@@ -15,12 +16,20 @@ export interface SwapButtonProps {
   /** e.g. "Ver trocas seguras para Berinjela". */
   readonly accessibilityLabel: string;
   readonly label?: string;
+  /** The button, so the sheet it opens can hand the screen reader focus back to it. */
+  readonly pressableRef?: Ref<View>;
 }
 
 /** Opens the safe-substitutions sheet of one ingredient. */
-export function SwapButton({ onPress, accessibilityLabel, label = 'Trocas' }: SwapButtonProps) {
+export function SwapButton({
+  onPress,
+  accessibilityLabel,
+  label = 'Trocas',
+  pressableRef,
+}: SwapButtonProps) {
   return (
     <Pressable
+      ref={pressableRef}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

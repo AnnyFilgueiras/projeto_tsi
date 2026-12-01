@@ -34,6 +34,11 @@ export interface AllergenSealProps {
    * lead (Discover card, UX-02). Text and color stay the fixed ones (A06).
    */
   readonly bare?: boolean;
+  /**
+   * Trailing "i" icon telling that the seal opens an explanation, where it must read as a button
+   * (Recipe header, #140). Only drawn when `onPress` is set.
+   */
+  readonly showInfo?: boolean;
   /** Opens the sheet explaining the state; the screen that shows the seal owns that sheet. */
   readonly onPress?: () => void;
   /** The pressable seal, so the sheet it opens can hand the screen reader focus back to it. */
@@ -44,6 +49,7 @@ export function AllergenSeal({
   state,
   compact = false,
   bare = false,
+  showInfo = false,
   onPress,
   pressableRef,
 }: AllergenSealProps) {
@@ -61,6 +67,7 @@ export function AllergenSeal({
       {compact ? null : (
         <Text style={[styles.label, { color: look.color }]}>{SEAL_LABELS[state]}</Text>
       )}
+      {showInfo && onPress ? <Icon name="info" size={ICON_SIZE} color={look.color} /> : null}
     </View>
   );
 

@@ -210,7 +210,8 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
   });
 
   it.each([
-    ['/recipe/dish-1', 'Receita'],
+    // Unknown dish: the recipe shows its "not found" state, titled as a header.
+    ['/recipe/dish-1', 'Receita não encontrada'],
     ['/recipe/dish-1/rate', 'Avaliar prato'],
     // Empty local copy: the Celebration falls back to its generic confirmation.
     ['/recipe/dish-1/celebrate', 'Avaliação salva!'],
@@ -259,7 +260,7 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
 
     // "Conhecer" pushes the evolution on top: back there returns to the Celebration.
     act(() => router.push('/recipe/dish-2'));
-    await screen.findByText('Receita');
+    await screen.findByText('Receita não encontrada');
     act(() => {
       pressBack();
     });
@@ -280,9 +281,9 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
     renderRouter('./app', { initialUrl: '/dev/ui-catalog' });
 
     expect(await screen.findByRole('header', { name: 'Catálogo de componentes' })).toBeTruthy();
-    // Default + compact fail-closed variants.
+    // Only the full fail-closed variant is an alert; the compact repeat is read as plain text.
     expect(screen.getAllByRole('alert', { name: /Compatibilidade não confirmada/ })).toHaveLength(
-      2,
+      1,
     );
   });
 });
@@ -484,8 +485,8 @@ describe('Onda 1A happy journey (#86, A02)', () => {
 
     // Recipe: steps, then finish and rate.
     expect(await screen.findByText('Cozinhe a massa.')).toBeTruthy();
-    await press('Próximo ›');
-    await press('Concluir e avaliar prato');
+    await press('Próximo passo');
+    await press('Concluir e avaliar');
 
     // Rating → Celebration.
     // The star row is hidden from assistive tech (the stepper is the accessible input).

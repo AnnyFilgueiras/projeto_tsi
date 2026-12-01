@@ -4,6 +4,7 @@ import {
   AllergenSeal,
   AllergenTag,
   FailClosedAlert,
+  restrictedIngredientText,
 } from '../../../src/shared/ui';
 
 describe('AllergenSeal (§1.4b)', () => {
@@ -82,9 +83,23 @@ describe('FailClosedAlert (§1.4c)', () => {
     expect(screen.getByText(text)).toBeTruthy();
   });
 
-  it.each(['default', 'compact'] as const)('%s is an alert with no close button', (size) => {
-    render(<FailClosedAlert reasons={['allergen_state_unverified']} size={size} />);
-    expect(screen.getByRole('alert')).toBeTruthy();
+  it('default is one alert read whole, with no close button', () => {
+    render(<FailClosedAlert reasons={['allergen_state_unverified']} />);
+    expect(
+      screen.getByRole('alert', {
+        name: 'Compatibilidade não confirmada. Os alérgenos desta receita ainda não foram verificados.',
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('compact repeats only the title, not as a second alert, with no close button', () => {
+    render(<FailClosedAlert reasons={['allergen_state_unverified']} size="compact" />);
+    expect(screen.getByLabelText('Compatibilidade não confirmada')).toBeTruthy();
+    expect(
+      screen.queryByText('Os alérgenos desta receita ainda não foram verificados.'),
+    ).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
@@ -93,5 +108,15 @@ describe('AllergenTag', () => {
   it('shows the fixed text', () => {
     render(<AllergenTag />);
     expect(screen.getByText('Contém alérgeno do seu perfil')).toBeTruthy();
+  });
+});
+
+describe('restrictedIngredientText (A06)', () => {
+  it.each([
+    [['amendoim'], 'Amendoim · está nas suas restrições'],
+    [['amendoim', 'soja'], 'Amendoim e Soja · estão nas suas restrições'],
+    [[], 'Contém alérgeno do seu perfil'],
+  ] as const)('%j → "%s"', (codes, text) => {
+    expect(restrictedIngredientText(codes)).toBe(text);
   });
 });

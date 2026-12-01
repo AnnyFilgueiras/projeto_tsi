@@ -304,10 +304,25 @@ export default function UiCatalogRoute() {
             name="Queijo"
             quantity="100 g"
             restricted
-            trailing={<SwapButton onPress={noop} accessibilityLabel="Ver trocas para Queijo" />}
+            restrictedNote="Leite · está nas suas restrições"
+            trailing={
+              <SwapButton label="Trocar" onPress={noop} accessibilityLabel="Trocar Queijo" />
+            }
           />
           <StepItem number={1} text="Separe e prepare todos os ingredientes." state="done" />
-          <StepItem number={2} text="Separe e prepare todos os ingredientes." state="current" />
+          <StepItem
+            number={2}
+            total={4}
+            text="Separe e prepare todos os ingredientes."
+            state="current"
+          />
+          <StepItem
+            number={2}
+            total={4}
+            text="Letra grande (Aa) no passo atual."
+            state="current"
+            large
+          />
           <StepItem number={3} text="Separe e prepare todos os ingredientes." state="next" />
           <StepItem number={4} text="Separe e prepare todos os ingredientes." />
         </Section>

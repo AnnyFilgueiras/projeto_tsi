@@ -15,6 +15,15 @@ export const FAIL_CLOSED_TITLE = 'Compatibilidade não confirmada';
 
 export const ALLERGEN_TAG_TEXT = 'Contém alérgeno do seu perfil';
 
+/**
+ * Note under an ingredient that carries allergens from the profile ("Leite · está nas suas
+ * restrições", 08-receita.html). Falls back to the generic tag text when the codes are missing.
+ */
+export function restrictedIngredientText(codes: readonly AllergenCode[]): string {
+  if (codes.length === 0) return ALLERGEN_TAG_TEXT;
+  return `${joinLabels(codes)} · ${codes.length > 1 ? 'estão' : 'está'} nas suas restrições`;
+}
+
 export const SEAL_LABELS: Readonly<Record<AllergenState, string>> = {
   verified: 'Verificado',
   source_declared: 'Declarado pela fonte',
