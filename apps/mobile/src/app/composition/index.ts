@@ -32,6 +32,7 @@ import {
 } from '../../features/profile/data/onboarding-repository';
 import { createPreferencesRepository } from '../../features/profile/data/preferences-repository';
 import { createProfileRepository } from '../../features/profile/data/profile-repository';
+import { createReminderConfigReader } from '../../features/profile/data/reminder-config-reader';
 import { restrictionProjectors } from '../../features/profile/data/restriction-repository';
 import {
   createRegisterRestrictions,
@@ -66,6 +67,11 @@ import { createCandidatesReader } from '../../features/recipe/data/candidates-re
 import { createCookingStateRepository } from '../../features/recipe/data/cooking-state-repository';
 import { createRecipeRepository } from '../../features/recipe/data/recipe-repository';
 import { createRecipeFeature, type RecipeFeature } from '../../features/recipe/domain';
+import { createExpoReminderNotifier } from '../../features/reminders/data/notification-adapter';
+import {
+  createSyncReminders,
+  type SyncReminders,
+} from '../../features/reminders/domain/sync-reminders';
 import { createRoutineGateway } from '../../features/routine/data/routine-gateway';
 import {
   createRoutineRepository,
@@ -94,6 +100,7 @@ import {
   approvalMarksKitchenNews,
   completionFinishesCooking,
   profileChangesInvalidate,
+  routineItemsForReminders,
 } from './feature-ports';
 import { createKitchenNews, type KitchenNews } from './kitchen-news';
 
@@ -121,6 +128,8 @@ export interface MobileDependencies {
   readonly routine: RoutineDependencies;
   /** Rating (#83), Celebration (#84) and Collection (#85): all offline-first reads of the local copy. */
   readonly progress: ProgressDependencies;
+  /** Local preparation reminders (US08, ADR-009). */
+  readonly reminders: ReminderDependencies;
   /** "News" dot on the Kitchen tab after an approval (§1.1 rule 4); memory only. */
   readonly kitchenNews: KitchenNews;
   /** Best-effort background refresh of the offline copy; never throws (offline is normal). */
@@ -135,6 +144,18 @@ export interface RoutineDependencies {
   readonly loadCurrentPlan: LoadCurrentPlan;
   /** Offline read port with `dishName` resolved, ready to feed ReminderScheduler (A1, A8). */
   readonly listPlans: () => Promise<readonly RoutinePlanView[]>;
+}
+
+export interface ReminderDependencies {
+  /**
+   * Cancels the pending reminders and schedules the next 14 days from the Plan and the settings.
+   * Runs on start, on returning to the foreground and after every routine change; never throws.
+   */
+  readonly sync: SyncReminders;
+  /** For the Reminders screen (#127): shows the system prompt when Android still allows it. */
+  readonly requestPermission: () => Promise<boolean>;
+  /** Route to open when a reminder is tapped; returns the unsubscribe function. */
+  readonly onNotificationOpened: (listener: (url: string) => void) => () => void;
 }
 
 export interface ProgressDependencies {
@@ -244,8 +265,23 @@ export async function createMobileDependencies(
   const progressRepository = createProgressRepository(localDatabase);
   const routineRepository = createRoutineRepository(localDatabase);
   const routineGateway = createRoutineGateway({ http, sessions });
-  // Hook wired by composition so routine writes can trigger reminder rescheduling once reminders land (A1, A8).
-  const onRoutineChanged = (): void => {};
+  const notifier = createExpoReminderNotifier();
+  const syncReminders = createSyncReminders({
+    config: createReminderConfigReader(localDatabase),
+    items: routineItemsForReminders(() => routineRepository.listPlansWithItems()),
+    notifier,
+    now,
+    // Date#getTimezoneOffset uses the opposite sign (UTC-3 → 180).
+    utcOffsetMinutes: (instant) => -instant.getTimezoneOffset(),
+    onFailure: (error) => {
+      // Error name only, as in syncInBackground: a message could echo local data (A13).
+      if (__DEV__) console.warn('Reminder sync failed:', (error as Error).name);
+    },
+  });
+  // Routine writes reschedule reminders through this port, so routine never imports reminders (A1).
+  const onRoutineChanged = (): void => {
+    void syncReminders();
+  };
 
   return {
     http,
@@ -324,6 +360,11 @@ export async function createMobileDependencies(
       snapshots: progressRepository,
       collection: progressRepository,
     },
+    reminders: {
+      sync: syncReminders,
+      requestPermission: () => notifier.requestPermission(),
+      onNotificationOpened: (listener) => notifier.onOpened(listener),
+    },
     kitchenNews,
     syncInBackground: async () => {
       try {
@@ -333,6 +374,8 @@ export async function createMobileDependencies(
         // Error names only: messages could echo payloads, and restrictions never go to logs (A13).
         if (__DEV__) console.warn('Background sync skipped:', (error as Error).name);
       }
+      // The pull may bring new reminder settings or routine items; never throws.
+      await syncReminders();
     },
   };
 }
