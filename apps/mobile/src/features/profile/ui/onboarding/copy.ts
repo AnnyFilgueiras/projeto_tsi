@@ -14,6 +14,7 @@ export const ONBOARDING_COPY = {
     title: 'Cozinhe o mundo, um prato por vez',
     start: 'Começar',
     note: 'Sem cadastro nem senha.',
+    sessionEnded: 'Sua sessão terminou. Vamos configurar de novo.',
     loading: 'Preparando sua cozinha…',
     swapping: 'Trocando a panela…',
     announceLoading: 'Preparando sua cozinha',

@@ -9,6 +9,8 @@ import type { StepError } from './step-error';
 export interface WelcomeStepProps {
   readonly busy: boolean;
   readonly error: StepError | null;
+  /** One line under the title after a lost session (#168); an error takes its place. */
+  readonly sessionEnded?: boolean;
   readonly onStart: () => void;
 }
 
@@ -19,7 +21,7 @@ const COPY = ONBOARDING_COPY.welcome;
  * reaches. Loading lifts the lid; any error burns the pot under a direct title; "Tentar novamente"
  * swaps the pot for a fresh one and loads again.
  */
-export function WelcomeStep({ busy, error, onStart }: WelcomeStepProps) {
+export function WelcomeStep({ busy, error, sessionEnded = false, onStart }: WelcomeStepProps) {
   const pot = usePotFlow(busy ? 'busy' : (error ?? 'idle'));
   const swapping = pot.state === 'swap';
   const failure = !busy && !swapping && error ? COPY.errors[error] : null;
@@ -31,6 +33,9 @@ export function WelcomeStep({ busy, error, onStart }: WelcomeStepProps) {
   useEffect(() => {
     if (failure) announce(failure.announce);
   }, [failure]);
+  useEffect(() => {
+    if (sessionEnded) announce(COPY.sessionEnded);
+  }, [sessionEnded]);
 
   function press() {
     if (error) {
@@ -66,7 +71,11 @@ export function WelcomeStep({ busy, error, onStart }: WelcomeStepProps) {
           {failure ? ONBOARDING_COPY.burnt : COPY.brand}
         </Text>
         <StepHeading step={1} title={failure?.title ?? COPY.title} variant="display" />
-        {failure ? <Text style={styles.detail}>{failure.detail}</Text> : null}
+        {failure ? (
+          <Text style={styles.detail}>{failure.detail}</Text>
+        ) : sessionEnded ? (
+          <Text style={styles.detail}>{COPY.sessionEnded}</Text>
+        ) : null}
       </View>
     </StepFrame>
   );

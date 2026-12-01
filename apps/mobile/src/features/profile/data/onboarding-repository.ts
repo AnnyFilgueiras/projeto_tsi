@@ -1,7 +1,8 @@
 import type { LocalDatabase } from '../../../core/local-db/local-database';
 
 /**
- * Remembers that the quick onboarding was completed (MVP-01: shown only on first launch).
+ * Remembers that the quick onboarding was completed (MVP-01: shown only on first launch, and
+ * again when the server ends the anonymous account, #168: the restart deletes the whole row).
  * Device-only state in `profile_local.onboarded_at`; the download-set sync preserves it.
  */
 export interface OnboardingRepository {

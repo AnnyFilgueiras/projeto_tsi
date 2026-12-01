@@ -3,6 +3,10 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import { AccessibilityInfo, BackHandler } from 'react-native';
 import type { MobileDependencies, ProfileDependencies } from '../../src/app/composition';
 import { createKitchenNews } from '../../src/app/composition/kitchen-news';
+import {
+  createSessionRecovery,
+  type SessionRecovery,
+} from '../../src/app/composition/session-recovery';
 import { LOCAL_MIGRATIONS } from '../../src/core/local-db/migrations';
 import { runMigrations } from '../../src/core/local-db/migrator';
 import { createFetchHttpClient } from '../../src/core/network/fetch-http-client-adapter';
@@ -55,6 +59,7 @@ describe('Onboarding (UX-01A, US09, RN09, RN10)', () => {
   let profile: {
     [K in keyof ProfileDependencies]: jest.Mock;
   };
+  let session: SessionRecovery;
 
   beforeEach(async () => {
     db = createFakeLocalDatabase();
@@ -87,8 +92,16 @@ describe('Onboarding (UX-01A, US09, RN09, RN10)', () => {
       savePreferences: jest.fn(async () => 'saved'),
     };
 
+    session = createSessionRecovery({
+      markLost: async () => undefined,
+      clearAccountCopy: async () => undefined,
+      syncReminders: async () => undefined,
+      resetMemory: () => undefined,
+    });
+
     mockCreateDependencies.mockImplementation(async () => {
       return {
+        session,
         localDatabase: db,
         onboarding: createOnboardingRepository(db),
         profile: profile as unknown as ProfileDependencies,
@@ -194,6 +207,37 @@ describe('Onboarding (UX-01A, US09, RN09, RN10)', () => {
       press('Tentar novamente');
       expect(announced()).toContain('Tentando de novo');
       expect(await screen.findByRole('header', { name: STEP2 })).toBeTruthy();
+    });
+
+    describe('after a lost session (#168)', () => {
+      const NOTICE = 'Sua sessão terminou. Vamos configurar de novo.';
+
+      it('says why onboarding is back, under the title, and announces it', async () => {
+        await session.restart();
+        renderRouter('./app', { initialUrl: '/' });
+
+        expect(await screen.findByText(NOTICE)).toBeTruthy();
+        expect(screen.getByRole('header', { name: /Cozinhe o mundo/ })).toBeTruthy();
+        expect(announced()).toContain(NOTICE);
+      });
+
+      it('gives way to an error, which matters more right now', async () => {
+        await session.restart();
+        profile.prepareAccount.mockResolvedValueOnce('offline');
+        renderRouter('./app', { initialUrl: '/' });
+
+        fireEvent.press(await screen.findByRole('button', { name: 'Começar' }));
+
+        expect(await screen.findByText('PANELA QUEIMADA')).toBeTruthy();
+        expect(screen.queryByText(NOTICE)).toBeNull();
+      });
+
+      it('first launch stays silent', async () => {
+        renderRouter('./app', { initialUrl: '/' });
+
+        expect(await screen.findByText('Sem cadastro nem senha.')).toBeTruthy();
+        expect(screen.queryByText(NOTICE)).toBeNull();
+      });
     });
 
     it('an unexpected failure says so plainly', async () => {

@@ -2,6 +2,7 @@ import { PACKAGE_VERSION } from '@panelada/allergen-rules/rules';
 import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
 import { Linking } from 'react-native';
+import { clearAccountCopy, hasAccountCopy } from '../../core/local-db/account-copy';
 import type { LocalDatabase } from '../../core/local-db/local-database';
 import { LOCAL_MIGRATIONS } from '../../core/local-db/migrations';
 import { runMigrations } from '../../core/local-db/migrator';
@@ -115,6 +116,7 @@ import {
   routineItemsForReminders,
 } from './feature-ports';
 import { createKitchenNews, type KitchenNews } from './kitchen-news';
+import { createSessionRecovery, type SessionNotice } from './session-recovery';
 
 /**
  * Single composition root for the mobile app (A8): the only place that instantiates concrete
@@ -126,6 +128,8 @@ import { createKitchenNews, type KitchenNews } from './kitchen-news';
 export interface MobileDependencies {
   readonly http: HttpClient;
   readonly sessions: SessionGate;
+  /** "Sua sessão terminou" (#168): rises after the restart; tabs leave for onboarding. */
+  readonly session: SessionNotice;
   readonly localDatabase: LocalDatabase;
   readonly operationEnqueuer: OperationEnqueuer;
   readonly downloadSet: DownloadSetSync;
@@ -215,14 +219,38 @@ export async function createMobileDependencies(
   await runMigrations(localDatabase, LOCAL_MIGRATIONS);
 
   const tokenStore = createSecureStoreTokenStore();
+  // The server ended the anonymous account (#168): start over through onboarding. The steps are
+  // read lazily because the reminders and the suggestion round are built further down.
+  const recovery = createSessionRecovery({
+    markLost: () => tokenStore.markLost(),
+    clearAccountCopy: () => clearAccountCopy(localDatabase),
+    syncReminders: () => syncReminders(),
+    resetMemory: () => {
+      suggestionRound.invalidate();
+      kitchenNews.clear();
+    },
+  });
+  const startRestart = (): void => {
+    recovery.restart().catch((error: unknown) => {
+      // Error name only (A13); the next remote call or app start tries again.
+      if (__DEV__) console.warn('Session restart failed:', (error as Error).name);
+    });
+  };
   const http = createFetchHttpClient({
     baseUrl: config.apiBaseUrl,
     fetch: (input, init) => fetch(input, init),
     tokenStore,
     packageVersion: PACKAGE_VERSION,
     now,
+    onSessionLost: startRestart,
   });
-  const sessions = createSessionGate(http, tokenStore);
+  const sessions = createSessionGate({
+    http,
+    tokens: tokenStore,
+    hasAccountCopy: () => hasAccountCopy(localDatabase),
+    recover: () => recovery.restart(),
+    onSessionLost: startRestart,
+  });
 
   // Demo/local: photos are served by the API (ADR-012 item 5). The cloud target swaps this
   // resolver for the Storage static URL without touching PhotoManager.
@@ -316,6 +344,7 @@ export async function createMobileDependencies(
   return {
     http,
     sessions,
+    session: recovery,
     localDatabase,
     operationEnqueuer,
     downloadSet,
@@ -325,7 +354,7 @@ export async function createMobileDependencies(
       {
         prepareAccount: async () => {
           try {
-            await sessions.ensureSession();
+            await sessions.createAccount();
           } catch (error) {
             if (isUnreachable(error)) return 'offline';
             throw error;
@@ -404,11 +433,16 @@ export async function createMobileDependencies(
     kitchenNews,
     syncInBackground: async () => {
       try {
-        await sessions.ensureSession();
+        // Never creates an account: before onboarding there is nothing to pull, and a lost
+        // session starts the restart from here on the next app start (#168).
+        await sessions.requireSession();
         await downloadSet.pull();
       } catch (error) {
         // Error names only: messages could echo payloads, and restrictions never go to logs (A13).
-        if (__DEV__) console.warn('Background sync skipped:', (error as Error).name);
+        // A plain SessionExpiredError is the first launch before onboarding: nothing to report.
+        const { name } = error as Error;
+        if (__DEV__ && name !== 'SessionExpiredError')
+          console.warn('Background sync skipped:', name);
       }
       // The pull may bring new reminder settings or routine items; never throws.
       await syncReminders();

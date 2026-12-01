@@ -40,9 +40,10 @@ function RouterTabBar({ state, descriptors, navigation, insets }: TabBarRenderPr
 
 // Four fixed tabs (MVP-01). Onboarding runs once, before the tabs are reachable.
 export default function TabsLayout() {
-  const { onboarding, reminders } = useDependencies();
+  const { onboarding, reminders, session } = useDependencies();
   const router = useRouter();
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const sessionEnded = useSyncExternalStore(session.subscribe, session.ended);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +62,14 @@ export default function TabsLayout() {
     if (!onboarded) return;
     return reminders.onNotificationOpened((url) => router.navigate(url as Href));
   }, [onboarded, reminders, router]);
+
+  // The server ended the account (#168): leave every tab and stacked screen for onboarding.
+  // Driven from here, inside the navigator, so it never navigates before the root layout mounts.
+  useEffect(() => {
+    if (!sessionEnded) return;
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/onboarding');
+  }, [sessionEnded, router]);
 
   if (onboarded === null) return <LoadingScreen />;
   if (!onboarded) return <Redirect href="/onboarding" />;

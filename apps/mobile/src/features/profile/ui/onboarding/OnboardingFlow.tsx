@@ -18,6 +18,8 @@ export interface OnboardingFlowProps {
   readonly saveCulinaryPreferences: SaveCulinaryPreferences;
   /** Marks onboarding done and leaves for Descobrir; injected by the route (A8). */
   readonly onFinish: () => Promise<void>;
+  /** The server ended the previous account (#168): step 1 says why onboarding is back. */
+  readonly sessionEnded?: boolean;
 }
 
 /**
@@ -140,7 +142,15 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
       await props.onFinish();
     });
 
-  if (step === 1) return <WelcomeStep busy={busy} error={error} onStart={start} />;
+  if (step === 1)
+    return (
+      <WelcomeStep
+        busy={busy}
+        error={error}
+        sessionEnded={props.sessionEnded ?? false}
+        onStart={start}
+      />
+    );
 
   if (step === 2)
     return (

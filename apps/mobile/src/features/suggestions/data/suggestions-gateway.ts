@@ -5,7 +5,7 @@ import type { RemoteResult, SuggestionItem, SuggestionsGateway } from '../domain
 
 export interface SuggestionsGatewayDeps {
   readonly http: HttpClient;
-  readonly sessions: SessionGate;
+  readonly sessions: Pick<SessionGate, 'requireSession'>;
 }
 
 /**
@@ -19,8 +19,8 @@ export function createSuggestionsGateway({
   return {
     fetchRound: (limit) =>
       attempt(async () => {
-        // The background sync may not have created the anonymous account yet on first launch.
-        await sessions.ensureSession();
+        // Onboarding creates the account; a lost session surfaces as `failed` while the app restarts.
+        await sessions.requireSession();
         const response = await http.call('getSuggestions', { query: { limit } });
         return response.data?.suggestions ?? [];
       }),
