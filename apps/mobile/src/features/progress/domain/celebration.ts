@@ -39,6 +39,7 @@ export interface CelebrationView {
     readonly badgeId: string;
     readonly name: string;
     readonly description: string;
+    readonly iconKey?: string;
   }[];
   /** Preparations of this dish in the history, the one just saved included (RN06). */
   readonly repeatCount: number;
@@ -76,7 +77,16 @@ export function buildCelebration(
   });
   const badges = params.badgeIds.flatMap((id) => {
     const badge = badgeById.get(id);
-    return badge ? [{ badgeId: badge.id, name: badge.name, description: badge.description }] : [];
+    return badge
+      ? [
+          {
+            badgeId: badge.id,
+            name: badge.name,
+            description: badge.description,
+            ...(badge.iconKey !== undefined ? { iconKey: badge.iconKey } : {}),
+          },
+        ]
+      : [];
   });
 
   return {

@@ -32,6 +32,7 @@ export function BadgesView({ badges }: BadgesViewProps) {
             <View key={badge.badgeId} style={styles.card} testID={`earned-${badge.badgeId}`}>
               <BadgeIcon
                 state="earned"
+                iconKey={badge.iconKey}
                 accessibilityLabel={COLLECTION_COPY.badgeEarnedA11y(badge.name)}
               />
               <View style={styles.text}>
@@ -48,10 +49,11 @@ export function BadgesView({ badges }: BadgesViewProps) {
           <Text accessibilityRole="header" style={styles.heading}>
             {COLLECTION_COPY.next}
           </Text>
-          {badges.next.map(({ badgeId, name, description, progress }) => (
+          {badges.next.map(({ badgeId, name, description, progress, iconKey }) => (
             <View key={badgeId} style={styles.card} testID={`next-${badgeId}`}>
               <BadgeIcon
                 state="locked"
+                iconKey={iconKey}
                 accessibilityLabel={COLLECTION_COPY.badgeLockedA11y(name)}
               />
               <View style={styles.text}>

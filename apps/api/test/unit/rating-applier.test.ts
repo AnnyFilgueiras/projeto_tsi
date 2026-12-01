@@ -32,12 +32,14 @@ class InMemoryProgressStore implements ProgressStore {
       name: 'Primeiro Fogo',
       description: 'Primeiro prato concluído.',
       milestone: { type: 'total_dishes', quantity: 1 },
+      iconKey: null,
     },
     {
       id: BADGE_ADAPT,
       name: 'Toque Pessoal',
       description: 'Primeira adaptação registrada.',
       milestone: { type: 'adaptation_count', quantity: 1 },
+      iconKey: null,
     },
   ];
 

@@ -14,7 +14,11 @@ export function BadgesEarnedBlock({ badges }: BadgesEarnedBlockProps) {
     <View style={styles.block}>
       {badges.map((badge) => (
         <View key={badge.badgeId} style={styles.row}>
-          <BadgeIcon state="earned" accessibilityLabel={CELEBRATION_COPY.badgeA11y(badge.name)} />
+          <BadgeIcon
+            state="earned"
+            iconKey={badge.iconKey}
+            accessibilityLabel={CELEBRATION_COPY.badgeA11y(badge.name)}
+          />
           <View style={styles.text}>
             <Text style={styles.name}>{badge.name}</Text>
             <Text style={styles.reason}>{badge.description}</Text>

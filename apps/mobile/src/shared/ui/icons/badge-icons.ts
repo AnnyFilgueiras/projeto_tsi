@@ -1,0 +1,31 @@
+import type { FC } from 'react';
+import type { SvgProps } from 'react-native-svg';
+import BadgeSvg from '../../assets/icons/badge.svg';
+
+/**
+ * Badge icon registry (GAM-03 / ADR-016): kept separate from UI `ICONS` so badge artwork
+ * (monochrome or multicolor, shipped in GAM-04A–GAM-04K) never pollutes `IconName`.
+ */
+export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {};
+
+export interface ResolvedBadgeIcon {
+  readonly key: string;
+  readonly Glyph: FC<SvgProps>;
+}
+
+/**
+ * Resolves a badge `iconKey` to its registered SVG or silently falls back to the generic `badge`
+ * icon (RN04: an unknown or missing key never hides a badge or logs an error).
+ */
+export function resolveBadgeIcon(
+  iconKey?: string,
+  registry: Readonly<Record<string, FC<SvgProps>>> = BADGE_ICONS,
+): ResolvedBadgeIcon {
+  if (typeof iconKey === 'string' && Object.hasOwn(registry, iconKey)) {
+    const Glyph = registry[iconKey];
+    if (Glyph) {
+      return { key: iconKey, Glyph };
+    }
+  }
+  return { key: 'badge', Glyph: BadgeSvg };
+}

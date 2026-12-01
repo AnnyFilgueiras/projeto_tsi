@@ -22,6 +22,7 @@ export {
   type AllergenLabel,
 } from './allergen/labels';
 export { BadgeIcon, type BadgeIconProps } from './BadgeIcon';
+export { BADGE_ICONS, resolveBadgeIcon, type ResolvedBadgeIcon } from './icons/badge-icons';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Checkbox, type CheckboxProps } from './Checkbox';

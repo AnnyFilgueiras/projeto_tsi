@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import type { FC } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 import type {
   ProgressSnapshot,
   StoredRating,
@@ -8,6 +10,7 @@ import {
   CelebrationScreen,
   type CelebrationRouteParams,
 } from '../../src/features/progress/ui/celebration/CelebrationScreen';
+import { BADGE_ICONS } from '../../src/shared/ui';
 import { BADGE, CATALOG, DISH } from './fixtures';
 
 const RATING_ID = 'r0000000-0000-4000-8000-000000000001';
@@ -118,5 +121,41 @@ describe('CelebrationScreen (§9, #84)', () => {
     expect(await screen.findByText('Avaliação salva!')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver na Coleção' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Voltar para Cozinha' })).toBeTruthy();
+  });
+
+  it('GAM-03: renders known iconKey SVG on Celebration badges and falls back to generic when absent or unknown', async () => {
+    const TestBadgeSvg: FC<SvgProps> = (props) => <View {...props} />;
+    const registry = BADGE_ICONS as Record<string, FC<SvgProps>>;
+    registry['celebration-emblem'] = TestBadgeSvg;
+
+    try {
+      const [first, second, third] = CATALOG.badgeDefinitions;
+      setup(
+        [rating()],
+        { badges: `${BADGE.firstDish},${BADGE.twoCuisines},${BADGE.firstAdaptation}` },
+        async () => ({
+          catalog: {
+            ...CATALOG,
+            badgeDefinitions: [
+              { ...first!, iconKey: 'celebration-emblem' },
+              { ...second!, iconKey: 'unknown-emblem' },
+              third!,
+            ],
+          },
+          ratings: [rating()],
+          unlocks: [],
+          lastSyncAt: null,
+        }),
+      );
+
+      expect(
+        await screen.findByTestId('badge-icon-celebration-emblem', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(
+        screen.getAllByTestId('badge-icon-badge', { includeHiddenElements: true }),
+      ).toHaveLength(2);
+    } finally {
+      delete registry['celebration-emblem'];
+    }
   });
 });

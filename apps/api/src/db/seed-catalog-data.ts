@@ -56,6 +56,8 @@ export interface SeedBadgeDefinition {
   readonly name: string;
   readonly description: string;
   readonly milestone: Record<string, unknown>;
+  // GAM-03: Optional SVG icon key (`^[a-z0-9-]{1,40}$`); populated alongside the SVGs in GAM-04.
+  readonly iconKey?: string;
 }
 
 // Deterministic UUIDs across all catalog & gamification fixtures so db:seed / db:reset stay idempotent.

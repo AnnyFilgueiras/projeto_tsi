@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: API Panelada
-  version: 1.4.0
+  version: 1.5.0
   summary: Contrato da API do Panelada (fonte da verdade, validado na Fase 2.8)
   description: 'Contrato de sessão e contas, sincronização, conjunto baixado, sugestão e busca, rotas de curadoria,
     erros e idempotência. Gerado na 2.6; v1.1 na 2.7 (identificadores em inglês, ADR-015; marcos de badge estendidos
     para 8 variantes conforme framework 6D + Octalysis, ADR-016); v1.2 na validação formal da 2.8 (`ProposalData`
     permitindo `verified` em respostas, RDC 727/2022 conferida e higiene de descrições); v1.3 na Fase 3 (`DishSummary`
     passa a expor `allergenState` obrigatório, MVP-04C1); v1.4 na Fase 3 (`RemindersPayload` passa a exigir `frequency`
-    como lista de momentos e `time` em `HH:MM`, DOCS-02).
+    como lista de momentos e `time` em `HH:MM`, DOCS-02); v1.5 na Fase 3 (`BadgeDefinition.iconKey` opcional para ícones
+    próprios de badge, GAM-03).
 
 
     **Convenções.** JSON em UTF-8. Erros em `application/problem+json` (RFC 9457). Identificadores UUID. Datas em
@@ -2683,6 +2684,10 @@ components:
           type: string
         milestone:
           $ref: '#/components/schemas/Milestone'
+        iconKey:
+          type: string
+          pattern: '^[a-z0-9-]{1,40}$'
+          description: Chave opcional do ícone SVG do badge no app (GAM-03). Omitida quando o badge usa o ícone genérico.
       required:
       - id
       - name

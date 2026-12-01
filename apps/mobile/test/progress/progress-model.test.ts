@@ -110,4 +110,30 @@ describe('buildProgressModel for the Collection tab (US12, US14)', () => {
       ['r1', comment, 'Sem pepino'],
     ]);
   });
+
+  it('GAM-03: carries optional iconKey to earned and next badges and omits it when absent', () => {
+    const [first, second, third] = CATALOG.badgeDefinitions;
+    const model = buildProgressModel({
+      catalog: {
+        ...CATALOG,
+        badgeDefinitions: [
+          { ...first!, iconKey: 'first-dish' },
+          { ...second!, iconKey: 'two-cuisines' },
+          third!,
+        ],
+      },
+      ratings: [],
+      unlocks: [{ kind: 'badge', targetId: first!.id, unlockedAt: '2026-11-20T12:00:00.000Z' }],
+      lastSyncAt: null,
+    });
+
+    expect(model.badges.earned).toHaveLength(1);
+    expect(model.badges.earned[0]?.iconKey).toBe('first-dish');
+
+    const nextWithKey = model.badges.next.find((b) => b.badgeId === second!.id);
+    const nextWithoutKey = model.badges.next.find((b) => b.badgeId === third!.id);
+    expect(nextWithKey?.iconKey).toBe('two-cuisines');
+    expect(nextWithoutKey).toBeDefined();
+    expect('iconKey' in nextWithoutKey!).toBe(false);
+  });
 });

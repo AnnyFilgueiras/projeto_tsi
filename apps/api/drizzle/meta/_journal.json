@@ -43,6 +43,13 @@
       "when": 1796002677537,
       "tag": "0005_profile_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796131650702,
+      "tag": "0006_progress_badge_icon_key",
+      "breakpoints": true
     }
   ]
 }
