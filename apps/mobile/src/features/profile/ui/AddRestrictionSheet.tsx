@@ -85,6 +85,8 @@ export function AddRestrictionSheet(props: AddRestrictionSheetProps) {
         onToggle={props.onToggle}
         hidden={props.active}
         disabled={busy}
+        // The sheet is `surface`: idle chips take the darker creme to stay visible.
+        onSurface
       />
     </ProfileSheet>
   );

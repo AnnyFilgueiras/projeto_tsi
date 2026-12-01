@@ -10,6 +10,7 @@ import {
   cuisineOrigin,
   regionLabel,
 } from '../../../src/shared/ui';
+import { colors } from '../../../src/shared/theme';
 
 describe('ALLERGEN_GROUP_ICONS', () => {
   it('has one icon per display group, so every chip group has a picture', () => {
@@ -59,6 +60,24 @@ describe('SelectableRow', () => {
     expect(row).toBeChecked();
     fireEvent.press(row);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the idle row the darker creme when it sits on a surface sheet', () => {
+    const row = () => screen.getByRole('checkbox', { name: 'Soja' });
+    const { rerender } = render(
+      <SelectableRow title="Soja" selected={false} onPress={jest.fn()} />,
+    );
+    expect(row()).toHaveStyle({ backgroundColor: colors.surface });
+
+    rerender(<SelectableRow title="Soja" selected={false} onPress={jest.fn()} onSurface />);
+    expect(row()).toHaveStyle({ backgroundColor: colors.background });
+
+    // Selected keeps its lime fill and green outline either way.
+    rerender(<SelectableRow title="Soja" selected onPress={jest.fn()} onSurface />);
+    expect(row()).toHaveStyle({
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primaryOutline,
+    });
   });
 
   it('does not fire when disabled', () => {

@@ -183,6 +183,8 @@ export function CuisinesSheet({
               onPress={() => toggle(cuisine.id)}
               disabled={busy}
               leading={<CuisineFlag cuisineId={cuisine.id} />}
+              // The sheet is `surface`: idle rows take the darker creme to stay visible.
+              onSurface
               testID={`cuisine-${cuisine.id}`}
             />
           ))}
