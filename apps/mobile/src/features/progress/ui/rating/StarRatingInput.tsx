@@ -65,7 +65,14 @@ export function StarRatingInput({ value, onChange, disabled = false }: StarRatin
       focusable
       accessibilityRole="adjustable"
       accessibilityLabel="Sua nota"
-      accessibilityValue={{ min: 0, max: STAR_COUNT, now: value ?? 0, text: valueText }}
+      // Android Fabric converts accessibilityValue.{min,max,now} to integers (long): passing 0.5
+      // throws "Loss of precision during arithmetic conversion". Use RN05's 0–10 half-point scale.
+      accessibilityValue={{
+        min: 0,
+        max: STAR_COUNT * 2,
+        now: value === null ? 0 : Math.round(value * 2),
+        text: valueText,
+      }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       accessibilityState={{ disabled }}
       onAccessibilityAction={handleAction}

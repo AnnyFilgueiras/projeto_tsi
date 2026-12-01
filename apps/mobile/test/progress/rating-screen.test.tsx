@@ -94,7 +94,8 @@ describe('RatingScreen (UX-02E, US12)', () => {
     expect(screen.getByText('PRATO CONCLUÍDO')).toBeTruthy();
     expect(starSlider().props.accessibilityValue).toMatchObject({
       min: 0,
-      max: 5,
+      max: 10,
+      now: 0,
       text: 'sem nota',
     });
     expect(saveButton()).toBeDisabled();
@@ -110,7 +111,10 @@ describe('RatingScreen (UX-02E, US12)', () => {
     expect(screen.getByText('Muito bom!')).toBeTruthy();
 
     fireEvent.press(star(4));
-    expect(starSlider().props.accessibilityValue.text).toBe('3,5 de 5, Ficou bom');
+    expect(starSlider().props.accessibilityValue).toMatchObject({
+      now: 7,
+      text: '3,5 de 5, Ficou bom',
+    });
     expect(screen.getByText('Ficou bom')).toBeTruthy();
 
     fireEvent.press(star(4));
