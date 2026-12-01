@@ -101,7 +101,7 @@ async function writeSeedPhotoFile(directory: string, hash: string, bytes: Buffer
  * - Default curator account (`CURATOR_EMAIL` / `CURATOR_PASSWORD`)
  * - 10 cuisines across all 5 continents, canonical ingredients, utensils, and safe/unsafe substitutions
  * - 20 dishes (18 verified, 1 source_declared, 1 unverified), including a 3-level evolution chain and
- *   allergen-free dishes, + WebP photos
+ *   allergen-free dishes, + WebP photos, mirrored in importer_proposals for curation
  * - 11 declarative badge definitions exercising all 8 RN03 (a-h) milestone types
  */
 export async function runSeed(
@@ -278,6 +278,56 @@ export async function runSeed(
          VALUES ($1, $2, $3, $4, $5, 'own_work', NULL, false, $6)
          ON CONFLICT (dish_id) DO NOTHING`,
         [dish.id, photo.hash, 'Equipe Panelada', dish.name, dish.sourceUrl, seedTimestamp],
+      );
+
+      const proposalData = {
+        name: dish.name,
+        cuisineId: dish.cuisineId,
+        baseDishId: dish.baseDishId,
+        prepTimeMinutes: dish.prepTimeMinutes,
+        difficulty: dish.difficulty,
+        ingredients: dish.ingredients.map((item) => ({
+          ingredientId: item.ingredientId,
+          quantity: item.quantity,
+          unit: item.unit,
+        })),
+        utensilIds: dish.utensilIds,
+        steps: dish.steps,
+        allergens: allergenUnion,
+        allergenState,
+        sourceName: dish.sourceName,
+        sourceUrl: dish.sourceUrl,
+      };
+      const proposalPhoto = {
+        hash: photo.hash,
+        author: 'Equipe Panelada',
+        title: dish.name,
+        sourceUrl: dish.sourceUrl,
+        license: 'own_work',
+        modified: false,
+      };
+      const verifiedBy = allergenState === 'verified' ? SEED_CURATOR_ACCOUNT_ID : null;
+      const verifiedAt = allergenState === 'verified' ? seedTimestamp : null;
+
+      // Mirror seeded dishes in importer_proposals with the same UUID (OpenAPI Proposal.id = dishId)
+      // so curators can list, edit, and replace placeholder photos without violating S8.
+      await client.pool.query(
+        `INSERT INTO importer_proposals (
+           id, publication_state, origin, data, confirmed_allergen_free, photo,
+           verified_by, verified_at, approved_by, approved_at, created_at, updated_at
+         )
+         VALUES ($1, 'approved', 'manual', $2::jsonb, $3, $4::jsonb, $5, $6, $7, $8, $8, $8)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          dish.id,
+          JSON.stringify(proposalData),
+          confirmedAllergenFree,
+          JSON.stringify(proposalPhoto),
+          verifiedBy,
+          verifiedAt,
+          SEED_CURATOR_ACCOUNT_ID,
+          seedTimestamp,
+        ],
       );
     }
 
