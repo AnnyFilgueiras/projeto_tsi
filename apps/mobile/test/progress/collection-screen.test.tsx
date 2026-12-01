@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { type FC, useState } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, Image, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 import {
   buildProgressModel,
@@ -82,48 +82,154 @@ describe('CollectionScreen (§10, #85)', () => {
     let resolve: (model: ProgressModel) => void = () => undefined;
     setup({ load: () => new Promise((done) => (resolve = done)) });
 
-    expect(screen.getByTestId('collection-skeleton')).toBeTruthy();
+    const skeleton = screen.getByTestId('collection-skeleton');
+    expect(skeleton.props.accessibilityLabel).toBe('Carregando a coleção');
+    expect(skeleton.props.accessibilityState).toEqual({ busy: true });
     await act(async () => resolve(buildProgressModel(snapshot())));
     expect(screen.queryByTestId('collection-skeleton')).toBeNull();
   });
 
-  it('US14: summary line and cuisine cards with what is missing, expandable to the dish grid', async () => {
+  it('focuses the title, read as a header, when the tab opens', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
     setup();
 
-    expect(await screen.findByText('1 prato, 1 culinária e 1 de 5 continentes')).toBeTruthy();
-    expect(screen.getByText('Faltam 3')).toBeTruthy();
-    expect(screen.getByText('Faltam 2')).toBeTruthy();
-    expect(screen.queryByText(/de 4/)).toBeNull();
+    await screen.findByText('Faltam 3');
+    await waitFor(() => expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus'));
+    expect(screen.getByRole('header', { name: 'Coleção' })).toBeTruthy();
+  });
 
-    const brasileira = screen.getByRole('button', {
-      name: 'Brasileira: 1 de 4 pratos, faltam 3',
-    });
+  it('UX-02F: lean summary with dishes and cuisines only, no continents', async () => {
+    setup();
+
+    expect(await screen.findByLabelText('1 prato, 1 culinária')).toBeTruthy();
+    expect(screen.queryByText(/continentes/)).toBeNull();
+  });
+
+  it('US14: cuisine cards with what is missing, expandable, with the trail and the other dishes', async () => {
+    setup();
+
+    expect(await screen.findByText('Faltam 3')).toBeTruthy();
+    expect(screen.getByText('Faltam 2')).toBeTruthy();
+    const brasileira = screen.getByRole('button', { name: 'Brasileira, 1 de 4 pratos' });
+    expect(brasileira.props.accessibilityState).toMatchObject({ expanded: false });
     expect(screen.queryByTestId(`dish-tile-${DISH.feijoada}`)).toBeNull();
+
     fireEvent.press(brasileira);
 
+    expect(
+      screen.getByRole('button', { name: 'Brasileira, 1 de 4 pratos' }).props.accessibilityState,
+    ).toMatchObject({ expanded: true });
+    // One chain: "TRILHA DE EVOLUÇÃO", levels left to right, the mystery without its name (#86).
+    expect(screen.getByText('TRILHA DE EVOLUÇÃO')).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        'Trilha de evolução: Feijoada, depois Feijoada leve, depois Prato misterioso',
+      ),
+    ).toBeTruthy();
     // Latest preparation wins (RN06): 7/2 = 3,5.
-    expect(screen.getByLabelText('Feijoada, concluído, nota 3,5 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('NÍVEL 1, Feijoada, concluído, nota 3,5 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('NÍVEL 2, Feijoada leve, ainda não preparado')).toBeTruthy();
+    expect(screen.getByLabelText('NÍVEL 3, Prato misterioso, ainda não revelado')).toBeTruthy();
+    expect(screen.getByText('OUTROS PRATOS')).toBeTruthy();
     expect(screen.getByLabelText('Moqueca, ainda não preparado')).toBeTruthy();
     expect(
       within(screen.getByTestId(`cuisine-${CUISINE.japonesa}`)).queryByText('Sushi'),
     ).toBeNull();
   });
 
-  it('US15 / #86: a locked node is a mystery that names its base and opens it', async () => {
+  it('UX-02F: a trail collapses to its level dots and "1 de 3"', async () => {
+    setup();
+    fireEvent.press(await screen.findByRole('button', { name: 'Brasileira, 1 de 4 pratos' }));
+
+    const label = screen.getByRole('button', {
+      name: 'TRILHA DE EVOLUÇÃO: 1 de 3 níveis concluídos',
+    });
+    expect(label.props.accessibilityState).toMatchObject({ expanded: true });
+    fireEvent.press(label);
+
+    expect(screen.queryByTestId(`dish-tile-${DISH.feijoadaLight}`)).toBeNull();
+    expect(screen.getByText('1 de 3', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'TRILHA DE EVOLUÇÃO: 1 de 3 níveis concluídos' }).props
+        .accessibilityState,
+    ).toMatchObject({ expanded: false });
+  });
+
+  it('UX-02F: two chains in one cuisine are numbered and named by their base dish', async () => {
+    const moquecaEvo = 'd0000000-0000-4000-8000-0000000000aa';
+    setup({
+      load: async () =>
+        buildProgressModel({
+          ...snapshot(),
+          catalog: {
+            ...CATALOG,
+            dishes: [
+              ...CATALOG.dishes,
+              {
+                id: moquecaEvo,
+                name: 'Moqueca de banana',
+                cuisineId: CUISINE.brasileira,
+                baseDishId: DISH.moqueca,
+              },
+            ],
+          },
+        }),
+    });
+    fireEvent.press(await screen.findByRole('button', { name: /^Brasileira, / }));
+
+    expect(
+      screen.getByRole('button', { name: 'TRILHA 1, Feijoada: 1 de 3 níveis concluídos' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'TRILHA 2, Moqueca: 0 de 2 níveis concluídos' }),
+    ).toBeTruthy();
+    // Every dish sits in a trail: no "OUTROS PRATOS" left.
+    expect(screen.queryByText('OUTROS PRATOS')).toBeNull();
+  });
+
+  it('ADR-012: a dish with a local photo shows it; without one, the placeholder', async () => {
+    setup({
+      load: async () =>
+        buildProgressModel(snapshot(), new Map([[DISH.feijoada, 'file:///photos/feijoada.webp']])),
+    });
+    fireEvent.press(await screen.findByRole('button', { name: 'Brasileira, 1 de 4 pratos' }));
+
+    const feijoada = screen.getByTestId(`dish-tile-${DISH.feijoada}`);
+    expect(feijoada.findByType(Image).props.source).toEqual({
+      uri: 'file:///photos/feijoada.webp',
+    });
+    const moqueca = screen.getByTestId(`dish-tile-${DISH.moqueca}`);
+    expect(within(moqueca).getByTestId('dish-thumb-placeholder')).toBeTruthy();
+  });
+
+  it('US15 / #86: evolution card with flag title; a mystery opens its base, a ready level its recipe', async () => {
     const { onOpenRecipe } = setup({ initialView: 'evolutions' });
 
-    expect(await screen.findByText('Concluído')).toBeTruthy();
+    const title = await screen.findByRole('button', {
+      name: 'Trilha Feijoada, 1 de 3 níveis concluídos',
+    });
+    expect(title.props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByText('Concluído')).toBeTruthy();
     expect(screen.getByText('Pronto para cozinhar')).toBeTruthy();
     expect(screen.queryByText('Feijoada vegana')).toBeNull();
     expect(screen.getByText('Prato misterioso')).toBeTruthy();
+    // The hint is only spoken: the trail already shows the level above reveals it.
+    expect(screen.queryByText(/Conclua/)).toBeNull();
     const locked = screen.getByRole('button', {
-      name: 'Prato misterioso. Conclua Feijoada leve para revelar',
+      name: 'Nível 3, prato misterioso, ainda não revelado. Conclua Feijoada leve para revelar',
     });
 
     fireEvent.press(locked);
     expect(onOpenRecipe).toHaveBeenLastCalledWith(DISH.feijoadaLight);
-    fireEvent.press(screen.getByRole('button', { name: 'Feijoada leve. Pronto para cozinhar' }));
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Nível 2, Feijoada leve, pronto para cozinhar' }),
+    );
     expect(onOpenRecipe).toHaveBeenLastCalledWith(DISH.feijoadaLight);
+    expect(screen.getByTestId('ready-pulse', { includeHiddenElements: true })).toBeTruthy();
+
+    fireEvent.press(title);
+    expect(screen.queryByText('Prato misterioso')).toBeNull();
+    expect(screen.getByText('1 de 3', { includeHiddenElements: true })).toBeTruthy();
   });
 
   // Only a dish outside the chain was cooked: the empty state stays away, the chain is untouched.
@@ -137,24 +243,25 @@ describe('CollectionScreen (§10, #85)', () => {
       load: async () => buildProgressModel(snapshot(MOQUECA_ONLY, [])),
     });
 
-    expect(await screen.findByText(/Conclua/)).toBeTruthy();
+    expect(await screen.findByLabelText('Nível 1, Feijoada, ainda não preparado')).toBeTruthy();
     expect(screen.getAllByText('Prato misterioso')).toHaveLength(2);
-    expect(screen.getByText('Revele o prato acima primeiro')).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        'Nível 3, prato misterioso, ainda não revelado. Revele o prato acima primeiro',
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/Feijoada leve|Feijoada vegana/)).toBeNull();
-    expect(screen.getAllByRole('button', { name: /Prato misterioso/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /prato misterioso/ })).toHaveLength(1);
   });
 
   it('#86: the cuisine grid hides a mystery dish but keeps it in the count', async () => {
     setup({ load: async () => buildProgressModel(snapshot(MOQUECA_ONLY, [])) });
 
-    const brasileira = await screen.findByRole('button', {
-      name: 'Brasileira: 1 de 4 pratos, faltam 3',
-    });
-    fireEvent.press(brasileira);
+    fireEvent.press(await screen.findByRole('button', { name: 'Brasileira, 1 de 4 pratos' }));
 
-    expect(screen.getAllByLabelText('Prato misterioso, ainda não revelado')).toHaveLength(2);
+    expect(screen.getAllByLabelText(/Prato misterioso, ainda não revelado/)).toHaveLength(2);
     expect(screen.queryByText('Feijoada leve')).toBeNull();
-    expect(screen.getByLabelText('Feijoada, ainda não preparado')).toBeTruthy();
+    expect(screen.getByLabelText('NÍVEL 1, Feijoada, ainda não preparado')).toBeTruthy();
   });
 
   it('US15: after the base dish is rated, the node shows unlocked when the tab regains focus', async () => {
@@ -164,7 +271,7 @@ describe('CollectionScreen (§10, #85)', () => {
       initialView: 'evolutions',
       load: async () => buildProgressModel(snapshot(ratings, unlocks)),
     });
-    expect(await screen.findByText(/Conclua/)).toBeTruthy();
+    expect(await screen.findByText('Prato misterioso')).toBeTruthy();
 
     ratings = [
       ...RATINGS,
@@ -177,39 +284,63 @@ describe('CollectionScreen (§10, #85)', () => {
     refresh();
 
     expect(
-      await screen.findByRole('button', { name: 'Feijoada vegana. Pronto para cozinhar' }),
+      await screen.findByRole('button', {
+        name: 'Nível 3, Feijoada vegana, pronto para cozinhar',
+      }),
     ).toBeTruthy();
-    expect(screen.queryByText(/Conclua/)).toBeNull();
+    expect(screen.queryByText('Prato misterioso')).toBeNull();
   });
 
-  it('US16: earned badges without a date, next milestones with criterion and bar', async () => {
+  it('US16: earned medals open their details; next milestones are one item with the criterion', async () => {
     setup({ initialView: 'badges' });
 
-    expect(await screen.findByText('Conquistados')).toBeTruthy();
-    const earned = screen.getByTestId(`earned-${BADGE.firstDish}`);
-    expect(within(earned).getByText('Primeiro prato')).toBeTruthy();
-    // #86: an earned badge keeps saying what earned it (RN04: criteria stay visible).
-    expect(within(earned).getByText('Conclua um prato.')).toBeTruthy();
-    expect(within(earned).queryByText(/Conquistado em/)).toBeNull();
-    expect(screen.getByText('Próximos marcos')).toBeTruthy();
-    expect(screen.getByText('Conclua pratos de 2 culinárias.')).toBeTruthy();
-    expect(screen.getByLabelText('Dupla cozinha: 1 de 2')).toBeTruthy();
+    expect(await screen.findByText('CONQUISTADOS')).toBeTruthy();
+    const medal = screen.getByRole('button', {
+      name: 'Primeiro prato, conquistado em 18/11/2026',
+    });
+    // No own art yet (BADGE_ICONS is empty): the Panelada pot on the medal.
+    expect(
+      within(medal).getByTestId('medal-placeholder', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.getByText('PRÓXIMOS MARCOS')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Dupla cozinha, 1 de 2. Conclua pratos de 2 culinárias.'),
+    ).toBeTruthy();
     expect(screen.getByText('1 de 2')).toBeTruthy();
+
+    fireEvent.press(medal);
+    const sheet = within(screen.getByTestId('medal-sheet'));
+    expect(sheet.getByText('CONQUISTADO EM 18/11/2026')).toBeTruthy();
+    expect(sheet.getByText('Conclua um prato.')).toBeTruthy();
   });
 
-  it('US12 / RN06: a repeated dish shows both records; the sheet has the full record', async () => {
+  it('UX-02F: the medal shine never plays with reduce motion, and plays once otherwise', async () => {
+    setup({ initialView: 'badges' });
+    await screen.findByText('CONQUISTADOS');
+    expect(screen.queryByTestId('medal-shine', { includeHiddenElements: true })).toBeNull();
+    screen.unmount();
+
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    setup({ initialView: 'badges' });
+    await screen.findByText('CONQUISTADOS');
+    expect(await screen.findByTestId('medal-shine', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('US12 / RN06: history cards with the note number; the sheet has the full record', async () => {
     const { onOpenRecipe } = setup({ initialView: 'history' });
 
-    expect(await screen.findByText('22/11/2026')).toBeTruthy();
-    expect(screen.getByText('18/11/2026')).toBeTruthy();
-    expect(screen.getAllByText('Feijoada')).toHaveLength(2);
-    expect(screen.getByLabelText('Nota 3,5 de 5')).toBeTruthy();
-    expect(screen.getByLabelText('Nota 4,5 de 5')).toBeTruthy();
+    const latest = await screen.findByRole('button', {
+      name: 'Feijoada, nota 3,5 de 5, 22/11/2026, toque pessoal',
+    });
+    expect(
+      screen.getByRole('button', { name: 'Feijoada, nota 4,5 de 5, 18/11/2026' }),
+    ).toBeTruthy();
+    expect(within(latest).getByText('3,5')).toBeTruthy();
     expect(screen.getAllByText('Toque pessoal')).toHaveLength(1);
 
-    fireEvent.press(screen.getByTestId('history-r2'));
+    fireEvent.press(latest);
     const sheet = within(screen.getByTestId('history-sheet'));
-    expect(sheet.getByText('3,5')).toBeTruthy();
+    expect(sheet.getByLabelText('Nota 3,5 de 5')).toBeTruthy();
     expect(sheet.getByText('Relato')).toBeTruthy();
     expect(sheet.getByText('Segunda vez, mais rápida.')).toBeTruthy();
     expect(sheet.getByText('Alterações')).toBeTruthy();
@@ -217,6 +348,21 @@ describe('CollectionScreen (§10, #85)', () => {
 
     fireEvent.press(sheet.getByRole('button', { name: 'Ver receita' }));
     expect(onOpenRecipe).toHaveBeenCalledWith(DISH.feijoada);
+  });
+
+  it('UX-02F: history search by dish name, without accents, announces when nothing matches', async () => {
+    setup({ initialView: 'history' });
+    const search = await screen.findByLabelText('Buscar prato no histórico');
+
+    fireEvent.changeText(search, 'FEIJÔ');
+    expect(screen.getAllByRole('button', { name: /^Feijoada, nota/ })).toHaveLength(2);
+    expect(screen.queryByText('Nenhum preparo encontrado.')).toBeNull();
+
+    fireEvent.changeText(search, 'lamen');
+    expect(screen.queryByRole('button', { name: /^Feijoada, nota/ })).toBeNull();
+    const status = screen.getByTestId('history-results-status');
+    expect(status.props.accessibilityLiveRegion).toBe('polite');
+    expect(within(status).getByText('Nenhum preparo encontrado.')).toBeTruthy();
   });
 
   it('RN01: a record of a dish that left the catalog has no recipe to open', async () => {
@@ -235,33 +381,38 @@ describe('CollectionScreen (§10, #85)', () => {
     expect(sheet.queryByRole('button', { name: 'Ver receita' })).toBeNull();
   });
 
-  it('switching segments changes the sub-view', async () => {
+  it('switching segments changes the sub-view and marks it selected', async () => {
     setup();
     await screen.findByText('Faltam 3');
 
     fireEvent.press(screen.getByTestId('segment-badges'));
 
-    expect(await screen.findByText('Próximos marcos')).toBeTruthy();
+    expect(await screen.findByText('PRÓXIMOS MARCOS')).toBeTruthy();
+    expect(screen.getByTestId('segment-badges').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
   });
 
-  it('empty: one message, a primary CTA and a text link; badges still show the milestones', async () => {
+  it('empty: the forgotten pot with two buttons, no underlined link; badges still show the milestones', async () => {
     const empty = async () => buildProgressModel(snapshot([], []));
     const { onGoToDiscover, onGoToKitchen } = setup({ load: empty });
 
     expect(await screen.findByText('Sua coleção começa no primeiro prato avaliado.')).toBeTruthy();
-    expect(screen.queryByText(/continentes/)).toBeNull();
+    expect(screen.getByText('PANELA VAZIA')).toBeTruthy();
+    expect(screen.queryByLabelText(/prato/)).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Descobrir pratos' }));
-    fireEvent.press(screen.getByRole('link', { name: 'Ir para a Cozinha' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Ir para a Cozinha' }));
+    expect(screen.queryByRole('link')).toBeNull();
     expect(onGoToDiscover).toHaveBeenCalled();
     expect(onGoToKitchen).toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId('segment-badges'));
-    expect(await screen.findByText('Primeiro prato')).toBeTruthy();
+    expect(await screen.findByLabelText(/^Primeiro prato, 0 de 1/)).toBeTruthy();
     expect(screen.queryByText('Sua coleção começa no primeiro prato avaliado.')).toBeNull();
-    expect(screen.queryByText('Conquistados')).toBeNull();
+    expect(screen.queryByText('CONQUISTADOS')).toBeNull();
   });
 
-  it('a local read failure offers a retry instead of a spinning skeleton', async () => {
+  it('a local read failure shows the burnt pot as one alert and retries', async () => {
     let fail = true;
     setup({
       load: async () => {
@@ -270,60 +421,45 @@ describe('CollectionScreen (§10, #85)', () => {
       },
     });
 
-    expect(await screen.findByText('Algo deu errado')).toBeTruthy();
+    expect(
+      await screen.findByRole('alert', { name: 'Não deu para abrir sua coleção. Tente de novo.' }),
+    ).toBeTruthy();
+    expect(screen.getByText('PANELA QUEIMADA')).toBeTruthy();
+    expect(screen.queryByTestId('segment-cuisines')).toBeNull();
     fail = false;
     fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(await screen.findByText('Faltam 3')).toBeTruthy();
   });
 
-  it('GAM-03: renders known iconKey SVGs on earned and next badges and falls back to generic when missing or unknown', async () => {
+  it('GAM-03: registered badge art replaces the placeholder on the medal', async () => {
     const TestBadgeSvg: FC<SvgProps> = (props) => <View {...props} />;
     const registry = BADGE_ICONS as Record<string, FC<SvgProps>>;
     registry['earned-emblem'] = TestBadgeSvg;
-    registry['locked-emblem'] = TestBadgeSvg;
 
     try {
-      const [first, second, third] = CATALOG.badgeDefinitions;
-      const customSnapshot: ProgressSnapshot = {
-        ...snapshot(),
-        catalog: {
-          ...CATALOG,
-          badgeDefinitions: [
-            { ...first!, iconKey: 'earned-emblem' },
-            { ...second!, iconKey: 'locked-emblem' },
-            { ...third!, iconKey: 'unknown-emblem' },
-          ],
-        },
-      };
-
+      const [first, ...rest] = CATALOG.badgeDefinitions;
       setup({
         initialView: 'badges',
-        load: async () => buildProgressModel(customSnapshot),
+        load: async () =>
+          buildProgressModel({
+            ...snapshot(),
+            catalog: {
+              ...CATALOG,
+              badgeDefinitions: [{ ...first!, iconKey: 'earned-emblem' }, ...rest],
+            },
+          }),
       });
 
-      const earnedCard = await screen.findByTestId(`earned-${BADGE.firstDish}`);
+      const medal = await screen.findByTestId(`earned-${BADGE.firstDish}`);
       expect(
-        within(earnedCard).getByTestId('badge-icon-earned-emblem', { includeHiddenElements: true }),
+        within(medal).getByTestId('badge-icon-earned-emblem', { includeHiddenElements: true }),
       ).toBeTruthy();
-      expect(within(earnedCard).queryByTestId('badge-lock')).toBeNull();
-
-      const nextKnownCard = screen.getByTestId(`next-${BADGE.twoCuisines}`);
       expect(
-        within(nextKnownCard).getByTestId('badge-icon-locked-emblem', {
-          includeHiddenElements: true,
-        }),
-      ).toBeTruthy();
-      expect(within(nextKnownCard).getByTestId('badge-lock')).toBeTruthy();
-
-      const nextUnknownCard = screen.getByTestId(`next-${BADGE.firstAdaptation}`);
-      expect(
-        within(nextUnknownCard).getByTestId('badge-icon-badge', { includeHiddenElements: true }),
-      ).toBeTruthy();
-      expect(within(nextUnknownCard).getByTestId('badge-lock')).toBeTruthy();
+        within(medal).queryByTestId('medal-placeholder', { includeHiddenElements: true }),
+      ).toBeNull();
     } finally {
       delete registry['earned-emblem'];
-      delete registry['locked-emblem'];
     }
   });
 });

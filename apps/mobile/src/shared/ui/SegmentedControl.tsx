@@ -38,7 +38,23 @@ export function SegmentedControl({
   const left = useRef(new Animated.Value(0)).current;
   const width = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
+  const scroller = useRef<ScrollView>(null);
+  const viewport = useRef({ x: 0, width: 0 });
   const target = slots[selectedKey];
+
+  // At 200% font the segments scroll; the chosen one is scrolled into view (UX-02 ACESSIBILIDADE).
+  useEffect(() => {
+    const { x, width: visible } = viewport.current;
+    if (!target || visible === 0) return;
+    if (target.x < x) {
+      scroller.current?.scrollTo({ x: Math.max(0, target.x - TRACK_PADDING), animated: !reduced });
+    } else if (target.x + target.width > x + visible) {
+      scroller.current?.scrollTo({
+        x: target.x + target.width - visible + TRACK_PADDING,
+        animated: !reduced,
+      });
+    }
+  }, [target, reduced]);
 
   useEffect(() => {
     if (!target) return;
@@ -66,7 +82,15 @@ export function SegmentedControl({
 
   return (
     <ScrollView
+      ref={scroller}
       horizontal
+      onLayout={({ nativeEvent }) => {
+        viewport.current = { ...viewport.current, width: nativeEvent.layout.width };
+      }}
+      onScroll={({ nativeEvent }) => {
+        viewport.current = { ...viewport.current, x: nativeEvent.contentOffset.x };
+      }}
+      scrollEventThrottle={16}
       showsHorizontalScrollIndicator={false}
       style={styles.track}
       contentContainerStyle={styles.content}

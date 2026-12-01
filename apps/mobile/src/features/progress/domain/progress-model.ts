@@ -87,6 +87,8 @@ export interface EvolutionNode {
 
 export interface EvolutionChain {
   readonly rootDishId: string;
+  /** Cuisine of the base dish: the flag on the Evolutions card. */
+  readonly cuisineId: string;
   readonly nodes: readonly EvolutionNode[];
 }
 
@@ -124,6 +126,8 @@ export interface HistoryEntry {
   readonly comment: string | null;
   readonly changes: string | null;
   readonly hasChanges: boolean;
+  /** Local copy of the dish photo (ADR-012); null when it is not on the device. */
+  readonly photoUri: string | null;
 }
 
 export interface CollectionSummary {
@@ -141,12 +145,27 @@ export interface CuisineDish {
   readonly completed: boolean;
   /** Stars of the latest preparation (RN06: repeats keep the newest note); null when pending. */
   readonly stars: number | null;
+  /** Depth in its evolution chain (RN03g, root = 1); 1 for a dish outside any chain. */
+  readonly level: number;
+  /** Local copy of the dish photo (ADR-012); always null for a mystery (#86). */
+  readonly photoUri: string | null;
+}
+
+/** An evolution chain as a strip inside its cuisine card: dish ids level by level. */
+export interface CuisineChain {
+  readonly rootDishId: string;
+  readonly dishIds: readonly string[];
 }
 
 /** Cuisine card of the Collection tab: the RN07 counts plus its expandable dish grid. */
 export interface CuisineCollection extends CuisineProgress {
   readonly dishes: readonly CuisineDish[];
+  /** Chains rooted in this cuisine, in catalog order; their dishes leave the "other" grid. */
+  readonly chains: readonly CuisineChain[];
 }
+
+/** dishId -> local `file://` photo URI, resolved by the repository from disk only (RNF09). */
+export type DishPhotoUris = ReadonlyMap<string, string | null>;
 
 export interface ProgressModel {
   readonly cuisines: readonly CuisineCollection[];
@@ -238,7 +257,10 @@ export function catalogForUnlock(catalog: CatalogIndex): CatalogIndexForUnlock {
   };
 }
 
-export function buildProgressModel(snapshot: ProgressSnapshot): ProgressModel {
+export function buildProgressModel(
+  snapshot: ProgressSnapshot,
+  photoUris: DishPhotoUris = new Map(),
+): ProgressModel {
   const { catalog } = snapshot;
   // RN01: a rating for a dish that left the catalog still shows in the history, but never counts.
   const knownDishIds = new Set(catalog.dishes.map((dish) => dish.id));
@@ -246,12 +268,30 @@ export function buildProgressModel(snapshot: ProgressSnapshot): ProgressModel {
 
   const latestStars = latestStarsByDish(snapshot.ratings);
   const status = evolutionStatusOf(snapshot, completed);
+  const evolutionChains = buildEvolutionChains(snapshot, status);
+  const levelOf = new Map(
+    evolutionChains.flatMap((chain) => chain.nodes.map((node) => [node.dishId, node.level])),
+  );
+  const cuisineOf = new Map(catalog.dishes.map((dish) => [dish.id, dish.cuisineId]));
   const cuisines = catalog.cuisines
     .map((cuisine) => cuisineProgressFor(catalog, cuisine.id, completed))
     .filter((progress): progress is CuisineProgress => progress !== null)
     .map((progress) => ({
       ...progress,
-      dishes: dishesOf(catalog, progress.cuisineId, latestStars, status),
+      dishes: dishesOf(catalog, progress.cuisineId, {
+        latestStars,
+        statusOf: status,
+        levelOf,
+        photoUris,
+      }),
+      chains: evolutionChains
+        .filter((chain) => chain.cuisineId === progress.cuisineId)
+        .map((chain) => ({
+          rootDishId: chain.rootDishId,
+          dishIds: chain.nodes
+            .map((node) => node.dishId)
+            .filter((dishId) => cuisineOf.get(dishId) === progress.cuisineId),
+        })),
     }))
     .sort(
       (a, b) =>
@@ -270,9 +310,9 @@ export function buildProgressModel(snapshot: ProgressSnapshot): ProgressModel {
 
   return {
     cuisines,
-    evolutionChains: buildEvolutionChains(snapshot, status),
+    evolutionChains,
     badges: buildBadgeView(snapshot),
-    history: buildHistory(snapshot),
+    history: buildHistory(snapshot, photoUris),
     summary: {
       completedDishes: completed.size,
       cuisinesStarted: startedCuisineIds.size,
@@ -319,15 +359,27 @@ function evolutionStatusOf(
 function dishesOf(
   catalog: CatalogIndex,
   cuisineId: string,
-  latestStars: ReadonlyMap<string, number>,
-  statusOf: (dish: CatalogDish) => EvolutionStatus,
+  lookups: {
+    readonly latestStars: ReadonlyMap<string, number>;
+    readonly statusOf: (dish: CatalogDish) => EvolutionStatus;
+    readonly levelOf: ReadonlyMap<string, number>;
+    readonly photoUris: DishPhotoUris;
+  },
 ): CuisineDish[] {
   return catalog.dishes
     .filter((dish) => dish.cuisineId === cuisineId)
     .map((dish) => {
-      const stars = latestStars.get(dish.id) ?? null;
-      const name = statusOf(dish) === 'locked' ? null : dish.name;
-      return { dishId: dish.id, name, completed: stars !== null, stars };
+      const stars = lookups.latestStars.get(dish.id) ?? null;
+      const mystery = lookups.statusOf(dish) === 'locked';
+      return {
+        dishId: dish.id,
+        name: mystery ? null : dish.name,
+        completed: stars !== null,
+        stars,
+        level: lookups.levelOf.get(dish.id) ?? 1,
+        // #86: the photo would give the mystery away just like its name.
+        photoUri: mystery ? null : (lookups.photoUris.get(dish.id) ?? null),
+      };
     })
     .sort(
       (a, b) =>
@@ -379,7 +431,7 @@ function buildEvolutionChains(
         }
         level = nextLevel;
       }
-      return { rootDishId: root.id, nodes };
+      return { rootDishId: root.id, cuisineId: root.cuisineId, nodes };
     });
 }
 
@@ -423,7 +475,7 @@ function buildBadgeView(snapshot: ProgressSnapshot): BadgeView {
 }
 
 /** RN06: every preparation stays in the history, newest first. */
-function buildHistory(snapshot: ProgressSnapshot): HistoryEntry[] {
+function buildHistory(snapshot: ProgressSnapshot, photoUris: DishPhotoUris): HistoryEntry[] {
   const nameOf = new Map(snapshot.catalog.dishes.map((dish) => [dish.id, dish.name]));
   return [...snapshot.ratings]
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
@@ -438,6 +490,7 @@ function buildHistory(snapshot: ProgressSnapshot): HistoryEntry[] {
       comment: rating.comment?.trim() || null,
       changes: rating.changes?.trim() || null,
       hasChanges: hasAdaptation(rating),
+      photoUri: photoUris.get(rating.dishId) ?? null,
     }));
 }
 

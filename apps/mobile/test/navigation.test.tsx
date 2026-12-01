@@ -496,14 +496,17 @@ describe('Onda 1A happy journey (#86, A02)', () => {
     await press('Ver na Coleção');
 
     // Collection shows the completed dish; the evolution is revealed.
-    const italian = await screen.findByRole('button', { name: /^Italiana: 1 de 2 pratos/ });
+    const italian = await screen.findByRole('button', { name: 'Italiana, 1 de 2 pratos' });
     fireEvent.press(italian);
+    // Both dishes form the cuisine's evolution trail (UX-02F), one level each.
     expect(
       within(screen.getByTestId(`cuisine-${ITALIAN}`)).getByLabelText(
-        'Spaghetti Aglio e Olio, concluído, nota 4 de 5',
+        'NÍVEL 1, Spaghetti Aglio e Olio, concluído, nota 4 de 5',
       ),
     ).toBeTruthy();
-    expect(screen.getByLabelText('Spaghetti alla Carbonara, ainda não preparado')).toBeTruthy();
+    expect(
+      screen.getByLabelText('NÍVEL 2, Spaghetti alla Carbonara, ainda não preparado'),
+    ).toBeTruthy();
 
     // The rated dish left "Em preparo" (#86).
     fireEvent.press(kitchenTab());

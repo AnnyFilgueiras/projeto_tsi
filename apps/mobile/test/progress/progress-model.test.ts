@@ -9,6 +9,12 @@ function snapshotWith(ratings: StoredRating[]): ProgressSnapshot {
   return { catalog: CATALOG, ratings, unlocks: [], lastSyncAt: null };
 }
 
+function dish(dishId: string, name: string | null, stars: number | null) {
+  return { dishId, name, completed: stars !== null, stars, level: 1, photoUri: null };
+}
+
+const PHOTO = (dishId: string) => `file:///photos/${dishId}.webp`;
+
 describe('buildProgressModel for the Collection tab (US12, US14)', () => {
   it('US14: lists the cuisine dishes, completed first with the stars of the latest preparation', () => {
     const model = buildProgressModel(
@@ -22,10 +28,10 @@ describe('buildProgressModel for the Collection tab (US12, US14)', () => {
     const brasileira = model.cuisines.find((cuisine) => cuisine.cuisineId === CUISINE.brasileira);
 
     expect(brasileira?.dishes).toEqual([
-      { dishId: DISH.feijoadaLight, name: 'Feijoada leve', completed: true, stars: 4 },
-      { dishId: DISH.moqueca, name: 'Moqueca', completed: true, stars: 4.5 },
-      { dishId: DISH.feijoada, name: 'Feijoada', completed: false, stars: null },
-      { dishId: DISH.feijoadaVegana, name: 'Feijoada vegana', completed: false, stars: null },
+      { ...dish(DISH.feijoadaLight, 'Feijoada leve', 4), level: 2 },
+      dish(DISH.moqueca, 'Moqueca', 4.5),
+      dish(DISH.feijoada, 'Feijoada', null),
+      { ...dish(DISH.feijoadaVegana, 'Feijoada vegana', null), level: 3 },
     ]);
   });
 
@@ -47,10 +53,10 @@ describe('buildProgressModel for the Collection tab (US12, US14)', () => {
 
     // Mysteries go last; the RN07 counts still include them, so nothing shrinks on reveal.
     expect(brasileira?.dishes).toEqual([
-      { dishId: DISH.feijoada, name: 'Feijoada', completed: false, stars: null },
-      { dishId: DISH.moqueca, name: 'Moqueca', completed: false, stars: null },
-      { dishId: DISH.feijoadaLight, name: null, completed: false, stars: null },
-      { dishId: DISH.feijoadaVegana, name: null, completed: false, stars: null },
+      dish(DISH.feijoada, 'Feijoada', null),
+      dish(DISH.moqueca, 'Moqueca', null),
+      { ...dish(DISH.feijoadaLight, null, null), level: 2 },
+      { ...dish(DISH.feijoadaVegana, null, null), level: 3 },
     ]);
     expect(brasileira).toMatchObject({ totalDishes: 4, missingDishes: 4 });
   });
@@ -135,5 +141,77 @@ describe('buildProgressModel for the Collection tab (US12, US14)', () => {
     expect(nextWithKey?.iconKey).toBe('two-cuisines');
     expect(nextWithoutKey).toBeDefined();
     expect('iconKey' in nextWithoutKey!).toBe(false);
+  });
+
+  it('UX-02F: each evolution chain carries the cuisine of its base dish (flag of the card)', () => {
+    const chains = buildProgressModel(snapshotWith([])).evolutionChains;
+
+    expect(chains.map((chain) => [chain.rootDishId, chain.cuisineId])).toEqual([
+      [DISH.feijoada, CUISINE.brasileira],
+    ]);
+  });
+
+  it('UX-02F: a cuisine lists its evolution chains in catalog order, level by level', () => {
+    const model = buildProgressModel(snapshotWith([]));
+
+    const brasileira = model.cuisines.find((cuisine) => cuisine.cuisineId === CUISINE.brasileira);
+    const japonesa = model.cuisines.find((cuisine) => cuisine.cuisineId === CUISINE.japonesa);
+
+    expect(brasileira?.chains).toEqual([
+      {
+        rootDishId: DISH.feijoada,
+        dishIds: [DISH.feijoada, DISH.feijoadaLight, DISH.feijoadaVegana],
+      },
+    ]);
+    expect(japonesa?.chains).toEqual([]);
+  });
+
+  it('UX-02F: a chain strip only lists dishes of its own cuisine', () => {
+    const model = buildProgressModel({
+      ...snapshotWith([]),
+      catalog: {
+        ...CATALOG,
+        dishes: [
+          ...CATALOG.dishes,
+          {
+            id: 'd-fusion',
+            name: 'Feijoada com missô',
+            cuisineId: CUISINE.japonesa,
+            baseDishId: DISH.feijoada,
+          },
+        ],
+      },
+    });
+
+    const brasileira = model.cuisines.find((cuisine) => cuisine.cuisineId === CUISINE.brasileira);
+    const japonesa = model.cuisines.find((cuisine) => cuisine.cuisineId === CUISINE.japonesa);
+
+    expect(brasileira?.chains[0]?.dishIds).not.toContain('d-fusion');
+    expect(japonesa?.chains).toEqual([]);
+    expect(japonesa?.dishes.find((entry) => entry.dishId === 'd-fusion')?.level).toBe(2);
+  });
+
+  it('ADR-012: dishes and history entries carry the local photo, never for a mystery', () => {
+    const photos = new Map(
+      [DISH.feijoada, DISH.feijoadaLight, DISH.feijoadaVegana, DISH.sushi].map((id) => [
+        id,
+        PHOTO(id),
+      ]),
+    );
+
+    const model = buildProgressModel(
+      snapshotWith([{ id: 'r1', dishId: DISH.sushi, score: 8, date: '2026-11-10' }]),
+      photos,
+    );
+
+    const brasileira = model.cuisines.find((cuisine) => cuisine.cuisineId === CUISINE.brasileira);
+    expect(brasileira?.dishes.map((entry) => [entry.dishId, entry.photoUri])).toEqual([
+      [DISH.feijoada, PHOTO(DISH.feijoada)],
+      [DISH.moqueca, null],
+      // #86: a photo would reveal the mystery as much as its name would.
+      [DISH.feijoadaLight, null],
+      [DISH.feijoadaVegana, null],
+    ]);
+    expect(model.history.map((entry) => entry.photoUri)).toEqual([PHOTO(DISH.sushi)]);
   });
 });

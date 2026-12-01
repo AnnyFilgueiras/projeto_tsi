@@ -6,15 +6,31 @@ import { COLLECTION_COPY } from './copy';
 const STAR_SIZE = 16;
 const STAR_COUNT = 5;
 
-/** Read-only stars with half-point support (RN05); read as one "Nota 4,5 de 5". */
-export function StarsRow({ stars, size = STAR_SIZE }: { stars: number; size?: number }) {
+/**
+ * Read-only stars with half-point support (RN05); read as one "Nota 4,5 de 5". `hidden` when a
+ * number or the parent label already says the note, so it is not read twice.
+ */
+export function StarsRow({
+  stars,
+  size = STAR_SIZE,
+  hidden = false,
+}: {
+  stars: number;
+  size?: number;
+  hidden?: boolean;
+}) {
+  const a11y = hidden
+    ? ({
+        accessibilityElementsHidden: true,
+        importantForAccessibility: 'no-hide-descendants',
+      } as const)
+    : ({
+        accessible: true,
+        accessibilityRole: 'image',
+        accessibilityLabel: COLLECTION_COPY.starsA11y(stars),
+      } as const);
   return (
-    <View
-      style={styles.row}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={COLLECTION_COPY.starsA11y(stars)}
-    >
+    <View style={styles.row} {...a11y}>
       {Array.from({ length: STAR_COUNT }, (_, index) => (
         <Star key={index} size={size} fill={fillAt(stars, index)} />
       ))}
