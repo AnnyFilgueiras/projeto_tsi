@@ -20,7 +20,7 @@ import type { CuisineOption, SavePreferencesResult } from '../domain/save-culina
 import { AddRestrictionSheet } from './AddRestrictionSheet';
 import { PROFILE_COPY } from './copy';
 import { CuisinesSheet } from './CuisinesSheet';
-import { AccountCard, CuisinesCard, RestrictionsCard } from './ProfileCards';
+import { AccountCard, CuisinesCard, RemindersCard, RestrictionsCard } from './ProfileCards';
 import { RemoveRestrictionSheet } from './RemoveRestrictionSheet';
 import type { SheetError } from './sheet-error';
 
@@ -35,6 +35,10 @@ export interface ProfileScreenProps {
    * skips empty lists for onboarding (RN10).
    */
   readonly savePreferences: (cuisineIds: readonly string[]) => Promise<SavePreferencesResult>;
+  /** Summary of the "Lembretes" row, formatted outside this feature (A1); null while it loads. */
+  readonly reminderSummary?: string | null;
+  /** Opens the Reminders screen; without it the row is not shown. */
+  readonly onOpenReminders?: () => void;
 }
 
 type Load =
@@ -398,6 +402,9 @@ export function ProfileScreen(props: ProfileScreenProps) {
               setEditing({ busy: false, error: null });
             }}
           />
+          {props.onOpenReminders ? (
+            <RemindersCard summary={props.reminderSummary ?? null} onOpen={props.onOpenReminders} />
+          ) : null}
         </ScrollView>
 
         {toast ? (

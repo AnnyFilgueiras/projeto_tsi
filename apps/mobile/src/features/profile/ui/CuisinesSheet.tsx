@@ -4,6 +4,7 @@ import { foldForSearch } from '../../../shared/format';
 import { colors, spacing, typography } from '../../../shared/theme';
 import {
   Button,
+  ConfirmDialog,
   CuisineFlag,
   SearchField,
   SelectableRow,
@@ -13,7 +14,7 @@ import {
 } from '../../../shared/ui';
 import { type CuisineOption, preferencesDiffer } from '../domain/save-culinary-preferences';
 import { PROFILE_COPY } from './copy';
-import { ConfirmDialog, ProfileSheet } from './ProfileSheet';
+import { ProfileSheet } from './ProfileSheet';
 import type { SheetError } from './sheet-error';
 
 export interface CuisinesSheetProps {

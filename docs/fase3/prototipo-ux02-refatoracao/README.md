@@ -12,7 +12,7 @@ Protótipos interativos em HTML. Abra cada arquivo no navegador: o celular à es
 | 06-colecao.html | Aba Coleção | `features/progress/ui/collection/*` |
 | 07-perfil.html | Aba Perfil | `features/profile/ui/ProfileScreen.tsx`, folhas de adicionar/remover |
 | 08-receita.html | Receita → Avaliação → Celebração | `features/recipe/ui/RecipeScreen.tsx`, `progress/ui/rating/*`, `progress/ui/celebration/*` |
-| 09-lembretes.html | Lembretes (aberta pela linha do Perfil) e textos das notificações | `features/reminders/domain/reminder-scheduler.ts` (a tela ainda não existe) |
+| 09-lembretes.html | Lembretes (aberta pela linha do Perfil) e textos das notificações | `features/reminders/ui/RemindersScreen.tsx` e `features/reminders/domain/reminder-scheduler.ts` |
 
 ## Identidade visual
 

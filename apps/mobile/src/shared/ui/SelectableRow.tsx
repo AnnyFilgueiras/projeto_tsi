@@ -32,6 +32,8 @@ export interface SelectableRowProps {
    * the 3:1 control contrast (1.4.11), so no outline is needed.
    */
   readonly onSurface?: boolean;
+  /** Why a disabled row cannot change, e.g. the last checked option of a required choice. */
+  readonly accessibilityHint?: string;
   readonly testID?: string;
 }
 
@@ -53,6 +55,7 @@ export function SelectableRow({
   leading,
   pop = false,
   onSurface = false,
+  accessibilityHint,
   testID,
 }: SelectableRowProps) {
   const reduced = useReducedMotion();
@@ -88,6 +91,7 @@ export function SelectableRow({
         accessibilityRole="checkbox"
         accessibilityLabel={detail ? `${title}, ${detail}` : title}
         accessibilityState={{ checked: selected, disabled }}
+        accessibilityHint={accessibilityHint}
         style={({ pressed }) => [
           styles.base,
           row ? styles.row : styles.chip,

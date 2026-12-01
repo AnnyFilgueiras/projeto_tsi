@@ -1,5 +1,7 @@
 import { PACKAGE_VERSION } from '@panelada/allergen-rules/rules';
+import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
+import { Linking } from 'react-native';
 import type { LocalDatabase } from '../../core/local-db/local-database';
 import { LOCAL_MIGRATIONS } from '../../core/local-db/migrations';
 import { runMigrations } from '../../core/local-db/migrator';
@@ -32,7 +34,10 @@ import {
 } from '../../features/profile/data/onboarding-repository';
 import { createPreferencesRepository } from '../../features/profile/data/preferences-repository';
 import { createProfileRepository } from '../../features/profile/data/profile-repository';
-import { createReminderConfigReader } from '../../features/profile/data/reminder-config-reader';
+import {
+  createReminderConfigReader,
+  remindersProjectors,
+} from '../../features/profile/data/reminder-config-reader';
 import { restrictionProjectors } from '../../features/profile/data/restriction-repository';
 import {
   createRegisterRestrictions,
@@ -68,6 +73,12 @@ import { createCookingStateRepository } from '../../features/recipe/data/cooking
 import { createRecipeRepository } from '../../features/recipe/data/recipe-repository';
 import { createRecipeFeature, type RecipeFeature } from '../../features/recipe/domain';
 import { createExpoReminderNotifier } from '../../features/reminders/data/notification-adapter';
+import { formatReminderSummary } from '../../features/reminders/domain/reminder-summary';
+import {
+  createSetReminders,
+  type ReminderChoice,
+  type SetReminders,
+} from '../../features/reminders/domain/set-reminders';
 import {
   createSyncReminders,
   type SyncReminders,
@@ -157,6 +168,15 @@ export interface ReminderDependencies {
   readonly sync: SyncReminders;
   /** For the Reminders screen (#127): shows the system prompt when Android still allows it. */
   readonly requestPermission: () => Promise<boolean>;
+  readonly hasPermission: () => Promise<boolean>;
+  /** Saved settings from the local copy (owned by `profile`, wired here: A1). */
+  readonly readSettings: () => Promise<ReminderChoice>;
+  /** One line for the Profile row ("No dia, 09:00", "Desligados"). */
+  readonly readSummary: () => Promise<string>;
+  /** `reminders.set` through the OperationEnqueuer; call `sync` after `saved`. */
+  readonly save: SetReminders;
+  /** The app's notification settings in Android (Abrir configurações). */
+  readonly openSettings: () => void;
   /** Route to open when a reminder is tapped; returns the unsubscribe function. */
   readonly onNotificationOpened: (listener: (url: string) => void) => () => void;
 }
@@ -234,6 +254,7 @@ export async function createMobileDependencies(
     projectors: {
       'rating.register': projectRatingRegistered,
       ...restrictionProjectors,
+      ...remindersProjectors,
       ...routineProjectors,
     },
     newOperationId: newUuidV7,
@@ -270,8 +291,13 @@ export async function createMobileDependencies(
   const routineCandidates = createRoutineCandidatesReader(localDatabase, photos);
   const routineGateway = createRoutineGateway({ http, sessions });
   const notifier = createExpoReminderNotifier();
+  const reminderConfig = createReminderConfigReader(localDatabase);
+  const readReminderSettings = async (): Promise<ReminderChoice> => {
+    const { active, frequency, time } = await reminderConfig.read();
+    return { active, frequency, time };
+  };
   const syncReminders = createSyncReminders({
-    config: createReminderConfigReader(localDatabase),
+    config: reminderConfig,
     items: routineItemsForReminders(() => routineRepository.listPlansWithItems()),
     notifier,
     now,
@@ -368,6 +394,11 @@ export async function createMobileDependencies(
     reminders: {
       sync: syncReminders,
       requestPermission: () => notifier.requestPermission(),
+      hasPermission: () => notifier.hasPermission(),
+      readSettings: readReminderSettings,
+      readSummary: async () => formatReminderSummary(await readReminderSettings()),
+      save: createSetReminders({ enqueuer: operationEnqueuer }),
+      openSettings: openNotificationSettings,
       onNotificationOpened: (listener) => notifier.onOpened(listener),
     },
     kitchenNews,
@@ -383,6 +414,22 @@ export async function createMobileDependencies(
       await syncReminders();
     },
   };
+}
+
+/**
+ * Straight to this app's notification settings, where the permission is turned on; the general
+ * app settings page is the fallback when the intent is not available (older Android, iOS).
+ */
+function openNotificationSettings(): void {
+  const appPackage = Constants.expoConfig?.android?.package;
+  const general = () => Linking.openSettings().catch(() => undefined);
+  if (!appPackage) {
+    void general();
+    return;
+  }
+  Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+    { key: 'android.provider.extra.APP_PACKAGE', value: appPackage },
+  ]).catch(general);
 }
 
 // Same retryable set as the enqueuer: no network, 5xx or rate limit (ADR-008 Stage 1).

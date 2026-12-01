@@ -71,6 +71,7 @@ export const PROFILE_COPY = {
   noCuisineResults: 'Nenhuma culinária com esse nome.',
   cuisinesSaved: 'Cozinhas salvas. As sugestões foram atualizadas.',
 
+  reminders: 'Lembretes',
   discardTitle: 'Descartar alterações?',
   discard: 'Descartar',
   keepEditing: 'Continuar editando',

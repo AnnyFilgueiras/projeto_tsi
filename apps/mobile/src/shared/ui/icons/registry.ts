@@ -3,8 +3,11 @@ import type { SvgProps } from 'react-native-svg';
 import AlertCircleSvg from '../../assets/icons/alert-circle.svg';
 import BackSvg from '../../assets/icons/back.svg';
 import BadgeSvg from '../../assets/icons/badge.svg';
+import BellOffSvg from '../../assets/icons/bell-off.svg';
+import BellSvg from '../../assets/icons/bell.svg';
 import CalendarSvg from '../../assets/icons/calendar.svg';
 import CheckSvg from '../../assets/icons/check.svg';
+import ChevronRightSvg from '../../assets/icons/chevron-right.svg';
 import ClockSvg from '../../assets/icons/clock.svg';
 import CloseSvg from '../../assets/icons/close.svg';
 import DishPlaceholderSvg from '../../assets/icons/dish-placeholder.svg';
@@ -35,8 +38,11 @@ export const ICONS = {
   'alert-circle': AlertCircleSvg,
   back: BackSvg,
   badge: BadgeSvg,
+  bell: BellSvg,
+  'bell-off': BellOffSvg,
   calendar: CalendarSvg,
   check: CheckSvg,
+  'chevron-right': ChevronRightSvg,
   clock: ClockSvg,
   close: CloseSvg,
   'dish-placeholder': DishPlaceholderSvg,
