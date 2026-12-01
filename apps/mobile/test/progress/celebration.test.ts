@@ -107,6 +107,25 @@ describe('buildCelebration (§9 blocks A–E)', () => {
     ]);
   });
 
+  it('GAM-03: carries optional iconKey on earned badges and omits it when absent', () => {
+    const [first, second] = CATALOG.badgeDefinitions;
+    const view = buildCelebration(
+      {
+        catalog: {
+          ...CATALOG,
+          badgeDefinitions: [{ ...first!, iconKey: 'first-dish' }, second!],
+        },
+        ratings: [rating()],
+        unlocks: [],
+        lastSyncAt: null,
+      },
+      params({ badgeIds: [first!.id, second!.id] }),
+    );
+
+    expect(view.badges[0]?.iconKey).toBe('first-dish');
+    expect('iconKey' in view.badges[1]!).toBe(false);
+  });
+
   it('opens the Collection on badges when one was earned, else on cuisines', () => {
     expect(buildCelebration(snapshot([rating()]), params()).collectionView).toBe('cuisines');
     expect(

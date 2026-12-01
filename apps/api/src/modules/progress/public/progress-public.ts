@@ -22,6 +22,7 @@ export interface BadgeDefinitionDto {
   readonly name: string;
   readonly description: string;
   readonly milestone: BadgeMilestone;
+  readonly iconKey?: string;
 }
 
 export interface ProgressSnapshotDto {

@@ -35,6 +35,7 @@ export interface CatalogBadge {
   readonly name: string;
   readonly description: string;
   readonly milestone: BadgeMilestone;
+  readonly iconKey?: string;
 }
 
 /** Same shape as the download-set `catalogIndex`. */
@@ -94,6 +95,7 @@ export interface EarnedBadge {
   readonly name: string;
   readonly description: string;
   readonly unlockedAt: string | null;
+  readonly iconKey?: string;
 }
 
 export interface NextMilestone {
@@ -101,6 +103,7 @@ export interface NextMilestone {
   readonly name: string;
   readonly description: string;
   readonly progress: MilestoneProgress;
+  readonly iconKey?: string;
 }
 
 export interface BadgeView {
@@ -396,6 +399,7 @@ function buildBadgeView(snapshot: ProgressSnapshot): BadgeView {
       name: badge.name,
       description: badge.description,
       unlockedAt: earnedAt.get(badge.id) ?? null,
+      ...(badge.iconKey !== undefined ? { iconKey: badge.iconKey } : {}),
     }))
     .sort((a, b) => (b.unlockedAt ?? '').localeCompare(a.unlockedAt ?? ''));
 
@@ -411,6 +415,7 @@ function buildBadgeView(snapshot: ProgressSnapshot): BadgeView {
       name: badge.name,
       description: badge.description,
       progress: milestoneProgress(badge, state, index),
+      ...(badge.iconKey !== undefined ? { iconKey: badge.iconKey } : {}),
     }))
     .sort((a, b) => ratio(b) - ratio(a) || a.name.localeCompare(b.name, 'pt-BR'));
 

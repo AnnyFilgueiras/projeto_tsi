@@ -1,0 +1,2 @@
+ALTER TABLE "progress_badge_definitions" ADD COLUMN "icon_key" text;--> statement-breakpoint
+ALTER TABLE "progress_badge_definitions" ADD CONSTRAINT "progress_badge_definitions_icon_key_check" CHECK (icon_key IS NULL OR icon_key ~ '^[a-z0-9-]{1,40}$');

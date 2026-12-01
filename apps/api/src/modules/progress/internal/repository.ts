@@ -34,6 +34,7 @@ export interface BadgeDefinitionRecord {
   readonly name: string;
   readonly description: string;
   readonly milestone: BadgeMilestone;
+  readonly iconKey: string | null;
 }
 
 export interface BadgeAwardRecord {
@@ -144,6 +145,7 @@ export class DrizzleProgressRepository implements ProgressStore, ProgressPublicP
         name: progressBadgeDefinitions.name,
         description: progressBadgeDefinitions.description,
         milestone: progressBadgeDefinitions.milestone,
+        iconKey: progressBadgeDefinitions.iconKey,
       })
       .from(progressBadgeDefinitions)
       .orderBy(asc(progressBadgeDefinitions.id));
@@ -249,6 +251,7 @@ export class DrizzleProgressRepository implements ProgressStore, ProgressPublicP
       name: row.name,
       description: row.description,
       milestone: row.milestone,
+      ...(row.iconKey !== null ? { iconKey: row.iconKey } : {}),
     }));
 
     return {

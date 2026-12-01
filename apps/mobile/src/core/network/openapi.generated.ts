@@ -1264,6 +1264,8 @@ export interface components {
       name: string;
       description: string;
       milestone: components['schemas']['Milestone'];
+      /** @description Chave opcional do ícone SVG do badge no app (GAM-03). Omitida quando o badge usa o ícone genérico. */
+      iconKey?: string;
     };
     /** @description Catálogo fixo, por seed. Não é dado sensível. */
     RestrictionType: {

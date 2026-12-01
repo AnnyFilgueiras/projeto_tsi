@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -8,6 +10,8 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+export const BADGE_ICON_KEY_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 export type BadgeMilestone =
   | { readonly type: 'dish'; readonly dishId: string }
@@ -20,13 +24,25 @@ export type BadgeMilestone =
   | { readonly type: 'adaptation_count'; readonly quantity: number };
 
 // S8: progress_* Drizzle table definitions live exclusively inside modules/progress/internal.
-export const progressBadgeDefinitions = pgTable('progress_badge_definitions', {
-  id: uuid('id').primaryKey(),
-  name: text('name').notNull().unique(),
-  description: text('description').notNull(),
-  milestone: jsonb('milestone').$type<BadgeMilestone>().notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const progressBadgeDefinitions = pgTable(
+  'progress_badge_definitions',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull().unique(),
+    description: text('description').notNull(),
+    milestone: jsonb('milestone').$type<BadgeMilestone>().notNull(),
+    // GAM-03: Optional SVG icon key resolved by the app (NULL falls back to the generic badge icon).
+    iconKey: text('icon_key'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [
+    // Mirrors BadgeDefinition.iconKey pattern in openapi.yaml so invalid keys fail at write time.
+    check(
+      'progress_badge_definitions_icon_key_check',
+      sql`icon_key IS NULL OR icon_key ~ '^[a-z0-9-]{1,40}$'`,
+    ),
+  ],
+);
 
 // RN05 / RN06: Each rating uses composite PK (user_id, id = opId) so client-supplied opIds
 // are strictly tenant-scoped and never overwrite prior preparations of the same dish.

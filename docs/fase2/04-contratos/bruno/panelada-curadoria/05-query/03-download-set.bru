@@ -1,0 +1,22 @@
+meta {
+  name: Conjunto baixado (download set)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/sync/download-set
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.catalogIndex.badgeDefinitions: isArray
+}
+
+docs {
+  Contrato v1.5.0 (GAM-03): cada item de `catalogIndex.badgeDefinitions` pode incluir o campo opcional `iconKey`
+  (`^[a-z0-9-]{1,40}$`, ex.: `"iconKey": "first-dish"`). Badges sem ícone próprio omitem `iconKey` na resposta, e o app
+  exibe o ícone genérico `badge` sem erro.
+}

@@ -283,10 +283,18 @@ export async function runSeed(
 
     for (const badge of SEED_BADGES) {
       await client.pool.query(
-        `INSERT INTO progress_badge_definitions (id, name, description, milestone)
-         VALUES ($1, $2, $3, $4::jsonb)
-         ON CONFLICT (id) DO NOTHING`,
-        [badge.id, badge.name, badge.description, JSON.stringify(badge.milestone)],
+        `INSERT INTO progress_badge_definitions (id, name, description, milestone, icon_key)
+         VALUES ($1, $2, $3, $4::jsonb, $5)
+         ON CONFLICT (id) DO UPDATE
+           SET icon_key = EXCLUDED.icon_key
+           WHERE progress_badge_definitions.icon_key IS DISTINCT FROM EXCLUDED.icon_key`,
+        [
+          badge.id,
+          badge.name,
+          badge.description,
+          JSON.stringify(badge.milestone),
+          badge.iconKey ?? null,
+        ],
       );
     }
   } finally {

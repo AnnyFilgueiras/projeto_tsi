@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { type FC, useState } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 import {
   buildProgressModel,
   type ProgressModel,
@@ -10,6 +11,7 @@ import {
 } from '../../src/features/progress/domain/progress-model';
 import { CollectionScreen } from '../../src/features/progress/ui/collection/CollectionScreen';
 import type { CollectionView } from '../../src/features/progress/ui/collection/collection-view';
+import { BADGE_ICONS } from '../../src/shared/ui';
 import { BADGE, CATALOG, CUISINE, DISH } from './fixtures';
 
 const RATINGS: StoredRating[] = [
@@ -273,5 +275,55 @@ describe('CollectionScreen (§10, #85)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
 
     expect(await screen.findByText('Faltam 3')).toBeTruthy();
+  });
+
+  it('GAM-03: renders known iconKey SVGs on earned and next badges and falls back to generic when missing or unknown', async () => {
+    const TestBadgeSvg: FC<SvgProps> = (props) => <View {...props} />;
+    const registry = BADGE_ICONS as Record<string, FC<SvgProps>>;
+    registry['earned-emblem'] = TestBadgeSvg;
+    registry['locked-emblem'] = TestBadgeSvg;
+
+    try {
+      const [first, second, third] = CATALOG.badgeDefinitions;
+      const customSnapshot: ProgressSnapshot = {
+        ...snapshot(),
+        catalog: {
+          ...CATALOG,
+          badgeDefinitions: [
+            { ...first!, iconKey: 'earned-emblem' },
+            { ...second!, iconKey: 'locked-emblem' },
+            { ...third!, iconKey: 'unknown-emblem' },
+          ],
+        },
+      };
+
+      setup({
+        initialView: 'badges',
+        load: async () => buildProgressModel(customSnapshot),
+      });
+
+      const earnedCard = await screen.findByTestId(`earned-${BADGE.firstDish}`);
+      expect(
+        within(earnedCard).getByTestId('badge-icon-earned-emblem', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(within(earnedCard).queryByTestId('badge-lock')).toBeNull();
+
+      const nextKnownCard = screen.getByTestId(`next-${BADGE.twoCuisines}`);
+      expect(
+        within(nextKnownCard).getByTestId('badge-icon-locked-emblem', {
+          includeHiddenElements: true,
+        }),
+      ).toBeTruthy();
+      expect(within(nextKnownCard).getByTestId('badge-lock')).toBeTruthy();
+
+      const nextUnknownCard = screen.getByTestId(`next-${BADGE.firstAdaptation}`);
+      expect(
+        within(nextUnknownCard).getByTestId('badge-icon-badge', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(within(nextUnknownCard).getByTestId('badge-lock')).toBeTruthy();
+    } finally {
+      delete registry['earned-emblem'];
+      delete registry['locked-emblem'];
+    }
   });
 });
