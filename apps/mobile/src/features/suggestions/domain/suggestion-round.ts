@@ -34,6 +34,8 @@ export interface SuggestionCardData {
   readonly suggestionId: string;
   readonly dishId: string;
   readonly name: string;
+  /** Picks the flag (`cuisineOrigin`); a cuisine outside the map gets the generic one. */
+  readonly cuisineId: string;
   /** Null until the catalog index has been synced. */
   readonly cuisineName: string | null;
   readonly prepTimeMinutes: number;
@@ -61,10 +63,27 @@ export type ActionOutcome = 'done' | 'offline' | 'failed';
 export interface SuggestionRound {
   /** LoadSuggestions: fetches the round once per app session, then serves it from memory. */
   loadSuggestions(): Promise<LoadOutcome>;
-  /** ApproveSuggestion: on 2xx stores the candidate locally and advances; otherwise keeps it. */
+  /**
+   * ApproveSuggestion: commits a pending discard first; on 2xx stores the candidate locally and
+   * advances; otherwise keeps it.
+   */
   approveSuggestion(suggestionId: string): Promise<ActionOutcome>;
-  /** DiscardSuggestion: on 2xx advances; the dish does not return this session (RN11). */
+  /**
+   * DiscardSuggestion, first half: the card leaves the round at once but the request waits, so
+   * "Desfazer" can still bring it back (H3). The server rejects approving a discarded suggestion
+   * (422), so sending right away would break "Desfazer" followed by "Quero cozinhar". An earlier
+   * pending discard is committed first; if that fails, its outcome is returned and nothing else
+   * changes.
+   */
   discardSuggestion(suggestionId: string): Promise<ActionOutcome>;
+  /** "Desfazer": puts the pending card back where it was; false once nothing is pending. */
+  undoDiscard(): boolean;
+  /**
+   * DiscardSuggestion, second half: sends the pending discard once the undo window closes. On 2xx
+   * the dish does not return this session (RN11); offline or failed puts the card back on top,
+   * since nothing was saved (ADR-008 stage 1). Without a pending discard it resolves `done`.
+   */
+  commitDiscard(): Promise<ActionOutcome>;
   snapshot(): RoundSnapshot;
   photoUri(photoHash: string): Promise<string | null>;
   /**
@@ -95,6 +114,10 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
   let generation = 0;
   // One key per (action, suggestion): a retry after a lost response must not apply twice (P05).
   const keys = new Map<string, string>();
+  // The discarded card while "Desfazer" can still bring it back, with the index it left from.
+  let pending: { readonly card: SuggestionCardData; readonly index: number } | null = null;
+  // The timer and the next decision may both commit; they must share one request.
+  let committing: Promise<ActionOutcome> | null = null;
 
   const snapshot = (): RoundSnapshot => ({
     cards,
@@ -120,6 +143,9 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
   const loadSuggestions = async (): Promise<LoadOutcome> => {
     hasRestrictions = await deps.store.hasRestrictions();
     if (!loaded) {
+      // A discard sent by `invalidate` must land before the server builds the next round, or
+      // the dish could come back in it (RN11).
+      if (committing) await committing;
       const startedAt = generation;
       const result = await deps.gateway.fetchRound(ROUND_SIZE);
       if (result.status !== 'ok') return { status: result.status };
@@ -134,10 +160,36 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
     return { status: 'ready', ...snapshot() };
   };
 
+  const sendDiscard = async (suggestionId: string): Promise<ActionOutcome> => {
+    try {
+      const result = await deps.gateway.discard(suggestionId, keyFor('discard', suggestionId));
+      return result.status === 'ok' ? 'done' : result.status;
+    } catch {
+      return 'failed';
+    }
+  };
+
+  const commitDiscard = (): Promise<ActionOutcome> => {
+    if (committing) return committing;
+    const staged = pending;
+    if (!staged) return Promise.resolve('done');
+    pending = null;
+    const startedAt = generation;
+    committing = sendDiscard(staged.card.suggestionId).then((outcome) => {
+      committing = null;
+      // Nothing was saved: the card returns on top, unless the round was replaced meanwhile.
+      if (outcome !== 'done' && startedAt === generation) cards = [staged.card, ...cards];
+      return outcome;
+    });
+    return committing;
+  };
+
   return {
     loadSuggestions,
 
     async approveSuggestion(suggestionId) {
+      const previous = await commitDiscard();
+      if (previous !== 'done') return previous;
       const result = await deps.gateway.approve(suggestionId, keyFor('approve', suggestionId));
       if (result.status !== 'ok') return result.status;
       try {
@@ -150,17 +202,45 @@ export function createSuggestionRound(deps: SuggestionRoundDeps): SuggestionRoun
     },
 
     async discardSuggestion(suggestionId) {
-      const result = await deps.gateway.discard(suggestionId, keyFor('discard', suggestionId));
-      if (result.status !== 'ok') return result.status;
+      const previous = await commitDiscard();
+      if (previous !== 'done') return previous;
+      const index = cards.findIndex((card) => card.suggestionId === suggestionId);
+      const card = cards[index];
+      // Not in this round (e.g. a card left on screen from before an invalidate): nothing to
+      // undo or send, so the screen must not show "Descartada".
+      if (!card) return 'failed';
+      pending = { card, index };
       advancePast(suggestionId);
       return 'done';
     },
+
+    undoDiscard() {
+      if (!pending) return false;
+      const { card, index } = pending;
+      pending = null;
+      cards = [...cards.slice(0, index), card, ...cards.slice(index)];
+      return true;
+    },
+
+    commitDiscard,
 
     snapshot,
 
     photoUri: (photoHash) => deps.photos.localUri(photoHash),
 
     invalidate() {
+      // The person already chose to discard; a Profile change does not take that back.
+      if (pending) {
+        const { suggestionId } = pending.card;
+        pending = null;
+        // On `committing`, so the next load and decisions wait for it. It always settles `done`:
+        // the old round is gone, so a failure has no card to restore and must not block the
+        // first decision of the new round (the server just keeps the suggestion presented).
+        committing = sendDiscard(suggestionId).then(() => {
+          committing = null;
+          return 'done' as const;
+        });
+      }
       loaded = false;
       cards = [];
       total = 0;
@@ -177,6 +257,7 @@ function toCard(item: SuggestionItem, context: HintContext): SuggestionCardData 
     suggestionId: item.id,
     dishId: dish.dishId,
     name: dish.name,
+    cuisineId: dish.cuisineId,
     cuisineName: context.catalog.cuisines.find((c) => c.id === dish.cuisineId)?.name ?? null,
     prepTimeMinutes: dish.prepTimeMinutes,
     difficulty: dish.difficulty,

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import type {
   ActionOutcome,
   LoadOutcome,
@@ -6,16 +7,24 @@ import type {
   SuggestionCardData,
   SuggestionRound,
 } from '../../src/features/suggestions/domain/suggestion-round';
-import { DiscoverScreen } from '../../src/features/suggestions/ui/DiscoverScreen';
+import {
+  APPROVED_PILL_MS,
+  DISCARDED_PILL_MS,
+  DiscoverScreen,
+  type DiscoverScreenProps,
+} from '../../src/features/suggestions/ui/DiscoverScreen';
 import { SCOPE_BANNER_TEXT } from '../../src/shared/ui/allergen/copy';
+
+const BRAZIL = '10000000-0000-4000-8000-000000000007';
 
 function card(n: number, overrides: Partial<SuggestionCardData> = {}): SuggestionCardData {
   return {
     suggestionId: `s-${n}`,
     dishId: `d-${n}`,
     name: `Prato ${n}`,
-    cuisineName: 'Tailandesa',
-    prepTimeMinutes: 35,
+    cuisineId: BRAZIL,
+    cuisineName: 'Brasileira',
+    prepTimeMinutes: 40,
     difficulty: 'medium',
     allergenState: 'verified',
     photoHash: null,
@@ -24,222 +33,515 @@ function card(n: number, overrides: Partial<SuggestionCardData> = {}): Suggestio
   };
 }
 
-/** In-memory round double: `load` and per-action outcomes are scripted by each test. */
+/**
+ * In-memory round double with the domain's undo window: `discard` hides the card and keeps it
+ * pending, `commitDiscard` sends it (outcome scripted), `undoDiscard` puts it back.
+ */
 function fakeRound(
   initial: readonly SuggestionCardData[],
   options: {
     load?: () => LoadOutcome['status'];
     approve?: () => ActionOutcome;
-    discard?: () => ActionOutcome;
+    commit?: () => ActionOutcome;
     hasRestrictions?: boolean;
   } = {},
-): SuggestionRound & { cards: SuggestionCardData[] } {
+) {
   const total = initial.length;
-  const state = { cards: [...initial] };
+  let cards = [...initial];
+  let pending: { card: SuggestionCardData; index: number } | null = null;
+  const sent: string[] = [];
   const snapshot = (): RoundSnapshot => ({
-    cards: state.cards,
-    position: total - state.cards.length + 1,
+    cards,
+    position: total - cards.length + 1,
     total,
     hasRestrictions: options.hasRestrictions ?? false,
   });
-  const act = (outcome: ActionOutcome, id: string) => {
-    if (outcome === 'done') state.cards = state.cards.filter((c) => c.suggestionId !== id);
+  const commitDiscard = jest.fn(async (): Promise<ActionOutcome> => {
+    if (!pending) return 'done';
+    const staged = pending;
+    pending = null;
+    const outcome = options.commit?.() ?? 'done';
+    if (outcome === 'done') sent.push(staged.card.suggestionId);
+    else cards = [staged.card, ...cards];
     return outcome;
-  };
-  return {
-    get cards() {
-      return state.cards;
-    },
+  });
+  const round: SuggestionRound = {
     async loadSuggestions() {
       const status = options.load?.() ?? 'ready';
       return status === 'ready' ? { status, ...snapshot() } : ({ status } as LoadOutcome);
     },
-    approveSuggestion: async (id) => act(options.approve?.() ?? 'done', id),
-    discardSuggestion: async (id) => act(options.discard?.() ?? 'done', id),
+    approveSuggestion: jest.fn(async (id: string) => {
+      const previous = await commitDiscard();
+      if (previous !== 'done') return previous;
+      const outcome = options.approve?.() ?? 'done';
+      if (outcome === 'done') cards = cards.filter((c) => c.suggestionId !== id);
+      return outcome;
+    }),
+    discardSuggestion: jest.fn(async (id: string) => {
+      const previous = await commitDiscard();
+      if (previous !== 'done') return previous;
+      const index = cards.findIndex((c) => c.suggestionId === id);
+      pending = { card: cards[index]!, index };
+      cards = cards.filter((c) => c.suggestionId !== id);
+      return 'done' as const;
+    }),
+    undoDiscard: jest.fn(() => {
+      if (!pending) return false;
+      cards.splice(pending.index, 0, pending.card);
+      cards = [...cards];
+      pending = null;
+      return true;
+    }),
+    commitDiscard,
     snapshot,
     photoUri: async () => null,
     invalidate: () => undefined,
     version: () => 0,
   };
+  return { round, sent, commitDiscard };
 }
 
-function renderScreen(round: SuggestionRound) {
+function renderScreen(round: SuggestionRound, props: Partial<DiscoverScreenProps> = {}) {
   const handlers = {
     onOpenRecipe: jest.fn(),
     onGoToKitchen: jest.fn(),
     onGoToProfile: jest.fn(),
   };
-  render(<DiscoverScreen round={round} {...handlers} />);
-  return handlers;
+  const view = render(<DiscoverScreen round={round} {...handlers} {...props} />);
+  const rerender = (next: Partial<DiscoverScreenProps>) =>
+    view.rerender(<DiscoverScreen round={round} {...handlers} {...props} {...next} />);
+  return { ...handlers, rerender };
 }
 
-describe('DiscoverScreen (UX-01B)', () => {
-  it('shows one card with seal (icon + text) outside the photo, meta and position', async () => {
-    renderScreen(fakeRound([card(1), card(2)]));
+const SENTENCE_1 = 'Prato 1, Brasileira, 40 minutos, média, Alérgenos: verificado';
 
-    const shown = await screen.findByTestId('suggestion-card-s-1');
-    expect(within(shown).getByText('Prato 1')).toBeTruthy();
-    expect(within(shown).getByText('Verificado')).toBeTruthy();
-    expect(within(shown).getByText('Tailandesa')).toBeTruthy();
-    expect(within(shown).getByText('35 min')).toBeTruthy();
-    expect(within(shown).getByText('Média')).toBeTruthy();
-    expect(screen.getByText('1 de 2')).toBeTruthy();
-    expect(screen.queryByTestId('suggestion-card-s-2')).toBeNull();
+function screenReader(enabled: boolean) {
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(enabled);
+}
 
-    // The seal sits in the card body, not inside the photo button.
-    const photo = within(shown).getByRole('button', { name: 'Ver receita de Prato 1' });
-    expect(within(photo).queryByTestId('allergen-seal-verified')).toBeNull();
-  });
+// Called directly: RNTL skips events on a view whose responder (the card's PanResponder) declines
+// touches, but TalkBack actions never go through the touch responder.
+function a11yAction(element: ReturnType<typeof screen.getByTestId>, actionName: string) {
+  act(() => element.props.onAccessibilityAction({ nativeEvent: { actionName } }));
+}
 
-  it('shows the selo for every allergen state', async () => {
-    renderScreen(fakeRound([card(1, { allergenState: 'source_declared' })]));
+beforeEach(() => {
+  // The card animations are covered by the reduced-motion path: decisions apply at once.
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+});
 
-    expect(await screen.findByTestId('allergen-seal-source_declared')).toBeTruthy();
-  });
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
-  it('shows the cuisine hint with the bold name', async () => {
-    renderScreen(
-      fakeRound([card(1, { hint: { kind: 'first-cuisine', cuisineName: 'Tailandesa' } })]),
-    );
+describe('DiscoverScreen (UX-02B, #138)', () => {
+  describe('round', () => {
+    it('reads the card as one sentence, with the decisions as its actions (1.3.1, 2.5.7)', async () => {
+      renderScreen(fakeRound([card(1), card(2)]).round);
 
-    const hint = await screen.findByTestId('curiosity-hint');
-    expect(within(hint).getByText('Tailandesa')).toBeTruthy();
-  });
-
-  it('keeps the evolution a mystery in the hint (#86)', async () => {
-    renderScreen(fakeRound([card(1, { hint: { kind: 'evolution' } })]));
-
-    const hint = await screen.findByTestId('curiosity-hint');
-    expect(within(hint).getByText('Abre uma evolução misteriosa')).toBeTruthy();
-  });
-
-  it('shows the RN16 banner only when the user has restrictions', async () => {
-    const { rerender } = render(
-      <DiscoverScreen
-        round={fakeRound([card(1)])}
-        onOpenRecipe={jest.fn()}
-        onGoToKitchen={jest.fn()}
-        onGoToProfile={jest.fn()}
-      />,
-    );
-    await screen.findByTestId('suggestion-card-s-1');
-    expect(screen.queryByText(SCOPE_BANNER_TEXT)).toBeNull();
-
-    rerender(
-      <DiscoverScreen
-        round={fakeRound([card(1)], { hasRestrictions: true })}
-        onOpenRecipe={jest.fn()}
-        onGoToKitchen={jest.fn()}
-        onGoToProfile={jest.fn()}
-      />,
-    );
-    expect(await screen.findByText(SCOPE_BANNER_TEXT)).toBeTruthy();
-  });
-
-  it('opens the recipe from the photo and from the name', async () => {
-    const { onOpenRecipe } = renderScreen(fakeRound([card(1)]));
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Ver receita de Prato 1' }));
-    fireEvent.press(screen.getByText('Prato 1'));
-
-    expect(onOpenRecipe.mock.calls).toEqual([['d-1'], ['d-1']]);
-  });
-
-  it('discard advances to the next card without confirmation', async () => {
-    renderScreen(fakeRound([card(1), card(2)]));
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
-
-    expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
-    expect(screen.getByText('2 de 2')).toBeTruthy();
-  });
-
-  it('approve advances and shows the toast whose "Ver" opens the Kitchen', async () => {
-    const { onGoToKitchen } = renderScreen(fakeRound([card(1), card(2)]));
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Quero cozinhar' }));
-
-    expect(await screen.findByText('Foi para Candidatas')).toBeTruthy();
-    expect(screen.getByTestId('suggestion-card-s-2')).toBeTruthy();
-    fireEvent.press(screen.getByRole('link', { name: 'Ver' }));
-    expect(onGoToKitchen).toHaveBeenCalled();
-  });
-
-  it.each([
-    ['Quero cozinhar', { approve: () => 'offline' as const }],
-    ['Descartar sugestão', { discard: () => 'offline' as const }],
-  ])('"%s" offline keeps the card and shows the no-connection toast', async (label, options) => {
-    renderScreen(fakeRound([card(1), card(2)], options));
-
-    fireEvent.press(await screen.findByRole('button', { name: label }));
-
-    expect(await screen.findByText('Sem conexão. Tente de novo.')).toBeTruthy();
-    expect(screen.getByTestId('suggestion-card-s-1')).toBeTruthy();
-  });
-
-  it('shows the skeleton while loading', async () => {
-    let release: () => void = () => undefined;
-    const round = fakeRound([card(1)]);
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    const slow: SuggestionRound = {
-      ...round,
-      loadSuggestions: async () => {
-        await gate;
-        return round.loadSuggestions();
-      },
-    };
-    renderScreen(slow);
-
-    expect(screen.getByTestId('discover-skeleton')).toBeTruthy();
-    release();
-    expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
-  });
-
-  it('shows the empty state when the round is over, with Kitchen and Profile exits', async () => {
-    const handlers = renderScreen(fakeRound([card(1)]));
-
-    fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
-
-    expect(await screen.findByText('Rodada concluída')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Ir para a Cozinha' }));
-    fireEvent.press(screen.getByRole('link', { name: 'Ajustar perfil' }));
-    expect(handlers.onGoToKitchen).toHaveBeenCalled();
-    expect(handlers.onGoToProfile).toHaveBeenCalled();
-  });
-
-  it('shows the offline state and retries the load', async () => {
-    let online = false;
-    renderScreen(fakeRound([card(1)], { load: () => (online ? 'ready' : 'offline') }));
-
-    expect(await screen.findByText('Sem conexão')).toBeTruthy();
-    online = true;
-    fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
-
-    await waitFor(() => expect(screen.getByTestId('suggestion-card-s-1')).toBeTruthy());
-  });
-
-  it('shows the error state when the round cannot be read, instead of loading forever', async () => {
-    const round = fakeRound([card(1)]);
-    renderScreen({
-      ...round,
-      loadSuggestions: async () => {
-        throw new Error('local read failed');
-      },
+      const shown = await screen.findByTestId('suggestion-card-s-1');
+      expect(shown.props.accessible).toBe(true);
+      expect(shown.props.accessibilityLabel).toBe(SENTENCE_1);
+      expect(shown.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
+        'Quero cozinhar',
+        'Descartar',
+        'Ver receita',
+      ]);
+      expect(screen.queryByTestId('suggestion-card-s-2')).toBeNull();
     });
 
-    expect(await screen.findByText('Algo deu errado')).toBeTruthy();
+    it('ends the sentence with the hint, as the prototype reads it', async () => {
+      renderScreen(fakeRound([card(1, { hint: { kind: 'evolution' } })]).round);
+
+      expect((await screen.findByTestId('suggestion-card-s-1')).props.accessibilityLabel).toBe(
+        `${SENTENCE_1}, abre uma evolução misteriosa`,
+      );
+    });
+
+    it('shows seal text below the photo, time, difficulty and cuisine on the card', async () => {
+      renderScreen(fakeRound([card(1, { allergenState: 'source_declared' })]).round);
+
+      const shown = await screen.findByTestId('suggestion-card-s-1');
+      expect(within(shown).getByText('Declarado pela fonte')).toBeTruthy();
+      expect(within(shown).getByText('40 min')).toBeTruthy();
+      expect(within(shown).getByText('Média')).toBeTruthy();
+      expect(within(shown).getByText('Brasileira')).toBeTruthy();
+      const photo = within(shown).getByTestId('suggestion-photo');
+      expect(within(photo).queryByTestId('allergen-seal-source_declared')).toBeNull();
+    });
+
+    it('shows "Sugestão 1 de 3" and a bar of one segment per card', async () => {
+      renderScreen(fakeRound([card(1), card(2), card(3)]).round);
+
+      const position = await screen.findByText('1 de 3');
+      expect(position.props.accessibilityLabel).toBe('Sugestão 1 de 3');
+      expect(
+        screen.getAllByTestId('round-segment-current', { includeHiddenElements: true }),
+      ).toHaveLength(1);
+      expect(
+        screen.getAllByTestId('round-segment-next', { includeHiddenElements: true }),
+      ).toHaveLength(2);
+      expect(screen.getByText('RODADA DE HOJE')).toBeTruthy();
+    });
+
+    it('shows the RN16 banner only when the user has restrictions', async () => {
+      renderScreen(fakeRound([card(1)], { hasRestrictions: true }).round);
+
+      expect(await screen.findByText(SCOPE_BANNER_TEXT)).toBeTruthy();
+    });
+
+    it('hides the RN16 banner without restrictions', async () => {
+      renderScreen(fakeRound([card(1)]).round);
+
+      await screen.findByTestId('suggestion-card-s-1');
+      expect(screen.queryByText(SCOPE_BANNER_TEXT)).toBeNull();
+    });
+
+    it('opens the recipe from the photo, the name and the reader action', async () => {
+      const { onOpenRecipe } = renderScreen(fakeRound([card(1)]).round);
+
+      fireEvent.press(await screen.findByTestId('suggestion-photo'));
+      fireEvent.press(screen.getByText('Prato 1'));
+      a11yAction(screen.getByTestId('suggestion-card-s-1'), 'activate');
+
+      expect(onOpenRecipe.mock.calls).toEqual([['d-1'], ['d-1'], ['d-1']]);
+    });
   });
 
-  it('ignores a second tap while the first decision is still in flight', async () => {
-    const round = fakeRound([card(1), card(2), card(3)]);
-    const approve = jest.fn(round.approveSuggestion);
-    renderScreen({ ...round, approveSuggestion: approve });
+  describe('curiosity hint (1.4.13)', () => {
+    it('is a button with the full label; the bubble opens on tap and stays', async () => {
+      jest.useFakeTimers();
+      renderScreen(
+        fakeRound([card(1, { hint: { kind: 'first-cuisine', cuisineName: 'Brasileira' } })]).round,
+      );
 
-    const button = await screen.findByRole('button', { name: 'Quero cozinhar' });
-    fireEvent.press(button);
-    fireEvent.press(button);
+      const badge = await screen.findByRole('button', { name: 'Primeira receita Brasileira' });
+      expect(
+        screen.queryByTestId('curiosity-hint-bubble', { includeHiddenElements: true }),
+      ).toBeNull();
+      fireEvent.press(badge);
+      act(() => jest.advanceTimersByTime(10_000));
 
-    expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
-    expect(approve).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByTestId('curiosity-hint-bubble', { includeHiddenElements: true }),
+      ).toBeTruthy();
+    });
+
+    it('closes the bubble on any touch outside it', async () => {
+      renderScreen(fakeRound([card(1, { hint: { kind: 'evolution' } })]).round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Abre uma evolução misteriosa' }));
+      const hidden = { includeHiddenElements: true };
+      expect(screen.getByTestId('curiosity-hint-bubble', hidden)).toBeTruthy();
+
+      act(() => {
+        screen.getByTestId('discover-screen').props.onStartShouldSetResponderCapture();
+      });
+
+      expect(screen.queryByTestId('curiosity-hint-bubble', hidden)).toBeNull();
+    });
+  });
+
+  describe('decisions', () => {
+    it('approves from the reader action, without dragging, and announces it', async () => {
+      const speak = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+      const { round } = fakeRound([card(1), card(2)]);
+      renderScreen(round);
+
+      a11yAction(await screen.findByTestId('suggestion-card-s-1'), 'approve');
+
+      expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
+      expect(round.approveSuggestion).toHaveBeenCalledWith('s-1');
+      expect(speak).toHaveBeenCalledWith('Foi para Candidatas');
+    });
+
+    it('discards from the reader action and announces it', async () => {
+      const speak = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+      renderScreen(fakeRound([card(1), card(2)]).round);
+
+      a11yAction(await screen.findByTestId('suggestion-card-s-1'), 'discard');
+
+      expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
+      expect(screen.getByText('2 de 2')).toBeTruthy();
+      expect(speak).toHaveBeenCalledWith('Descartada');
+    });
+
+    it('"Foi para Candidatas · Ver" opens the Kitchen and leaves after 3 s', async () => {
+      jest.useFakeTimers();
+      const { onGoToKitchen } = renderScreen(fakeRound([card(1), card(2), card(3)]).round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Quero cozinhar' }));
+      expect(await screen.findByText('Foi para Candidatas')).toBeTruthy();
+      fireEvent.press(screen.getByRole('link', { name: 'Ver' }));
+      expect(onGoToKitchen).toHaveBeenCalled();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Quero cozinhar' }));
+      expect(await screen.findByText('Foi para Candidatas')).toBeTruthy();
+      act(() => jest.advanceTimersByTime(APPROVED_PILL_MS));
+      expect(screen.queryByText('Foi para Candidatas')).toBeNull();
+    });
+
+    it('"Desfazer" puts the discarded card back in the same position, never sent', async () => {
+      const { round, sent } = fakeRound([card(1), card(2), card(3)]);
+      renderScreen(round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+      expect(await screen.findByText('2 de 3')).toBeTruthy();
+      fireEvent.press(screen.getByRole('link', { name: 'Desfazer' }));
+
+      expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
+      expect(screen.getByText('1 de 3')).toBeTruthy();
+      expect(screen.queryByText('Descartada')).toBeNull();
+      expect(sent).toEqual([]);
+    });
+
+    it('sends the discard once the 3.5 s undo window closes', async () => {
+      jest.useFakeTimers();
+      const { round, sent } = fakeRound([card(1), card(2)]);
+      renderScreen(round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      expect(sent).toEqual([]);
+      await act(async () => {
+        jest.advanceTimersByTime(DISCARDED_PILL_MS);
+      });
+
+      expect(screen.queryByText('Descartada')).toBeNull();
+      expect(sent).toEqual(['s-1']);
+    });
+
+    it('a discard that cannot be sent brings the card back with the dark notice', async () => {
+      jest.useFakeTimers();
+      renderScreen(fakeRound([card(1), card(2)], { commit: () => 'offline' }).round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+      expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
+      await act(async () => {
+        jest.advanceTimersByTime(DISCARDED_PILL_MS);
+      });
+
+      expect(await screen.findByText('Sem conexão. Tente de novo.')).toBeTruthy();
+      expect(screen.getByTestId('suggestion-card-s-1')).toBeTruthy();
+    });
+
+    it('leaving the tab closes the undo window and sends the discard', async () => {
+      const { round, sent } = fakeRound([card(1), card(2)]);
+      const { rerender } = renderScreen(round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      rerender({ focused: false });
+
+      await waitFor(() => expect(sent).toEqual(['s-1']));
+      expect(screen.queryByText('Descartada')).toBeNull();
+    });
+
+    it('a failed send after leaving the tab restores the card without speaking', async () => {
+      const speak = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+      const { round } = fakeRound([card(1), card(2)], { commit: () => 'offline' });
+      const { rerender } = renderScreen(round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      speak.mockClear();
+      rerender({ focused: false });
+
+      expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
+      expect(speak).not.toHaveBeenCalled();
+      expect(screen.queryByText('Sem conexão. Tente de novo.')).toBeNull();
+    });
+
+    it('closing the screen sends a pending discard', async () => {
+      const { round, sent } = fakeRound([card(1), card(2)]);
+      const view = render(
+        <DiscoverScreen
+          round={round}
+          onOpenRecipe={jest.fn()}
+          onGoToKitchen={jest.fn()}
+          onGoToProfile={jest.fn()}
+        />,
+      );
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Descartar sugestão' }));
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      view.unmount();
+
+      await waitFor(() => expect(sent).toEqual(['s-1']));
+    });
+
+    it('approve offline keeps the card and shows the dark notice', async () => {
+      renderScreen(fakeRound([card(1), card(2)], { approve: () => 'offline' }).round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Quero cozinhar' }));
+
+      expect(await screen.findByText('Sem conexão. Tente de novo.')).toBeTruthy();
+      expect(screen.getByTestId('suggestion-card-s-1')).toBeTruthy();
+    });
+
+    it('with motion on, the card flies out before the next one shows', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      renderScreen(fakeRound([card(1), card(2)]).round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Quero cozinhar' }));
+
+      expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
+    });
+
+    it('ignores a second tap while the first decision is still in flight', async () => {
+      const { round } = fakeRound([card(1), card(2), card(3)]);
+      renderScreen(round);
+
+      const button = await screen.findByRole('button', { name: 'Quero cozinhar' });
+      fireEvent.press(button);
+      fireEvent.press(button);
+
+      expect(await screen.findByTestId('suggestion-card-s-2')).toBeTruthy();
+      expect(round.approveSuggestion).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('with a screen reader on (2.2.1)', () => {
+    it('keeps "Foi para Candidatas" until the next action', async () => {
+      jest.useFakeTimers();
+      screenReader(true);
+      renderScreen(fakeRound([card(1), card(2), card(3)]).round);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      a11yAction(await screen.findByTestId('suggestion-card-s-1'), 'approve');
+      expect(await screen.findByText('Foi para Candidatas')).toBeTruthy();
+      act(() => jest.advanceTimersByTime(APPROVED_PILL_MS * 10));
+      expect(screen.getByText('Foi para Candidatas')).toBeTruthy();
+
+      a11yAction(screen.getByTestId('suggestion-card-s-2'), 'discard');
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      expect(screen.queryByText('Foi para Candidatas')).toBeNull();
+    });
+
+    it('keeps "Desfazer" available until the next action', async () => {
+      jest.useFakeTimers();
+      screenReader(true);
+      const { round, sent } = fakeRound([card(1), card(2)]);
+      renderScreen(round);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      a11yAction(await screen.findByTestId('suggestion-card-s-1'), 'discard');
+      expect(await screen.findByText('Descartada')).toBeTruthy();
+      act(() => jest.advanceTimersByTime(DISCARDED_PILL_MS * 10));
+
+      expect(sent).toEqual([]);
+      fireEvent.press(screen.getByRole('link', { name: 'Desfazer' }));
+      expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
+    });
+  });
+
+  describe('screen states', () => {
+    it('shows the skeleton with the decision buttons in place, disabled', async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const { round } = fakeRound([card(1)]);
+      renderScreen({
+        ...round,
+        loadSuggestions: async () => {
+          await gate;
+          return round.loadSuggestions();
+        },
+      });
+
+      expect(screen.getByTestId('discover-skeleton')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Quero cozinhar' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Descartar sugestão' })).toBeDisabled();
+      await act(async () => release());
+      expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Quero cozinhar' })).toBeEnabled();
+    });
+
+    it('a reload after a Profile change hides the old card until the new round arrives', async () => {
+      let release: () => void = () => undefined;
+      const { round } = fakeRound([card(1)]);
+      let gated = false;
+      const slow: SuggestionRound = {
+        ...round,
+        loadSuggestions: async () => {
+          if (gated) await new Promise<void>((resolve) => (release = resolve));
+          return round.loadSuggestions();
+        },
+      };
+      const { rerender } = renderScreen(slow);
+      await screen.findByTestId('suggestion-card-s-1');
+
+      gated = true;
+      rerender({ refreshKey: 1 });
+
+      expect(await screen.findByTestId('discover-skeleton')).toBeTruthy();
+      expect(screen.queryByTestId('suggestion-card-s-1')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Quero cozinhar' })).toBeDisabled();
+      await act(async () => release());
+      expect(await screen.findByTestId('suggestion-card-s-1')).toBeTruthy();
+    });
+
+    it('ends the round with the pot, Kitchen and Profile exits, and announces it', async () => {
+      const speak = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+      const handlers = renderScreen(fakeRound([card(1)]).round);
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Quero cozinhar' }));
+
+      expect(await screen.findByText('Rodada concluída')).toBeTruthy();
+      expect(screen.getByText('TUDO PROVADO')).toBeTruthy();
+      expect(screen.getByText('1 de 1')).toBeTruthy();
+      expect(
+        screen.getAllByTestId('round-segment-done', { includeHiddenElements: true }),
+      ).toHaveLength(1);
+      expect(speak).toHaveBeenCalledWith('Rodada concluída');
+      fireEvent.press(screen.getByRole('button', { name: 'Ir para a Cozinha' }));
+      fireEvent.press(screen.getByRole('link', { name: 'Ajustar perfil' }));
+      expect(handlers.onGoToKitchen).toHaveBeenCalled();
+      expect(handlers.onGoToProfile).toHaveBeenCalled();
+    });
+
+    it('shows the burnt pot offline, with a direct title, and retries the load', async () => {
+      let online = false;
+      renderScreen(fakeRound([card(1)], { load: () => (online ? 'ready' : 'offline') }).round);
+
+      expect(await screen.findByText('Sem conexão com a internet')).toBeTruthy();
+      expect(screen.getByText('PANELA QUEIMADA')).toBeTruthy();
+      online = true;
+      fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+      await waitFor(() => expect(screen.getByTestId('suggestion-card-s-1')).toBeTruthy());
+    });
+
+    it('shows the failure state when the round cannot be read, instead of loading forever', async () => {
+      const { round } = fakeRound([card(1)]);
+      renderScreen({
+        ...round,
+        loadSuggestions: async () => {
+          throw new Error('local read failed');
+        },
+      });
+
+      expect(await screen.findByText('Não deu para buscar sugestões')).toBeTruthy();
+      expect(screen.getByText('PANELA QUEIMADA')).toBeTruthy();
+    });
+
+    it('puts the screen reader on the "Descobrir" header when the tab opens', async () => {
+      jest.useFakeTimers();
+      const focus = jest
+        .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+        .mockImplementation(() => {});
+      renderScreen(fakeRound([card(1)]).round);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(screen.getByRole('header', { name: 'Descobrir' })).toBeTruthy();
+      expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+    });
   });
 });

@@ -1,44 +1,41 @@
 import { StyleSheet, View } from 'react-native';
-import { colors, elevation, radius, spacing, touchTarget } from '../../../shared/theme';
+import { borderWidth, colors, radius, spacing } from '../../../shared/theme';
 import { Skeleton } from '../../../shared/ui';
 import { DISCOVER_COPY } from './copy';
 
-// Approximates the 4:3 cover inside the 328 dp card column of the Figma frame.
-const PHOTO_HEIGHT = 246;
-
-/** Loading state shaped like the final card (photo, 2 lines, 2 buttons — §1.5, §5). */
+/**
+ * Loading card with the real card's corners and proportions (§1.5). The decision buttons are not
+ * here: the screen shows them disabled in the footer, already where they will be.
+ */
 export function DiscoverSkeleton() {
   return (
     <View
       accessible
       accessibilityLabel={DISCOVER_COPY.loading}
       accessibilityState={{ busy: true }}
-      style={styles.container}
+      style={styles.card}
       testID="discover-skeleton"
     >
-      <View style={styles.card}>
-        <Skeleton height={PHOTO_HEIGHT} radius="md" />
-        <View style={styles.body}>
-          <Skeleton height={spacing.lg} width="60%" />
-          <Skeleton height={spacing.md} width="40%" />
-        </View>
-      </View>
-      <View style={styles.actions}>
-        <Skeleton height={touchTarget.comfortable} width={touchTarget.comfortable} radius="md" />
-        <Skeleton height={touchTarget.comfortable} width={touchTarget.comfortable} radius="md" />
+      {/* The photo slot stretches with the screen, which a fixed-height Skeleton cannot do. */}
+      <View style={styles.photo} />
+      <View style={styles.body}>
+        <Skeleton height={spacing.md} width="34%" />
+        <Skeleton height={spacing.lg} width="80%" />
+        <Skeleton height={spacing.md} width="56%" />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
   card: {
+    flex: 1,
     overflow: 'hidden',
     borderRadius: radius.md,
+    borderWidth: borderWidth.divider,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
-    ...elevation.card,
   },
+  photo: { flex: 1, backgroundColor: colors.surfaceAlt },
   body: { gap: spacing.sm, padding: spacing.md },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl },
 });
