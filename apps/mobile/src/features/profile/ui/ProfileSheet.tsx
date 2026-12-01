@@ -1,6 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { borderWidth, colors, elevation, radius, spacing, typography } from '../../../shared/theme';
+import { colors, elevation, radius, spacing, typography } from '../../../shared/theme';
 import { MOTION_DURATION_MS, Pot, focusAccessibility, useReducedMotion } from '../../../shared/ui';
 import { PROFILE_COPY } from './copy';
 import type { SheetError } from './sheet-error';
@@ -141,35 +141,6 @@ export function SheetErrorNote({ error }: { readonly error: SheetError }) {
   );
 }
 
-export interface ConfirmDialogProps {
-  readonly title: string;
-  readonly children: ReactNode;
-  /** Backdrop tap: the safe choice (keep editing), never the destructive one. */
-  readonly onDismiss: () => void;
-}
-
-/** Centered dialog over the sheet ("Descartar alterações?"); focus starts on its title. */
-export function ConfirmDialog({ title, children, onDismiss }: ConfirmDialogProps) {
-  const titleRef = useRef<Text>(null);
-  useEffect(() => focusAccessibility(titleRef), []);
-  return (
-    <View style={styles.dialogRoot}>
-      <Pressable
-        style={styles.backdrop}
-        onPress={onDismiss}
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-      />
-      <View style={styles.dialog} accessibilityViewIsModal testID="discard-dialog">
-        <Text ref={titleRef} style={styles.dialogTitle} accessibilityRole="header">
-          {title}
-        </Text>
-        <View style={styles.actions}>{children}</View>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.textPrimary, opacity: 0.4 },
@@ -206,19 +177,4 @@ const styles = StyleSheet.create({
   noteText: { flex: 1, gap: spacing.xxs },
   noteOverline: { ...typography.overline, color: colors.danger },
   noteMessage: { ...typography.caption, color: colors.textPrimary },
-  dialogRoot: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  dialog: {
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: borderWidth.divider,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    ...elevation.sheet,
-  },
-  dialogTitle: { ...typography.title, color: colors.textPrimary },
 });
