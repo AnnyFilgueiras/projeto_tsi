@@ -95,6 +95,8 @@ const styles = StyleSheet.create({
   message: { ...typography.caption, ...fontWeight.bold, flexShrink: 1, color: colors.onPrimary },
   action: {
     flexShrink: 0,
+    // A touch more air than the pill's 4 dp gap between the message and its button.
+    marginLeft: spacing.xxs,
     minHeight: ACTION_HEIGHT,
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
