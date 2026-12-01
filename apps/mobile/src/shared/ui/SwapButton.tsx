@@ -1,5 +1,13 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import {
+  borderWidth,
+  colors,
+  fontWeight,
+  radius,
+  spacing,
+  touchTarget,
+  typography,
+} from '../theme';
 import { Icon } from './icons/Icon';
 
 export interface SwapButtonProps {
@@ -34,10 +42,10 @@ const styles = StyleSheet.create({
     minWidth: touchTarget.min,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    borderWidth: borderWidth.regular,
     borderColor: colors.control,
     backgroundColor: colors.surface,
   },
   pressed: { backgroundColor: colors.surfaceAlt },
-  label: { ...typography.caption, color: colors.primary, fontWeight: typography.button.fontWeight },
+  label: { ...typography.caption, color: colors.primary, ...fontWeight.semibold },
 });

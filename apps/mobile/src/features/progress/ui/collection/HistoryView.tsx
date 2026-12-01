@@ -1,5 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, touchTarget, typography } from '../../../../shared/theme';
+import {
+  borderWidth,
+  colors,
+  fontWeight,
+  spacing,
+  touchTarget,
+  typography,
+} from '../../../../shared/theme';
 import { Pill } from '../../../../shared/ui';
 import type { HistoryEntry } from '../../domain/progress-model';
 import { COLLECTION_COPY } from './copy';
@@ -41,11 +48,11 @@ export function HistoryView({ history, onOpenEntry }: HistoryViewProps) {
 
 const styles = StyleSheet.create({
   row: { minHeight: touchTarget.min, gap: spacing.xs, paddingVertical: spacing.md },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  divider: { borderTopWidth: borderWidth.divider, borderTopColor: colors.border },
   date: { ...typography.caption, color: colors.textSecondary },
   name: {
     ...typography.body,
-    fontWeight: typography.subtitle.fontWeight,
+    ...fontWeight.semibold,
     color: colors.textPrimary,
   },
   excerpt: { ...typography.caption, color: colors.textSecondary },

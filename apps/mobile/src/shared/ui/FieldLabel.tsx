@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { colors, fontWeight, spacing, typography } from '../theme';
 
 export interface FieldLabelProps {
   readonly label: string;
@@ -23,6 +23,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  label: { ...typography.body, flexShrink: 1, color: colors.textPrimary, fontWeight: '600' },
-  hint: { ...typography.caption, color: colors.textMuted, fontWeight: '500' },
+  label: { ...typography.body, flexShrink: 1, color: colors.textPrimary, ...fontWeight.semibold },
+  hint: { ...typography.caption, color: colors.textMuted, ...fontWeight.semibold },
 });

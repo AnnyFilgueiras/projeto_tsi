@@ -1,5 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import {
+  borderWidth,
+  colors,
+  fontWeight,
+  radius,
+  spacing,
+  touchTarget,
+  typography,
+} from '../theme';
 import { Icon } from './icons/Icon';
 
 export interface CheckboxProps {
@@ -41,7 +49,7 @@ const styles = StyleSheet.create({
     width: BOX,
     height: BOX,
     borderRadius: radius.sm / 2,
-    borderWidth: 2,
+    borderWidth: borderWidth.regular,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -51,6 +59,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     flex: 1,
     color: colors.textPrimary,
-    fontWeight: typography.button.fontWeight,
+    ...fontWeight.semibold,
   },
 });

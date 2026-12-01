@@ -610,6 +610,23 @@ const SECURE_STORE_SELECTORS = createModuleRestrictionSelectors(
   'A5: expo-secure-store may only be imported inside core/network or core/local-db.',
 );
 
+// UX-02T2 (#153): fonts, corners and outline widths come only from shared/theme tokens, so the
+// visual identity changes in one place. The theme file itself is exempt (see its block below).
+const STYLE_TOKEN_SELECTORS = [
+  {
+    // Any `fontWeight` (even a token value) swaps Nunito for the system font on Android at >= 700.
+    selector: 'Property[key.name="fontWeight"]',
+    message:
+      'Spread a shared/theme fontWeight.* token; a numeric fontWeight breaks Nunito (UX-02T2).',
+  },
+  {
+    selector:
+      'Property[key.name=/^(fontFamily|border(Top|Bottom|Left|Right|TopLeft|TopRight|BottomLeft|BottomRight)?(Radius|Width))$/][value.type=/^(Literal|UnaryExpression|TemplateLiteral)$/]',
+    message:
+      'Use shared/theme tokens (fontWeight.*, radius.*, borderWidth.*) instead of a literal (UX-02T2).',
+  },
+];
+
 const NOTIFICATIONS_SELECTORS = createModuleRestrictionSelectors(
   'expo-notifications',
   'A5: expo-notifications may only be imported by features/reminders/data/notification-adapter.ts.',
@@ -764,7 +781,12 @@ export default tseslint.config(
       'apps/mobile/src/features/reminders/data/notification-adapter.ts',
     ],
     rules: {
-      'no-restricted-syntax': ['error', ...SECURE_STORE_SELECTORS, ...NOTIFICATIONS_SELECTORS],
+      'no-restricted-syntax': [
+        'error',
+        ...SECURE_STORE_SELECTORS,
+        ...NOTIFICATIONS_SELECTORS,
+        ...STYLE_TOKEN_SELECTORS,
+      ],
     },
   },
   {
@@ -774,7 +796,7 @@ export default tseslint.config(
       'apps/mobile/src/core/local-db/**/*.{ts,tsx}',
     ],
     rules: {
-      'no-restricted-syntax': ['error', ...NOTIFICATIONS_SELECTORS],
+      'no-restricted-syntax': ['error', ...NOTIFICATIONS_SELECTORS, ...STYLE_TOKEN_SELECTORS],
     },
   },
   {
@@ -782,7 +804,14 @@ export default tseslint.config(
     // (a second file in reminders/data must not), and it never uses expo-secure-store.
     files: ['apps/mobile/src/features/reminders/data/notification-adapter.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...SECURE_STORE_SELECTORS],
+      'no-restricted-syntax': ['error', ...SECURE_STORE_SELECTORS, ...STYLE_TOKEN_SELECTORS],
+    },
+  },
+  {
+    // UX-02T2: the theme is where the literal font, radius and border values live.
+    files: ['apps/mobile/src/shared/theme/index.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...SECURE_STORE_SELECTORS, ...NOTIFICATIONS_SELECTORS],
     },
   },
   {

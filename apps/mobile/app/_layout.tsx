@@ -3,12 +3,14 @@ import { SafeAreaView, StyleSheet } from 'react-native';
 import { createMobileDependencies } from '../src/app/composition';
 import { DependenciesProvider } from '../src/app/composition/dependencies-context';
 import { colors, spacing } from '../src/shared/theme';
-import { EmptyState } from '../src/shared/ui';
+import { EmptyState, useAppFonts } from '../src/shared/ui';
 import { LoadingScreen } from '../src/shared/ui/LoadingScreen';
 
 const create = () => createMobileDependencies();
 
 export default function RootLayout() {
+  // Starts on mount, so Nunito loads alongside the database behind the same loading screen.
+  const fontsReady = useAppFonts();
   return (
     <DependenciesProvider
       create={create}
@@ -26,7 +28,7 @@ export default function RootLayout() {
         </SafeAreaView>
       )}
     >
-      <Stack screenOptions={{ headerShown: false }} />
+      {fontsReady ? <Stack screenOptions={{ headerShown: false }} /> : <LoadingScreen />}
     </DependenciesProvider>
   );
 }

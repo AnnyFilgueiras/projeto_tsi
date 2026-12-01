@@ -1,7 +1,7 @@
 import { ALLERGEN_CODES, type AllergenCode } from '@panelada/allergen-rules/rules';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../../../../shared/theme';
+import { borderWidth, colors, fontWeight, spacing, typography } from '../../../../shared/theme';
 import { ALLERGEN_GROUPS, ALLERGEN_LABELS, Chip, SearchField } from '../../../../shared/ui';
 
 export interface AllergenPickerProps {
@@ -78,11 +78,15 @@ const styles = StyleSheet.create({
   picker: { gap: spacing.md },
   group: { gap: spacing.sm },
   // A rule between groups plus a stronger title, so the 7 groups read as separate sections.
-  divided: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
+  divided: {
+    borderTopWidth: borderWidth.divider,
+    borderTopColor: colors.border,
+    paddingTop: spacing.md,
+  },
   groupTitle: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: typography.button.fontWeight,
+    ...fontWeight.semibold,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   empty: { ...typography.body, color: colors.textSecondary },

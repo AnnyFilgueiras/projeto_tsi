@@ -1,5 +1,5 @@
 import { StyleSheet, TextInput } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme';
+import { borderWidth, colors, radius, spacing, typography } from '../theme';
 
 export interface TextAreaProps {
   readonly value: string;
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     minHeight: MIN_HEIGHT,
     padding: spacing.md - spacing.xs,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: borderWidth.regular,
     borderColor: colors.control,
     backgroundColor: colors.surface,
     color: colors.textPrimary,

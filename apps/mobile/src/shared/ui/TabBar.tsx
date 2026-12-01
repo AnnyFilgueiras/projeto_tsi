@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import { colors, fontWeight, radius, spacing, touchTarget, typography } from '../theme';
 import { Icon } from './icons/Icon';
 import type { IconName } from './icons/registry';
 
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
     paddingVertical: spacing.xs,
   },
-  label: { ...typography.overline, fontWeight: typography.button.fontWeight },
+  label: { ...typography.overline, ...fontWeight.semibold },
   dot: {
     position: 'absolute',
     top: -spacing.xxs,

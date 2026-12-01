@@ -64,7 +64,7 @@ Regras:
 
 ### 1.2 Design tokens semânticos (alimentam `apps/mobile/src/shared/theme/`)
 
-Formato **diretamente compatível com `StyleSheet`** (hex, números em dp, `fontWeight` como *string*), mantendo as chaves já usadas por `shared/theme/index.ts` em `#42` (`colors`, `spacing`, `radius`, `typography`) e acrescentando `elevation` e `touchTarget`. Em `#43`, basta substituir o arquivo provisório por este objeto (as chaves antigas `background`, `textSecondary`, `border`, `danger` e `onPrimary` foram mantidas).
+Formato **diretamente compatível com `StyleSheet`** (hex, números em dp; peso, raio e largura de borda só por token — regra de ESLint da UX-02T2), mantendo as chaves já usadas por `shared/theme/index.ts` em `#42` (`colors`, `spacing`, `radius`, `typography`) e acrescentando `elevation` e `touchTarget`. Em `#43`, basta substituir o arquivo provisório por este objeto (as chaves antigas `background`, `textSecondary`, `border`, `danger` e `onPrimary` foram mantidas).
 
 ```ts
 // Destino: apps/mobile/src/shared/theme/index.ts (substituído em MVP-04E #43)
@@ -106,17 +106,29 @@ export const colors = {
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
+export const radius = { sm: 8, md: 14, pill: 999 } as const; // md: cartões, botões e folhas (UX-02T2, #153)
+
+export const borderWidth = { divider: 1, regular: 1.5 } as const; // regular: contornos de botão, cartão, chip e campo
+
+// Nunito (UX-02T2, #153). Cada peso é um arquivo e uma família; o peso vem só da família.
+// Nunca somar `fontWeight` numérico (regra de lint): no Android, com >= 700 ele troca a Nunito pela
+// fonte do sistema. Se a Nunito não carregar, o texto cai na fonte do sistema em peso normal.
+export const fontFamily = { regular: 'Nunito_400Regular', semibold: 'Nunito_600SemiBold', bold: 'Nunito_700Bold' } as const;
+export const fontWeight = {
+  regular: { fontFamily: fontFamily.regular },
+  semibold: { fontFamily: fontFamily.semibold },
+  bold: { fontFamily: fontFamily.bold },
+} as const;
 
 export const typography = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '700' }, // celebração
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' }, // título de tela
-  subtitle: { fontSize: 18, lineHeight: 24, fontWeight: '600' }, // títulos de seção/card
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  stepBody: { fontSize: 22, lineHeight: 32, fontWeight: '500' }, // passo atual (bancada, A04)
-  caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  overline: { fontSize: 12, lineHeight: 16, fontWeight: '700' }, // rótulos em caixa alta
-  button: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
+  display: { fontSize: 28, lineHeight: 34, ...fontWeight.bold }, // celebração
+  title: { fontSize: 22, lineHeight: 28, ...fontWeight.bold }, // título de tela
+  subtitle: { fontSize: 18, lineHeight: 24, ...fontWeight.semibold }, // títulos de seção/card
+  body: { fontSize: 16, lineHeight: 24, ...fontWeight.regular },
+  stepBody: { fontSize: 22, lineHeight: 32, ...fontWeight.semibold }, // passo atual (bancada, A04)
+  caption: { fontSize: 14, lineHeight: 20, ...fontWeight.regular },
+  overline: { fontSize: 12, lineHeight: 16, ...fontWeight.bold }, // rótulos em caixa alta
+  button: { fontSize: 16, lineHeight: 20, ...fontWeight.semibold },
 } as const;
 
 // Android usa `elevation`; iOS usa shadow*. Valores pensados para ambos.

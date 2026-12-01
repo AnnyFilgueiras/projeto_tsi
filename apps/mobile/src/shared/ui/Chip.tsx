@@ -1,5 +1,13 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import {
+  borderWidth,
+  colors,
+  fontWeight,
+  radius,
+  spacing,
+  touchTarget,
+  typography,
+} from '../theme';
 import { Icon } from './icons/Icon';
 
 export interface ChipProps {
@@ -66,14 +74,14 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.min,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    borderWidth: 1.5,
+    borderWidth: borderWidth.regular,
   },
   idle: { backgroundColor: colors.surface, borderColor: colors.control },
   selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   label: typography.caption,
-  idleLabel: { color: colors.textPrimary, fontWeight: '500' },
-  selectedLabel: { color: colors.primary, fontWeight: typography.button.fontWeight },
+  idleLabel: { color: colors.textPrimary, ...fontWeight.semibold },
+  selectedLabel: { color: colors.primary, ...fontWeight.semibold },
   fill: { flexGrow: 1 },
   fillReserve: { paddingHorizontal: spacing.md + (CHECK_SIZE + spacing.xs) / 2 },
-  fillLabel: { fontWeight: typography.button.fontWeight },
+  fillLabel: { ...fontWeight.semibold },
 });

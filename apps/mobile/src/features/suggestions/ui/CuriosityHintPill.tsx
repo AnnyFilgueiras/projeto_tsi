@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../../../shared/theme';
+import { colors, fontWeight, radius, spacing, typography } from '../../../shared/theme';
 import { Icon } from '../../../shared/ui';
 import type { CuriosityHint } from '../domain/pick-curiosity-hint';
 import { DISCOVER_COPY } from './copy';
@@ -45,5 +45,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.successUnlockSoft,
   },
   text: { ...typography.caption, flexShrink: 1, color: colors.successUnlock },
-  name: { fontWeight: typography.overline.fontWeight },
+  name: { ...fontWeight.bold },
 });

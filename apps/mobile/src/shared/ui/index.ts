@@ -19,6 +19,7 @@ export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
 export { DishThumb, type DishThumbProps } from './DishThumb';
 export { FieldLabel, type FieldLabelProps } from './FieldLabel';
+export { useAppFonts } from './useAppFonts';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { Icon, type IconProps } from './icons/Icon';
 export { ICONS, type IconName } from './icons/registry';

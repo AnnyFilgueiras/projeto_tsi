@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, fontWeight, radius, spacing, typography } from '../theme';
 import { Icon } from './icons/Icon';
 import type { IconName } from './icons/registry';
 
@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxs,
     borderRadius: radius.pill,
   },
-  label: { ...typography.overline, fontWeight: typography.button.fontWeight },
+  label: { ...typography.overline, ...fontWeight.semibold },
 });

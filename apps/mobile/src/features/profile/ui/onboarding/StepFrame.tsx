@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
-import { colors, spacing } from '../../../../shared/theme';
+import { borderWidth, colors, spacing } from '../../../../shared/theme';
 import { IconButton, ProgressBar } from '../../../../shared/ui';
 
 export const STEP_COUNT = 3;
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderTopWidth: 1,
+    borderTopWidth: borderWidth.divider,
     borderTopColor: colors.border,
     backgroundColor: colors.background,
   },

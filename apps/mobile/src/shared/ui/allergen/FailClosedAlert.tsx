@@ -1,6 +1,6 @@
 import type { AllergenCode, ClassificationReason } from '@panelada/allergen-rules/rules';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, fontWeight, radius, spacing, typography } from '../../theme';
 import { Icon } from '../icons/Icon';
 import { FAIL_CLOSED_TITLE, failClosedReasonText } from './copy';
 
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   },
   compact: { paddingHorizontal: spacing.md - spacing.xs, paddingVertical: spacing.sm },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { ...typography.body, flex: 1, color: colors.onAllergenDanger, fontWeight: '800' },
-  compactTitle: { ...typography.overline, fontWeight: '800' },
+  title: { ...typography.body, flex: 1, color: colors.onAllergenDanger, ...fontWeight.bold },
+  compactTitle: { ...typography.overline, ...fontWeight.bold },
   body: { ...typography.caption, color: colors.onAllergenDanger },
 });

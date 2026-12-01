@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, fontWeight, radius, spacing, typography } from '../../theme';
 import { Icon } from '../icons/Icon';
 import { SCOPE_BANNER_TEXT } from './copy';
 
@@ -29,6 +29,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.allergenWarningSoft,
   },
   compact: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  text: { ...typography.caption, flex: 1, color: colors.allergenWarning, fontWeight: '500' },
-  compactText: { ...typography.overline, fontWeight: '500' },
+  text: { ...typography.caption, flex: 1, color: colors.allergenWarning, ...fontWeight.semibold },
+  compactText: { ...typography.overline, ...fontWeight.semibold },
 });

@@ -1,9 +1,9 @@
 /**
  * Semantic design tokens (UX-02 palette, docs/fase3/ux-onda1a.md §1.2).
  *
- * Components and screens read every color, spacing, radius, font size and shadow from here; no
- * literal values in `shared/ui` or feature UI. The `allergen*` colors carry food-safety meaning
- * (A06) and must never be reused for anything else.
+ * Components and screens read every color, spacing, radius, border width, font and shadow from
+ * here; no literal values in `shared/ui` or feature UI (enforced by ESLint, UX-02T2 #153). The
+ * `allergen*` colors carry food-safety meaning (A06) and must never be reused for anything else.
  *
  * Every text/background and control/background pair the UI draws is listed in
  * `test/shared/theme-contrast.test.ts` and must keep WCAG 1.4.3 (4.5:1 text) or 1.4.11 (3:1
@@ -76,19 +76,45 @@ export const illustration = {
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
+// `md` (14): corner of cards, buttons, notices and sheets. Badges, chips and hints use `pill`.
+export const radius = { sm: 8, md: 14, pill: 999 } as const;
+
+// `regular`: outline of secondary buttons, cards, chips and inputs. `divider`: section rules.
+export const borderWidth = { divider: 1, regular: 1.5 } as const;
+
+/**
+ * Nunito family names, as registered by `useAppFonts` (UX-02T2). Each weight is its own file and
+ * its own family: Android ignores `fontWeight` on a custom font.
+ */
+export const fontFamily = {
+  regular: 'Nunito_400Regular',
+  semibold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+} as const;
+
+/**
+ * The only way to set a text weight: the weight comes from the family file alone. Never add a
+ * numeric `fontWeight` next to it (lint-enforced): expo-font registers every family as the
+ * "normal" style, so on Android `fontWeight >= 700` asks for a missing bold variant and renders
+ * the system font instead. If Nunito fails to load, text falls back to the system regular weight.
+ */
+export const fontWeight = {
+  regular: { fontFamily: fontFamily.regular },
+  semibold: { fontFamily: fontFamily.semibold },
+  bold: { fontFamily: fontFamily.bold },
+} as const;
 
 // §1.6 type floor: nothing below 12 sp, body text 16 sp, secondary text 14 sp (theme-contrast test).
 export const typography = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
-  subtitle: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  // Current recipe step, readable from the kitchen counter (A04).
-  stepBody: { fontSize: 22, lineHeight: 32, fontWeight: '500' },
-  caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  overline: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  button: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
+  display: { fontSize: 28, lineHeight: 34, ...fontWeight.bold },
+  title: { fontSize: 22, lineHeight: 28, ...fontWeight.bold },
+  subtitle: { fontSize: 18, lineHeight: 24, ...fontWeight.semibold },
+  body: { fontSize: 16, lineHeight: 24, ...fontWeight.regular },
+  // Current recipe step, readable from the kitchen counter (A04). Semibold: the app loads no 500.
+  stepBody: { fontSize: 22, lineHeight: 32, ...fontWeight.semibold },
+  caption: { fontSize: 14, lineHeight: 20, ...fontWeight.regular },
+  overline: { fontSize: 12, lineHeight: 16, ...fontWeight.bold },
+  button: { fontSize: 16, lineHeight: 20, ...fontWeight.semibold },
 } as const;
 
 // Android reads `elevation`; iOS reads the shadow* keys.

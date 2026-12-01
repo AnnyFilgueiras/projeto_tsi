@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatLastSync } from '../format';
-import { colors, spacing, typography } from '../theme';
+import { colors, fontWeight, spacing, typography } from '../theme';
 import { Icon } from './icons/Icon';
 
 export interface LastSyncProps {
@@ -20,5 +20,5 @@ export function LastSync({ syncedAt }: LastSyncProps) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  text: { ...typography.overline, flexShrink: 1, color: colors.textMuted, fontWeight: '400' },
+  text: { ...typography.overline, flexShrink: 1, color: colors.textMuted, ...fontWeight.regular },
 });

@@ -1,5 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, elevation, radius, spacing, typography } from '../../../../shared/theme';
+import {
+  colors,
+  elevation,
+  fontWeight,
+  radius,
+  spacing,
+  typography,
+} from '../../../../shared/theme';
 import { BadgeIcon, ProgressBar } from '../../../../shared/ui';
 import type { BadgeView } from '../../domain/progress-model';
 import { COLLECTION_COPY } from './copy';
@@ -90,7 +97,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: spacing.xxs },
   name: {
     ...typography.body,
-    fontWeight: typography.subtitle.fontWeight,
+    ...fontWeight.semibold,
     color: colors.textPrimary,
   },
   meta: { ...typography.caption, color: colors.textSecondary },

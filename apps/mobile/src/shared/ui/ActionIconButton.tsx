@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet } from 'react-native';
-import { colors, radius, touchTarget } from '../theme';
+import { borderWidth, colors, radius, touchTarget } from '../theme';
 import { Icon } from './icons/Icon';
 import type { IconName } from './icons/registry';
 
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
   secondary: {
     backgroundColor: colors.surface,
-    borderWidth: 2,
+    borderWidth: borderWidth.regular,
     borderColor: colors.primaryOutline,
   },
   // Same disabled pairs as Button (§1.2).

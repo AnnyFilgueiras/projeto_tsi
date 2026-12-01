@@ -1,5 +1,5 @@
 import { StyleSheet, TextInput, View } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import { borderWidth, colors, radius, spacing, touchTarget, typography } from '../theme';
 import { Icon } from './icons/Icon';
 
 export interface SearchFieldProps {
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.min,
     paddingHorizontal: spacing.md - spacing.xs,
     borderRadius: radius.sm,
-    borderWidth: 1.5,
+    borderWidth: borderWidth.regular,
     borderColor: colors.control,
     backgroundColor: colors.surface,
   },

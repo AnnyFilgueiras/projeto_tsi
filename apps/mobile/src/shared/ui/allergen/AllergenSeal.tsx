@@ -1,6 +1,6 @@
 import type { AllergenState } from '@panelada/allergen-rules/rules';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../../theme';
+import { colors, fontWeight, radius, spacing, touchTarget, typography } from '../../theme';
 import { Icon } from '../icons/Icon';
 import type { IconName } from '../icons/registry';
 import { SEAL_LABELS, sealAccessibilityLabel } from './copy';
@@ -78,5 +78,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   compact: { minWidth: SEAL_HEIGHT, paddingHorizontal: spacing.xs, justifyContent: 'center' },
-  label: { ...typography.caption, fontWeight: typography.overline.fontWeight },
+  label: { ...typography.caption, ...fontWeight.bold },
 });

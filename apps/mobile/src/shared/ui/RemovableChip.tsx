@@ -1,5 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import {
+  borderWidth,
+  colors,
+  fontWeight,
+  radius,
+  spacing,
+  touchTarget,
+  typography,
+} from '../theme';
 import { IconButton } from './IconButton';
 
 export interface RemovableChipProps {
@@ -36,13 +44,13 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.min,
     paddingLeft: spacing.md,
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: borderWidth.regular,
     borderColor: colors.primaryOutline,
     backgroundColor: colors.primarySoft,
   },
   label: {
     ...typography.caption,
     color: colors.primary,
-    fontWeight: typography.button.fontWeight,
+    ...fontWeight.semibold,
   },
 });

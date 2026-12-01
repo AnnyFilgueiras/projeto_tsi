@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, elevation, radius, spacing, typography } from '../../../../shared/theme';
+import {
+  colors,
+  elevation,
+  fontWeight,
+  radius,
+  spacing,
+  typography,
+} from '../../../../shared/theme';
 import { Icon, ProgressBar } from '../../../../shared/ui';
 import type { CuisineCollection, CuisineDish } from '../../domain/progress-model';
 import { COLLECTION_COPY } from './copy';
@@ -166,7 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   dishName: { ...typography.overline, color: colors.textPrimary },
-  pendingName: { color: colors.textSecondary, fontWeight: typography.caption.fontWeight },
+  pendingName: { color: colors.textSecondary, ...fontWeight.regular },
   score: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   scoreText: { ...typography.overline, color: colors.textSecondary },
 });
