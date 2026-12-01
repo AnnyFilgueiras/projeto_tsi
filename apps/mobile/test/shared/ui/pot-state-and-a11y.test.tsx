@@ -179,4 +179,24 @@ describe('PotStateView', () => {
     await settle();
     expect(screen.getByRole('button', { name: 'Abrindo…' })).toBeDisabled();
   });
+
+  it('offers an optional outlined second action', async () => {
+    mockReduceMotion(true);
+    const onSecondaryAction = jest.fn();
+    render(
+      <PotStateView
+        pot="forgotten"
+        title="Sua coleção começa no primeiro prato avaliado."
+        message=""
+        actionLabel="Descobrir pratos"
+        onAction={jest.fn()}
+        secondaryActionLabel="Ir para a Cozinha"
+        onSecondaryAction={onSecondaryAction}
+      />,
+    );
+    await settle();
+    fireEvent.press(screen.getByRole('button', { name: 'Ir para a Cozinha' }));
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
 });

@@ -11,11 +11,15 @@ export interface PotStateViewProps {
   /** Small label above the title, e.g. `POT_COPY.burntOverline`. */
   readonly overline?: string;
   readonly title: string;
+  /** Empty string = title only (the Collection's empty state is one sentence). */
   readonly message: string;
-  /** One constructive CTA (§1.5); while `busyLabel` is set it shows that label instead. */
+  /** The constructive CTA (§1.5); while `busyLabel` is set it shows that label instead. */
   readonly actionLabel: string;
   readonly onAction: () => void;
   readonly busyLabel?: string;
+  /** Optional second way out, drawn as an outlined button (e.g. "Ir para a Cozinha"). */
+  readonly secondaryActionLabel?: string;
+  readonly onSecondaryAction?: () => void;
   /** Error screens: overline in `danger` and the text announced as soon as it appears. */
   readonly alert?: boolean;
   readonly testID?: string;
@@ -33,6 +37,8 @@ export function PotStateView({
   actionLabel,
   onAction,
   busyLabel,
+  secondaryActionLabel,
+  onSecondaryAction,
   alert = false,
   testID,
 }: PotStateViewProps) {
@@ -54,9 +60,17 @@ export function PotStateView({
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
-        <Text style={styles.message}>{message}</Text>
+        {message ? <Text style={styles.message}>{message}</Text> : null}
       </View>
       <Button label={actionLabel} size="lg" loadingLabel={busyLabel} onPress={onAction} />
+      {secondaryActionLabel && onSecondaryAction ? (
+        <Button
+          label={secondaryActionLabel}
+          size="lg"
+          variant="secondary"
+          onPress={onSecondaryAction}
+        />
+      ) : null}
     </View>
   );
 }

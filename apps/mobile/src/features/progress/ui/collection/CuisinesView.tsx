@@ -8,26 +8,30 @@ import {
   spacing,
   typography,
 } from '../../../../shared/theme';
-import { Icon, ProgressBar } from '../../../../shared/ui';
+import { CuisineFlag, Icon, ProgressBar } from '../../../../shared/ui';
 import type { CuisineCollection, CuisineDish } from '../../domain/progress-model';
+import { ChainStrip } from './ChainStrip';
 import { COLLECTION_COPY } from './copy';
+import { DishTile } from './DishTile';
 
 export interface CuisinesViewProps {
   readonly cuisines: readonly CuisineCollection[];
 }
 
-const TILE_SIZE = 64;
+const toggled = (set: ReadonlySet<string>, key: string) => {
+  const next = new Set(set);
+  if (!next.delete(key)) next.add(key);
+  return next;
+};
 
-/** US14 / RN07: one card per cuisine; tapping it expands the dish grid. */
+/**
+ * US14 / RN07: one card per cuisine with its flag; tapping it opens the evolution trails and the
+ * other dishes. Cuisines start closed and trails start open (the prototype's open Italiana and
+ * closed trail are only a demonstration).
+ */
 export function CuisinesView({ cuisines }: CuisinesViewProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-
-  const toggle = (cuisineId: string) =>
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (!next.delete(cuisineId)) next.add(cuisineId);
-      return next;
-    });
+  const [closedChains, setClosedChains] = useState<ReadonlySet<string>>(new Set());
 
   return (
     <View style={styles.list}>
@@ -36,7 +40,9 @@ export function CuisinesView({ cuisines }: CuisinesViewProps) {
           key={cuisine.cuisineId}
           cuisine={cuisine}
           expanded={expanded.has(cuisine.cuisineId)}
-          onToggle={() => toggle(cuisine.cuisineId)}
+          onToggle={() => setExpanded((current) => toggled(current, cuisine.cuisineId))}
+          closedChains={closedChains}
+          onToggleChain={(rootDishId) => setClosedChains((current) => toggled(current, rootDishId))}
         />
       ))}
     </View>
@@ -47,93 +53,108 @@ function CuisineCard({
   cuisine,
   expanded,
   onToggle,
+  closedChains,
+  onToggleChain,
 }: {
   cuisine: CuisineCollection;
   expanded: boolean;
   onToggle: () => void;
+  closedChains: ReadonlySet<string>;
+  onToggleChain: (rootDishId: string) => void;
 }) {
-  const label = COLLECTION_COPY.cuisineA11y(
-    cuisine.name,
-    cuisine.completedDishes,
-    cuisine.totalDishes,
-    cuisine.missingDishes,
-  );
+  const started = cuisine.completedDishes > 0;
   return (
     <View style={styles.card} testID={`cuisine-${cuisine.cuisineId}`}>
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint={expanded ? COLLECTION_COPY.collapse : COLLECTION_COPY.expand}
+        accessibilityLabel={COLLECTION_COPY.cuisineA11y(
+          cuisine.name,
+          cuisine.completedDishes,
+          cuisine.totalDishes,
+        )}
         accessibilityState={{ expanded }}
         style={styles.header}
       >
         <View style={styles.titleRow}>
-          <Text style={styles.name} numberOfLines={1}>
-            {cuisine.name}
-          </Text>
-          <Text style={styles.meta}>
-            {cuisine.missingDishes === 0
-              ? COLLECTION_COPY.complete
-              : COLLECTION_COPY.missing(cuisine.missingDishes)}
-          </Text>
+          <CuisineFlag cuisineId={cuisine.cuisineId} />
+          {/* Not started yet: the name steps back so the started ones lead the list. */}
+          <Text style={[styles.name, !started && styles.idleName]}>{cuisine.name}</Text>
+          {cuisine.missingDishes === 0 ? (
+            <View style={styles.complete}>
+              <Icon name="check" size={14} color={colors.primary} />
+              <Text style={[styles.meta, styles.completeText]}>{COLLECTION_COPY.complete}</Text>
+            </View>
+          ) : (
+            <Text style={styles.meta}>{COLLECTION_COPY.missing(cuisine.missingDishes)}</Text>
+          )}
           {/* `back` is the only chevron glyph: turned down when closed, up when open. */}
           <View style={expanded ? styles.chevronUp : styles.chevronDown}>
             <Icon name="back" size={16} color={colors.textSecondary} />
           </View>
         </View>
-        <ProgressBar value={cuisine.percent / 100} accessibilityLabel={label} />
+        {/* The button label already says "1 de 3 pratos"; the bar would only repeat it. */}
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <ProgressBar value={cuisine.percent / 100} accessibilityLabel={cuisine.name} />
+        </View>
       </Pressable>
 
       {expanded ? (
-        <View style={styles.grid}>
-          {cuisine.dishes.map((dish) => (
-            <DishTile key={dish.dishId} dish={dish} />
-          ))}
-        </View>
+        <CuisineDishes
+          cuisine={cuisine}
+          closedChains={closedChains}
+          onToggleChain={onToggleChain}
+        />
       ) : null}
     </View>
   );
 }
 
-// Tiles do not navigate: opening a recipe that was never downloaded belongs to the Kitchen flow.
-function DishTile({ dish }: { dish: CuisineDish }) {
-  const done = dish.completed && dish.stars !== null;
-  const name = dish.name ?? COLLECTION_COPY.mysteryDish;
+function CuisineDishes({
+  cuisine,
+  closedChains,
+  onToggleChain,
+}: {
+  cuisine: CuisineCollection;
+  closedChains: ReadonlySet<string>;
+  onToggleChain: (rootDishId: string) => void;
+}) {
+  const byId = new Map(cuisine.dishes.map((dish) => [dish.dishId, dish]));
+  const inChain = new Set(cuisine.chains.flatMap((chain) => chain.dishIds));
+  const others = cuisine.dishes.filter((dish) => !inChain.has(dish.dishId));
+  const numbered = cuisine.chains.length > 1;
+
   return (
-    <View
-      style={styles.tile}
-      accessible
-      accessibilityLabel={
-        dish.name === null
-          ? COLLECTION_COPY.mysteryDishA11y
-          : done
-            ? COLLECTION_COPY.dishDoneA11y(dish.name, dish.stars ?? 0)
-            : COLLECTION_COPY.dishPendingA11y(dish.name)
-      }
-      testID={`dish-tile-${dish.dishId}`}
-    >
-      <View style={[styles.art, done ? styles.artDone : styles.artPending]}>
-        <Icon
-          name={dish.name === null ? 'question' : 'dish-placeholder'}
-          size={28}
-          color={done ? colors.primary : colors.textSecondary}
-        />
-        {done ? (
-          <View style={styles.check}>
-            <Icon name="check" size={12} color={colors.onPrimary} />
-          </View>
-        ) : null}
+    <View style={styles.body}>
+      {cuisine.chains.map((chain, index) => {
+        const dishes = chain.dishIds.flatMap((id) => byId.get(id) ?? []);
+        return (
+          <ChainStrip
+            key={chain.rootDishId}
+            dishes={dishes}
+            title={
+              numbered ? COLLECTION_COPY.numberedChain(index + 1) : COLLECTION_COPY.singleChain
+            }
+            baseName={numbered ? (dishes[0]?.name ?? COLLECTION_COPY.mysteryDish) : undefined}
+            expanded={!closedChains.has(chain.rootDishId)}
+            onToggle={() => onToggleChain(chain.rootDishId)}
+          />
+        );
+      })}
+      {others.length > 0 ? <DishGrid dishes={others} labeled={cuisine.chains.length > 0} /> : null}
+    </View>
+  );
+}
+
+function DishGrid({ dishes, labeled }: { dishes: readonly CuisineDish[]; labeled: boolean }) {
+  return (
+    <View style={styles.others}>
+      {labeled ? <Text style={styles.sublabel}>{COLLECTION_COPY.otherDishes}</Text> : null}
+      <View style={styles.grid}>
+        {dishes.map((dish) => (
+          <DishTile key={dish.dishId} dish={dish} />
+        ))}
       </View>
-      <Text style={[styles.dishName, !done && styles.pendingName]} numberOfLines={2}>
-        {name}
-      </Text>
-      {done ? (
-        <View style={styles.score}>
-          <Icon name="star" size={12} color={colors.primary} />
-          <Text style={styles.scoreText}>{COLLECTION_COPY.stars(dish.stars ?? 0)}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -150,30 +171,14 @@ const styles = StyleSheet.create({
   header: { gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { ...typography.subtitle, color: colors.textPrimary, flex: 1 },
+  idleName: { color: colors.textSecondary, ...fontWeight.regular },
   meta: { ...typography.caption, color: colors.textSecondary },
+  complete: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+  completeText: { color: colors.primary, ...fontWeight.semibold },
   chevronDown: { transform: [{ rotate: '-90deg' }] },
   chevronUp: { transform: [{ rotate: '90deg' }] },
+  body: { gap: spacing.md },
+  others: { gap: spacing.sm },
+  sublabel: { ...typography.overline, color: colors.textSecondary, letterSpacing: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  tile: { width: TILE_SIZE, gap: spacing.xs },
-  art: {
-    width: TILE_SIZE,
-    height: TILE_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-  },
-  artDone: { backgroundColor: colors.primarySoft },
-  artPending: { backgroundColor: colors.surfaceAlt },
-  check: {
-    position: 'absolute',
-    top: -spacing.xs,
-    right: -spacing.xs,
-    padding: spacing.xxs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
-  dishName: { ...typography.overline, color: colors.textPrimary },
-  pendingName: { color: colors.textSecondary, ...fontWeight.regular },
-  score: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  scoreText: { ...typography.overline, color: colors.textSecondary },
 });

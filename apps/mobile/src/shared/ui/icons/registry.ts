@@ -15,6 +15,7 @@ import InfoSvg from '../../assets/icons/info.svg';
 import LockSvg from '../../assets/icons/lock.svg';
 import MinusSvg from '../../assets/icons/minus.svg';
 import OfflineSvg from '../../assets/icons/offline.svg';
+import PenSvg from '../../assets/icons/pen.svg';
 import PlusSvg from '../../assets/icons/plus.svg';
 import QuestionSvg from '../../assets/icons/question.svg';
 import RetrySvg from '../../assets/icons/retry.svg';
@@ -46,6 +47,7 @@ export const ICONS = {
   lock: LockSvg,
   minus: MinusSvg,
   offline: OfflineSvg,
+  pen: PenSvg,
   plus: PlusSvg,
   question: QuestionSvg,
   retry: RetrySvg,

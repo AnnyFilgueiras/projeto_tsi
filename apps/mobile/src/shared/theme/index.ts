@@ -76,6 +76,9 @@ export const illustration = {
   cobweb: '#8C8370',
   spider: '#3A3329',
   dust: '#A39A7E',
+  // Badge medal of the Collection (06-colecao.html): the pot's yellow with a darker gold rim.
+  medal: '#FFCA26',
+  medalRim: '#E8AE00',
 } as const;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
