@@ -40,6 +40,11 @@ import {
   type ProblemFieldError,
 } from './shared/problem.js';
 import {
+  mapZodIssueCodeToMessage,
+  sanitizeInstancePath,
+  sanitizeValidationFieldPath,
+} from './shared/zod-validation.js';
+import {
   createFieldCipher,
   EnvOrFileKeyProvider,
   type KeyProvider,
@@ -93,17 +98,22 @@ function resolveJwtSecret(explicitSecret?: string): string {
 }
 
 function extractValidationErrors(error: FastifyError): ProblemFieldError[] {
+  const fallbackContext = error.validationContext ?? 'body';
+
   if (hasZodFastifySchemaValidationErrors(error)) {
     return error.validation.map((item) => ({
-      field: item.instancePath.replace(/^\//, '').replace(/\//g, '.') || 'body',
-      message: item.message ?? 'Valor inválido.',
+      // Use the raw Zod path array instead of splitting instancePath so slash-containing
+      // dynamic keys cannot slip past per-segment sanitization (A13).
+      field: sanitizeValidationFieldPath(item.params.issue.path, fallbackContext),
+      // A13 / A05: Map by Zod issue code so raw client input is never echoed in 400 responses.
+      message: mapZodIssueCodeToMessage(item.keyword),
     }));
   }
 
   if (Array.isArray(error.validation)) {
     return error.validation.map((item) => ({
-      field: item.instancePath.replace(/^\//, '').replace(/\//g, '.') || 'body',
-      message: item.message ?? 'Valor inválido.',
+      field: sanitizeInstancePath(item.instancePath ?? '', fallbackContext),
+      message: 'Valor inválido.',
     }));
   }
 

@@ -8,6 +8,10 @@ import {
   unauthenticatedProblem,
   validationProblem,
 } from '../../../shared/problem.js';
+import {
+  mapZodIssueCodeToMessage,
+  sanitizeValidationFieldPath,
+} from '../../../shared/zod-validation.js';
 import type { DownloadSetBuilder } from './download-set-builder.js';
 import type { SyncService } from './sync-service.js';
 
@@ -71,10 +75,10 @@ export function registerSyncRoutes(app: FastifyInstance, deps: SyncRoutesDeps): 
       for (let index = 0; index < rawOperations.length; index += 1) {
         const parsed = operationEnvelopeSchema.safeParse(rawOperations[index]);
         if (!parsed.success) {
-          // A13 / A05: Report only field paths, never raw operation payloads that may carry restrictions.
+          // A13 / A05: Report only sanitized field paths and static messages, never raw operation payloads.
           const errors = parsed.error.issues.map((issue) => ({
-            field: ['operations', String(index), ...issue.path.map(String)].join('.'),
-            message: issue.message,
+            field: sanitizeValidationFieldPath(['operations', index, ...issue.path], 'body'),
+            message: mapZodIssueCodeToMessage(issue.code),
           }));
           throw new ProblemError(
             validationProblem('Uma ou mais operações do lote possuem formato inválido.', errors),
