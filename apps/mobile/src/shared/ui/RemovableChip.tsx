@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryOutline,
     backgroundColor: colors.primarySoft,
   },
   label: {

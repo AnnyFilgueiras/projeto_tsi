@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   circle: {
     borderRadius: radius.pill,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.control,
     backgroundColor: colors.surface,
   },
   value: {

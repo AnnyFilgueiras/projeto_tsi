@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-// ux-onda1a.md §1.6 has three motion bands (decided in UX-02, #69; PANELA.md §8).
+// Three time bands from §1.6 (UX-02, #135). Every animation also honors `useReducedMotion`, which
+// replaces it with a still pose.
 
-/** Interface transitions: sheets, tabs, buttons, progress bars. */
+/** Interface transition ceiling: sheets, tab changes, buttons, progress bars. */
 export const MOTION_DURATION_MS = 300;
 
-/** Response to a tap: card and flag flights, recipe step bar advance. */
+/** Feedback ceiling: motion that answers a tap (a card flying to the Cozinha tab, a step bar). */
 export const MOTION_FEEDBACK_MS = 500;
 
 /**
- * Ceiling for ambient loops (pot breathing, steam, burnt-pot smoke, badge shine). Anything that
- * moves on its own must stop within ~5 s (WCAG 2.2.2); only loading may loop while it lasts.
+ * Ambient ceiling: decorative loops (pot steam, medal shine) must stop on their own by then so
+ * nothing moves forever without a pause control (WCAG 2.2.2). Only loading indicators may loop.
  */
 export const MOTION_AMBIENT_MAX_MS = 5000;
 

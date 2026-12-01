@@ -69,20 +69,24 @@ Formato **diretamente compatível com `StyleSheet`** (hex, números em dp, `font
 ```ts
 // Destino: apps/mobile/src/shared/theme/index.ts (substituído em MVP-04E #43)
 export const colors = {
-  // Superfícies
-  background: '#FAF7F2', // fundo das telas (papel culinário, quente)
-  surface: '#FFFFFF', // cards, folhas, modais
-  surfaceAlt: '#F3EDE4', // blocos secundários, skeleton, chips inativos
-  border: '#E3DCD1',
-  // Marca e ações
-  primary: '#B4441F', // CTA primário (terracota)
-  onPrimary: '#FFFFFF',
-  primarySoft: '#FBE9E1', // fundo de chip selecionado / destaque leve
+  // Superfícies (creme — paleta UX-02, #135)
+  background: '#F3E8CC', // fundo das telas
+  surface: '#FBF5E4', // cards, folhas, modais, campos
+  surfaceAlt: '#E6D7B0', // trilhos, skeleton, estados pressionado/desabilitado
+  border: '#E6D7B0', // divisores decorativos (nunca a única borda de um controle)
+  control: '#8C8370', // contorno de campo, checkbox e chip ocioso (WCAG 1.4.11)
+  // Marca e ações (verde)
+  primary: '#19532B', // CTA primário
+  onPrimary: '#F3E8CC',
+  primaryOutline: '#5A805B', // contorno do botão secundário (texto segue `primary`)
+  primarySoft: '#E4E5B5', // chip selecionado / destaque leve (lima suave)
+  accent: '#9ABC04', // lima: contador, ponto atual — sempre com contorno `primary`
+  onAccent: '#0E3519',
   // Texto
-  textPrimary: '#1F2937',
-  textSecondary: '#4B5563',
-  textMuted: '#6B7280', // metadados (≥ 4,5:1 sobre background)
-  // Segurança alimentar (A06) — nunca reutilizar para outro significado
+  textPrimary: '#1F2A1F',
+  textSecondary: '#4F5745',
+  textMuted: '#4F5745', // igual a textSecondary (não há mais tom de texto mais fraco)
+  // Segurança alimentar (A06) — nunca reutilizar para outro significado; sem mudança na UX-02
   allergenSafe: '#166534', // selo "Verificado"
   allergenSafeSoft: '#DCFCE7',
   allergenWarning: '#92400E', // selo "Declarado pela fonte" + banner RN16
@@ -90,14 +94,14 @@ export const colors = {
   allergenDanger: '#B91C1C', // "Compatibilidade não confirmada" / "Não verificado"
   allergenDangerSoft: '#FEE2E2',
   onAllergenDanger: '#FFFFFF',
-  // Estado de rede / sincronização (ADR-008)
-  offlineBanner: '#E2E8F0',
-  onOfflineBanner: '#1E293B',
-  // Recompensas (ADR-016) — desbloqueios e badges
-  successUnlock: '#6D28D9',
-  successUnlockSoft: '#EDE9FE',
-  progress: '#B4441F', // barras de % da culinária (mesma família do primary)
-  danger: '#B91C1C', // erros técnicos genéricos (não alimentares)
+  // Estado de rede / sincronização (ADR-008) — "aviso escuro"
+  offlineBanner: '#1F2A1F',
+  onOfflineBanner: '#F3E8CC',
+  // Recompensas (ADR-016) — desbloqueios e badges (laranja-queimado)
+  successUnlock: '#B23E0A',
+  successUnlockSoft: '#FDDCC4',
+  progress: '#19532B', // barras de % da culinária
+  danger: '#B8231A', // erros técnicos genéricos (não alimentares)
 } as const;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
@@ -125,27 +129,33 @@ export const elevation = {
 export const touchTarget = { min: 48, comfortable: 56 } as const; // dp — §1.6
 ```
 
-**Contraste verificado (WCAG 2.1, texto normal exige ≥ 4,5:1):**
+**Contraste verificado (WCAG 2.1: texto ≥ 4,5:1 — 1.4.3; contorno de controle ≥ 3:1 — 1.4.11).** A lista completa de pares vive em `apps/mobile/test/shared/theme-contrast.test.ts`, que reprova o build se um par cair abaixo do mínimo. Principais:
 
-| Texto / primeiro plano | Fundo | Razão | Uso |
+| Primeiro plano | Fundo | Razão | Uso |
 |---|---|---|---|
-| `textPrimary` `#1F2937` | `background` `#FAF7F2` | 13,7:1 | texto principal |
-| `textSecondary` `#4B5563` | `background` | 7,1:1 | descrições |
-| `textMuted` `#6B7280` | `background` | 4,5:1 | metadados (mínimo AA) |
-| `textMuted` `#6B7280` | `surface` `#FFFFFF` | 4,8:1 | metadados em card |
-| `onPrimary` `#FFFFFF` | `primary` `#B4441F` | 5,5:1 | CTA primário |
-| `primary` `#B4441F` | `surface` | 5,5:1 | links, botões secundários |
-| `primary` `#B4441F` | `primarySoft` `#FBE9E1` | 4,7:1 | chip selecionado |
-| `allergenSafe` `#166534` | `allergenSafeSoft` `#DCFCE7` | 6,5:1 | selo Verificado |
-| `allergenWarning` `#92400E` | `allergenWarningSoft` `#FEF3C7` | 6,4:1 | selo Declarado / banner RN16 |
-| `allergenDanger` `#B91C1C` | `allergenDangerSoft` `#FEE2E2` | 5,3:1 | selo Não verificado |
+| `textPrimary` `#1F2A1F` | `background` `#F3E8CC` | 12,2:1 | texto principal |
+| `textPrimary` | `surface` `#FBF5E4` | 13,7:1 | texto em card |
+| `textSecondary` / `textMuted` `#4F5745` | `background` | 6,2:1 | descrições e metadados |
+| `textSecondary` / `textMuted` | `surfaceAlt` `#E6D7B0` | 5,3:1 | texto em bloco secundário / desabilitado |
+| `onPrimary` `#F3E8CC` | `primary` `#19532B` | 7,5:1 | CTA primário |
+| `primary` | `background` | 7,5:1 | links, texto de botão secundário |
+| `primary` | `primarySoft` `#E4E5B5` | 7,0:1 | chip selecionado |
+| `onAccent` `#0E3519` | `accent` `#9ABC04` | 6,2:1 | contador, ponto atual |
+| `control` `#8C8370` | `surface` / `background` | 3,5:1 / 3,1:1 | contorno de campo, checkbox, chip |
+| `primaryOutline` `#5A805B` | `background` | 3,7:1 | contorno do botão secundário |
+| `progress` `#19532B` | `surfaceAlt` | 6,4:1 | barra de progresso |
+| `danger` `#B8231A` | `background` / `surface` | 5,2:1 / 5,9:1 | erro técnico |
+| `onOfflineBanner` `#F3E8CC` | `offlineBanner` `#1F2A1F` | 12,2:1 | faixa sem rede / `lastSyncAt` |
+| `successUnlock` `#B23E0A` | `successUnlockSoft` `#FDDCC4` | 4,5:1 | evolução / badge |
+| `onPrimary` | `successUnlock` | 4,8:1 | botão de desbloqueio |
+| `allergenSafe` `#166534` | `allergenSafeSoft` `#DCFCE7` / `background` | 6,5:1 / 5,9:1 | selo Verificado |
+| `allergenWarning` `#92400E` | `allergenWarningSoft` `#FEF3C7` / `background` | 6,4:1 / 5,8:1 | selo Declarado / banner RN16 |
+| `allergenDanger` `#B91C1C` | `allergenDangerSoft` `#FEE2E2` / `background` | 5,3:1 / 5,3:1 | selo Não verificado |
 | `onAllergenDanger` `#FFFFFF` | `allergenDanger` | 6,5:1 | alerta fail-closed |
-| `onOfflineBanner` `#1E293B` | `offlineBanner` `#E2E8F0` | 11,9:1 | faixa sem rede / `lastSyncAt` |
-| `successUnlock` `#6D28D9` | `successUnlockSoft` `#EDE9FE` | 6,0:1 | evolução / badge |
 
-> **Par proibido:** `textMuted` sobre `surfaceAlt` (4,15:1 — reprova AA); em blocos `surfaceAlt` use `textSecondary`.
+> **Pares proibidos (fixados no teste):** `control` sobre `surfaceAlt` (2,6:1) e `danger` sobre `surfaceAlt` (4,47:1). Contorno de controle e texto de erro só ficam sobre `surface` ou `background`.
 >
-> Os valores acima foram calculados pela fórmula de luminância relativa da WCAG (script descartável executado na revisão desta issue). Se `UX-02` mudar a paleta, recalcule a tabela.
+> **Piso de tipografia (§1.6):** nenhum estilo abaixo de 12 sp; corpo em 16 sp e texto secundário em 14 sp. O mesmo teste cobre a escala.
 
 **No protótipo**, os mesmos tokens existem como CSS *custom properties* (`--color-surface`, `--color-allergen-danger`, `--space-md`, `--radius-md` …), com correspondência 1:1 de nome (camelCase → kebab-case).
 

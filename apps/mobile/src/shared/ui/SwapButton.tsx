@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.control,
     backgroundColor: colors.surface,
   },
   pressed: { backgroundColor: colors.surfaceAlt },
