@@ -15,6 +15,14 @@ export interface RoutineItemView extends RoutineItemRecord {
   readonly planId: string;
   /** Resolved from `catalog_index_local` / `recipes_local` so reminders and UI never cross-import features (A1). */
   readonly dishName: string;
+  /** Local cached photo URI resolved from `recipes_local` or `candidates_local`; `null` when unavailable. */
+  readonly photoUri?: string | null;
+}
+
+export interface PlanCandidate {
+  readonly dishId: string;
+  readonly name: string;
+  readonly photoUri: string | null;
 }
 
 export interface RoutinePlanView {
