@@ -344,6 +344,23 @@ describe('ProfileScreen (US09, RN09, RN10, #78, UX-02 #143)', () => {
     });
   });
 
+  it('shows the "Lembretes" row with its summary and opens the Reminders screen', async () => {
+    const { props } = fakeProfile();
+    const onOpenReminders = jest.fn();
+    render(
+      <ProfileScreen
+        {...props}
+        reminderSummary="No dia, 09:00"
+        onOpenReminders={onOpenReminders}
+      />,
+    );
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Lembretes, No dia, 09:00' }));
+
+    expect(screen.getByText('No dia, 09:00')).toBeTruthy();
+    expect(onOpenReminders).toHaveBeenCalledTimes(1);
+  });
+
   describe('screen reader focus (WCAG 2.4.3)', () => {
     /** Host node the last focus event went to, read as its accessible name. */
     function lastFocused(focus: jest.SpyInstance) {

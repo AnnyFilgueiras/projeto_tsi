@@ -16,6 +16,11 @@ export function createFakeReminders(): FakeReminders {
       return { status: 'disabled' };
     },
     requestPermission: async () => false,
+    hasPermission: async () => false,
+    readSettings: async () => ({ active: false, frequency: ['on_day'], time: '09:00' }),
+    readSummary: async () => 'Desligados',
+    save: async () => ({ status: 'saved' }),
+    openSettings: () => undefined,
     onNotificationOpened: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

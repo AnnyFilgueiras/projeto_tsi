@@ -1,5 +1,6 @@
-import type { LocalDatabase } from '../../../core/local-db/local-database';
+import type { LocalDatabase, SqlExecutor } from '../../../core/local-db/local-database';
 import type { components } from '../../../core/network/openapi.generated';
+import type { ClientOperation } from '../../../core/sync/operation-enqueuer';
 
 type RemindersPayload = components['schemas']['RemindersPayload'];
 
@@ -44,6 +45,28 @@ export function createReminderConfigReader(db: LocalDatabase): {
     },
   };
 }
+
+type Projector = (tx: SqlExecutor, operation: ClientOperation) => Promise<void>;
+
+/**
+ * Local effect of a confirmed `reminders.set` on `profile_local.reminders` (P04). The enqueuer
+ * runs it inside its transaction only after the server confirms (ADR-008 Stage 1), so an offline
+ * or rejected save never changes what the scheduler reads.
+ *
+ * Shaped like core/sync's LocalOperationProjectors without importing it (A4); the composition
+ * root registers it by operation type (A8).
+ */
+export const remindersProjectors: { readonly 'reminders.set': Projector } = {
+  'reminders.set': async (tx, operation) => {
+    if (operation.type !== 'reminders.set') return;
+    // Upsert: before the first download set or onboarding write, the single row may not exist.
+    await tx.execute(
+      `INSERT INTO profile_local (id, reminders) VALUES (1, ?)
+       ON CONFLICT (id) DO UPDATE SET reminders = excluded.reminders`,
+      [JSON.stringify(operation.payload)],
+    );
+  },
+};
 
 function isReminderSettings(value: unknown): value is ReminderSettings {
   if (typeof value !== 'object' || value === null) return false;

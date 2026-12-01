@@ -309,6 +309,43 @@ function CuisinePill({ cuisine }: { readonly cuisine: CuisineOption }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Reminders
+
+export interface RemindersCardProps {
+  /** "No dia, 09:00", "Desligados"; null while it loads. Formatted by the reminders feature (A1). */
+  readonly summary: string | null;
+  readonly onOpen: () => void;
+}
+
+const BELL = 40;
+
+/** Entry to the Reminders screen (ux-onda1b §2.1): bell, name, summary and arrow, 56 dp. */
+export function RemindersCard({ summary, onOpen }: RemindersCardProps) {
+  return (
+    <View style={styles.card}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={
+          summary ? `${PROFILE_COPY.reminders}, ${summary}` : PROFILE_COPY.reminders
+        }
+        style={({ pressed }) => [styles.navRow, pressed && styles.navRowPressed]}
+        testID="open-reminders"
+      >
+        <View style={styles.bell}>
+          <Icon name="bell" size={22} color={colors.primary} />
+        </View>
+        <View style={styles.navText}>
+          <Text style={styles.navName}>{PROFILE_COPY.reminders}</Text>
+          {summary ? <Text style={styles.navSummary}>{summary}</Text> : null}
+        </View>
+        <Icon name="chevron-right" size={20} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Shared bits
 
 interface CardActionProps {
@@ -509,4 +546,24 @@ const styles = StyleSheet.create({
   },
   pillText: { ...typography.caption, ...fontWeight.bold, color: colors.textPrimary },
   muted: { ...typography.caption, color: colors.textSecondary },
+
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md - spacing.xs,
+    minHeight: touchTarget.comfortable,
+    borderRadius: radius.sm,
+  },
+  navRowPressed: { opacity: 0.85 },
+  bell: {
+    width: BELL,
+    height: BELL,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  navText: { flex: 1, gap: spacing.xxs },
+  navName: { ...typography.subtitle, ...fontWeight.bold, color: colors.textPrimary },
+  navSummary: { ...typography.caption, ...fontWeight.bold, color: colors.textSecondary },
 });
