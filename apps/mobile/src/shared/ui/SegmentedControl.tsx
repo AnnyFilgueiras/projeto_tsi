@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { colors, elevation, radius, spacing, touchTarget, typography } from '../theme';
+import { colors, elevation, fontWeight, radius, spacing, touchTarget, typography } from '../theme';
 
 export interface SegmentOption {
   readonly key: string;
@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   selected: { backgroundColor: colors.surface, ...elevation.card },
-  label: { ...typography.caption, fontWeight: typography.button.fontWeight },
+  label: { ...typography.caption, ...fontWeight.semibold },
 });

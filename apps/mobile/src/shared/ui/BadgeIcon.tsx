@@ -1,5 +1,5 @@
 import { Image, type ImageSourcePropType, StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '../theme';
+import { borderWidth, colors, radius, spacing } from '../theme';
 import { Icon } from './icons/Icon';
 import type { IconName } from './icons/registry';
 
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
-    borderWidth: 2,
+    borderWidth: borderWidth.regular,
   },
   earned: { backgroundColor: colors.successUnlockSoft, borderColor: colors.successUnlock },
   locked: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },

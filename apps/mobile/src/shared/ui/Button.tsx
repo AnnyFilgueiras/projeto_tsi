@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native';
-import { colors, radius, spacing, touchTarget, typography } from '../theme';
+import { borderWidth, colors, radius, spacing, touchTarget, typography } from '../theme';
 import { Icon } from './icons/Icon';
 import type { IconName } from './icons/registry';
 
@@ -28,7 +28,7 @@ const LOOKS: Readonly<Record<ButtonVariant, Look>> = {
   secondary: {
     container: {
       backgroundColor: colors.surface,
-      borderWidth: 2,
+      borderWidth: borderWidth.regular,
       borderColor: colors.primaryOutline,
     },
     text: { color: colors.primary },
@@ -52,7 +52,11 @@ const DISABLED_LOOKS: Readonly<Record<ButtonVariant, Look>> = {
     text: { color: colors.textSecondary },
   },
   secondary: {
-    container: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border },
+    container: {
+      backgroundColor: colors.surface,
+      borderWidth: borderWidth.regular,
+      borderColor: colors.border,
+    },
     text: { color: colors.textMuted },
   },
   ghost: { container: {}, text: { color: colors.textMuted } },

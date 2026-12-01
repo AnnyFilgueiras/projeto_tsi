@@ -12,6 +12,7 @@ import {
   TextLink,
   Topbar,
   colors,
+  fontWeight,
   radius,
   spacing,
   typography,
@@ -429,7 +430,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.successUnlockSoft,
   },
   lockedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  lockedText: { ...typography.caption, flex: 1, color: colors.successUnlock, fontWeight: '600' },
+  lockedText: {
+    ...typography.caption,
+    flex: 1,
+    color: colors.successUnlock,
+    ...fontWeight.semibold,
+  },
   footer: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,

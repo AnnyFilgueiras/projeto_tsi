@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { colors, fontWeight, spacing, typography } from '../theme';
 import { AllergenTag } from './allergen/AllergenTag';
 
 export interface IngredientRowProps {
@@ -41,6 +41,6 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, gap: spacing.xxs },
   name: { ...typography.body, color: colors.textPrimary },
-  restrictedName: { color: colors.allergenDanger, fontWeight: typography.button.fontWeight },
+  restrictedName: { color: colors.allergenDanger, ...fontWeight.semibold },
   quantity: { ...typography.caption, color: colors.textMuted },
 });

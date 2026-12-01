@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../../../../shared/theme';
+import { colors, fontWeight, spacing, typography } from '../../../../shared/theme';
 import { BottomSheet, Button } from '../../../../shared/ui';
 import type { HistoryEntry } from '../../domain/progress-model';
 import { COLLECTION_COPY } from './copy';
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   score: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   scoreText: {
     ...typography.body,
-    fontWeight: typography.button.fontWeight,
+    ...fontWeight.semibold,
     color: colors.textPrimary,
   },
   section: { gap: spacing.xxs },

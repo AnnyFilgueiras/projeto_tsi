@@ -1,5 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../../../../shared/theme';
+import {
+  borderWidth,
+  colors,
+  fontWeight,
+  radius,
+  spacing,
+  typography,
+} from '../../../../shared/theme';
 import { Checkbox, Icon } from '../../../../shared/ui';
 
 export interface ConsentCardProps {
@@ -43,7 +50,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 2,
+    borderWidth: borderWidth.regular,
     backgroundColor: colors.surface,
   },
   idle: { borderColor: colors.allergenWarning },
@@ -53,6 +60,6 @@ const styles = StyleSheet.create({
   error: {
     ...typography.caption,
     color: colors.allergenDanger,
-    fontWeight: typography.button.fontWeight,
+    ...fontWeight.semibold,
   },
 });

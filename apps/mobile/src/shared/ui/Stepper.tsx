@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatStars } from '../format';
-import { colors, radius, spacing, typography } from '../theme';
+import { borderWidth, colors, radius, spacing, typography } from '../theme';
 import { IconButton } from './IconButton';
 
 export interface StepperProps {
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   circle: {
     borderRadius: radius.pill,
-    borderWidth: 1.5,
+    borderWidth: borderWidth.regular,
     borderColor: colors.control,
     backgroundColor: colors.surface,
   },

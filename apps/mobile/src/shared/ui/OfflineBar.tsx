@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { colors, fontWeight, spacing, typography } from '../theme';
 import { Icon } from './icons/Icon';
 
 export interface OfflineBarProps {
@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
   title: {
     ...typography.caption,
     color: colors.onOfflineBanner,
-    fontWeight: typography.button.fontWeight,
+    ...fontWeight.semibold,
   },
-  message: { ...typography.overline, color: colors.onOfflineBanner, fontWeight: '400' },
+  message: { ...typography.overline, color: colors.onOfflineBanner, ...fontWeight.regular },
 });

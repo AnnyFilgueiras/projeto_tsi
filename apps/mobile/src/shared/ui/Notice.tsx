@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme';
+import { borderWidth, colors, fontWeight, radius, spacing, typography } from '../theme';
 import { Icon } from './icons/Icon';
 import type { IconName } from './icons/registry';
 import { TextLink } from './TextLink';
@@ -36,7 +36,7 @@ export function Notice({ type, message, title, onRetry }: NoticeProps) {
       style={[
         styles.notice,
         { backgroundColor: look.background },
-        look.border ? { borderWidth: 1.5, borderColor: look.border } : null,
+        look.border ? { borderWidth: borderWidth.regular, borderColor: look.border } : null,
       ]}
     >
       <Icon name={look.icon} size={20} color={look.text} />
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   texts: { flex: 1, gap: spacing.xxs },
-  title: { ...typography.body, fontWeight: typography.button.fontWeight },
+  title: { ...typography.body, ...fontWeight.semibold },
   message: typography.caption,
   action: { alignItems: 'flex-start', marginLeft: -spacing.xs },
 });

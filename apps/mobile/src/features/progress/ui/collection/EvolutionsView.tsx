@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   colors,
   elevation,
+  fontWeight,
   radius,
   spacing,
   touchTarget,
@@ -156,7 +157,7 @@ const styles = StyleSheet.create({
   nodeText: { flex: 1, gap: spacing.xxs },
   nodeName: {
     ...typography.body,
-    fontWeight: typography.subtitle.fontWeight,
+    ...fontWeight.semibold,
     color: colors.textPrimary,
   },
   mystery: { color: colors.textSecondary },
@@ -164,5 +165,5 @@ const styles = StyleSheet.create({
   done: { color: colors.primary },
   ready: { color: colors.successUnlock },
   chevron: { transform: [{ rotate: '180deg' }] },
-  base: { fontWeight: typography.button.fontWeight, color: colors.textPrimary },
+  base: { ...fontWeight.semibold, color: colors.textPrimary },
 });

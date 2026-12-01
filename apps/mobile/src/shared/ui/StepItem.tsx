@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, elevation, radius, spacing, typography } from '../theme';
+import { colors, elevation, fontWeight, radius, spacing, typography } from '../theme';
 import { Icon } from './icons/Icon';
 
 export type StepState = 'default' | 'done' | 'next' | 'current';
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceAlt,
   },
   currentBubble: { backgroundColor: colors.primary },
-  number: { ...typography.caption, color: colors.textPrimary, fontWeight: '700' },
+  number: { ...typography.caption, color: colors.textPrimary, ...fontWeight.bold },
   currentNumber: { color: colors.onPrimary },
   text: { ...typography.body, flex: 1, color: colors.textPrimary },
   doneText: { color: colors.textMuted },
