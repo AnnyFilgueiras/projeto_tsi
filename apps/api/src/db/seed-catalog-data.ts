@@ -914,6 +914,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Mestre da Evolução',
     description: 'Concluiu o topo de uma cadeia de evolução de 3 níveis.',
     milestone: { type: 'evolution_level', minLevel: 3 },
+    iconKey: 'evolution-master',
   },
   {
     id: '60000000-0000-4000-8000-000000000010',

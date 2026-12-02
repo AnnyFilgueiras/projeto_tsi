@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
 import BadgeArrivalArabiaSvg from '../../assets/icons/badge-arrival-arabia.svg';
 import BadgeBeyondBasicsSvg from '../../assets/icons/badge-beyond-basics.svg';
+import BadgeEvolutionMasterSvg from '../../assets/icons/badge-evolution-master.svg';
 import BadgeFirstFireSvg from '../../assets/icons/badge-first-fire.svg';
 import BadgeGreatCivilizationsSvg from '../../assets/icons/badge-great-civilizations.svg';
 import BadgeKitchenAlchemistSvg from '../../assets/icons/badge-kitchen-alchemist.svg';
@@ -18,6 +19,7 @@ import BadgeSvg from '../../assets/icons/badge.svg';
 export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
   'arrival-arabia': BadgeArrivalArabiaSvg,
   'beyond-basics': BadgeBeyondBasicsSvg,
+  'evolution-master': BadgeEvolutionMasterSvg,
   'first-fire': BadgeFirstFireSvg,
   'great-civilizations': BadgeGreatCivilizationsSvg,
   'kitchen-alchemist': BadgeKitchenAlchemistSvg,
