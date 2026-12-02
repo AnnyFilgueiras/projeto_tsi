@@ -14,8 +14,10 @@ export default function RootLayout() {
   const fontsReady = useAppFonts();
   return (
     <>
-      {/* Cream like every screen's background, dark icons for contrast (Android draws it). */}
-      <StatusBar style="dark" backgroundColor={colors.background} />
+      {/* Cream like every screen's background, dark icons for contrast (Android draws it).
+          Opaque: expo-status-bar defaults to translucent, which draws the screens under the bar
+          and the RN SafeAreaView does not pad for it on Android. */}
+      <StatusBar style="dark" backgroundColor={colors.background} translucent={false} />
       <DependenciesProvider
         create={create}
         loading={<LoadingScreen />}
