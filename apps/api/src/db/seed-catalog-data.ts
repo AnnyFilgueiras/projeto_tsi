@@ -869,6 +869,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Toque Pessoal',
     description: 'Registrou sua primeira adaptação criativa em uma receita.',
     milestone: { type: 'adaptation_count', quantity: 1 },
+    iconKey: 'personal-touch',
   },
   {
     id: '60000000-0000-4000-8000-000000000004',
