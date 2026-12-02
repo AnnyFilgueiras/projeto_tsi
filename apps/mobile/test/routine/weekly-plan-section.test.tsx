@@ -1,9 +1,21 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { PACKAGE_VERSION } from '@panelada/allergen-rules/rules';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { LOCAL_MIGRATIONS } from '../../src/core/local-db/migrations';
 import { runMigrations } from '../../src/core/local-db/migrator';
+import { createFetchHttpClient } from '../../src/core/network/fetch-http-client-adapter';
 import { createRoutineCandidatesReader } from '../../src/features/routine/data/routine-candidates-reader';
+import { createRoutineGateway } from '../../src/features/routine/data/routine-gateway';
 import { createRoutineRepository } from '../../src/features/routine/data/routine-repository';
+import { createCreatePlan } from '../../src/features/routine/domain/create-plan';
 import { createLoadCurrentPlan } from '../../src/features/routine/domain/load-current-plan';
 import type {
   PlanCandidate,
@@ -14,7 +26,9 @@ import {
   type WeeklyPlanRoutinePort,
   WeeklyPlanSection,
 } from '../../src/features/routine/ui/WeeklyPlanSection';
+import { createFakeFetch, neverResponds } from '../support/fake-fetch';
 import { createFakeLocalDatabase } from '../support/fake-local-database';
+import { createFakeTokenStore, tokenPair } from '../support/fake-token-store';
 
 // Fixed reference date matching docs/fase3/ux-onda1b.md (Monday, 30/11/2026).
 const FIXED_NOW = () => new Date(2026, 10, 30, 10, 0, 0);
@@ -408,5 +422,69 @@ describe('WeeklyPlanSection (MVP-05F, UX-03 §1, RN12)', () => {
 
     expect(await screen.findByTestId('weekly-plan-day-2026-12-03')).toBeTruthy();
     expect(screen.queryByTestId(`weekly-plan-day-${TODAY}`)).toBeNull();
+  });
+
+  describe('API timeout (#176)', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('leaves "Criando…" and shows the offline notice after 15 s when the API hangs', async () => {
+      const db = createFakeLocalDatabase();
+      await runMigrations(db, LOCAL_MIGRATIONS);
+      const repo = createRoutineRepository(db, {
+        getLocalUri: jest.fn(async () => null),
+      });
+      const fake = createFakeFetch({ 'POST /v1/plans': neverResponds });
+      const http = createFetchHttpClient({
+        baseUrl: 'http://api.test',
+        fetch: fake.fetch,
+        tokenStore: createFakeTokenStore(tokenPair('1')),
+        packageVersion: PACKAGE_VERSION,
+        now: FIXED_NOW,
+      });
+      const gateway = createRoutineGateway({
+        http,
+        sessions: { requireSession: jest.fn(async () => undefined) },
+      });
+      let seq = 0;
+      const createPlan = createCreatePlan({
+        gateway,
+        store: repo,
+        newId: () => `plan-timeout-${(seq += 1)}`,
+        onRoutineChanged: jest.fn(async () => undefined),
+      });
+      const routine = createFakeRoutine({ createPlan });
+
+      render(<WeeklyPlanSection routine={routine} refreshKey={0} now={FIXED_NOW} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Criar plano' }));
+        await Promise.resolve();
+      });
+
+      const sheet = screen.getByTestId('weekly-plan-sheet');
+      await act(async () => {
+        fireEvent.press(within(sheet).getByRole('button', { name: 'Criar plano' }));
+        await Promise.resolve();
+      });
+
+      expect(within(sheet).getByText('Criando…')).toBeTruthy();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(15_000);
+      });
+
+      expect(within(sheet).queryByText('Criando…')).toBeNull();
+      expect(within(sheet).getByText('Sem conexão. Nada mudou.')).toBeTruthy();
+      expect(within(sheet).getByRole('button', { name: 'Criar plano' })).toBeTruthy();
+    });
   });
 });
