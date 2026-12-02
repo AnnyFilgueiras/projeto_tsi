@@ -862,6 +862,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Mini Chef',
     description: 'Preparou e avaliou o clássico Ratatouille.',
     milestone: { type: 'dish', dishId: DISH_IDS.ratatouille },
+    iconKey: 'mini-chef',
   },
   {
     id: '60000000-0000-4000-8000-000000000003',

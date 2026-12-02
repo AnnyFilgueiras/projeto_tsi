@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
 import BadgeFirstFireSvg from '../../assets/icons/badge-first-fire.svg';
+import BadgeMiniChefSvg from '../../assets/icons/badge-mini-chef.svg';
 import BadgeSvg from '../../assets/icons/badge.svg';
 
 /**
@@ -10,6 +11,7 @@ import BadgeSvg from '../../assets/icons/badge.svg';
  */
 export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
   'first-fire': BadgeFirstFireSvg,
+  'mini-chef': BadgeMiniChefSvg,
 };
 
 export interface ResolvedBadgeIcon {
