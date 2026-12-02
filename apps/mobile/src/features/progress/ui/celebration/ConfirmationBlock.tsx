@@ -27,12 +27,7 @@ const BURST_HEIGHT = 152;
  * Block A (UX-02E, 08-receita.html): celebrating pot + one-shot confetti (first completion only),
  * header title, dish name and animated star pop-in.
  */
-export function ConfirmationBlock({
-  dishName,
-  stars,
-  isRepeat,
-  titleRef,
-}: ConfirmationBlockProps) {
+export function ConfirmationBlock({ dishName, stars, isRepeat, titleRef }: ConfirmationBlockProps) {
   const reduced = useReducedMotionSetting();
   const animate = reduced === false;
   const starPop = useRef(new Animated.Value(1)).current;
