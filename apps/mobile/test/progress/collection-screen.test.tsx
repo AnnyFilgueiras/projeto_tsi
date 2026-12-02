@@ -37,8 +37,21 @@ const UNLOCKS: StoredUnlock[] = [
   { kind: 'badge', targetId: BADGE.firstDish, unlockedAt: '2026-11-18T15:00:00.000Z' },
 ];
 
+// GAM-04: one next milestone carries seed artwork, so the locked art can be checked.
+const COLLECTION_CATALOG = {
+  ...CATALOG,
+  badgeDefinitions: CATALOG.badgeDefinitions.map((badge) =>
+    badge.id === BADGE.twoCuisines ? { ...badge, iconKey: 'stamped-passport' } : badge,
+  ),
+};
+
 function snapshot(ratings = RATINGS, unlocks = UNLOCKS): ProgressSnapshot {
-  return { catalog: CATALOG, ratings, unlocks, lastSyncAt: '2026-11-23T10:00:00.000Z' };
+  return {
+    catalog: COLLECTION_CATALOG,
+    ratings,
+    unlocks,
+    lastSyncAt: '2026-11-23T10:00:00.000Z',
+  };
 }
 
 function setup({
@@ -291,7 +304,7 @@ describe('CollectionScreen (§10, #85)', () => {
     expect(screen.queryByText('Prato misterioso')).toBeNull();
   });
 
-  it('US16: earned medals open their details; next milestones are one item with the criterion', async () => {
+  it('US16: earned medals open their details; next milestones are one item with the criterion and the locked art', async () => {
     setup({ initialView: 'badges' });
 
     expect(await screen.findByText('CONQUISTADOS')).toBeTruthy();
@@ -307,6 +320,12 @@ describe('CollectionScreen (§10, #85)', () => {
       screen.getByLabelText('Dupla cozinha, 1 de 2. Conclua pratos de 2 culinárias.'),
     ).toBeTruthy();
     expect(screen.getByText('1 de 2')).toBeTruthy();
+    // GAM-04: the next milestone shows its own art, dimmed and locked.
+    const goal = screen.getByTestId(`next-${BADGE.twoCuisines}`);
+    expect(
+      within(goal).getByTestId('badge-icon-stamped-passport', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(within(goal).getByTestId('badge-lock', { includeHiddenElements: true })).toBeTruthy();
 
     fireEvent.press(medal);
     const sheet = within(screen.getByTestId('medal-sheet'));
