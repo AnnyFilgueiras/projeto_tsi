@@ -132,6 +132,7 @@ function journeyDependencies(
   db: FakeLocalDatabase,
   notifier: FakeNotifier,
   requests: RecordedRequest[][],
+  syncFailures: unknown[],
 ): MobileDependencies {
   let nextId = 0;
   const newId = () => `0192f0a0-0000-7000-8000-${String(++nextId).padStart(12, '0')}`;
@@ -197,9 +198,8 @@ function journeyDependencies(
     notifier,
     now,
     utcOffsetMinutes: (instant) => -instant.getTimezoneOffset(),
-    onFailure: (error) => {
-      throw error;
-    },
+    // Collected, not thrown: sync runs detached (`void`), so a throw would never fail the test.
+    onFailure: (error) => syncFailures.push(error),
   });
   const onRoutineChanged = (): void => {
     void syncReminders();
@@ -277,6 +277,7 @@ describe('Onda 1B routine & reminders journey (#128, US06, US08, ADR-009)', () =
   let db: FakeLocalDatabase;
   let notifier: FakeNotifier;
   let requests: RecordedRequest[][];
+  let syncFailures: unknown[];
 
   beforeEach(async () => {
     db = createFakeLocalDatabase();
@@ -288,8 +289,9 @@ describe('Onda 1B routine & reminders journey (#128, US06, US08, ADR-009)', () =
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     notifier = createFakeNotifier();
     requests = [];
+    syncFailures = [];
     mockCreateDependencies.mockImplementation(async () =>
-      journeyDependencies(db, notifier, requests),
+      journeyDependencies(db, notifier, requests, syncFailures),
     );
   });
 
@@ -389,5 +391,6 @@ describe('Onda 1B routine & reminders journey (#128, US06, US08, ADR-009)', () =
     fireEvent.press(screen.getByTestId('reminders-save'));
     expect(await screen.findByText('Lembretes desligados.')).toBeTruthy();
     expect(notifier.pending()).toEqual([]);
+    expect(syncFailures).toEqual([]);
   });
 });
