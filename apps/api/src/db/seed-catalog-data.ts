@@ -56,7 +56,7 @@ export interface SeedBadgeDefinition {
   readonly name: string;
   readonly description: string;
   readonly milestone: Record<string, unknown>;
-  // GAM-03: Optional SVG icon key (`^[a-z0-9-]{1,40}$`); populated alongside the SVGs in GAM-04.
+  // GAM-03: Optional SVG icon key (`^[a-z0-9-]{1,40}$`), resolved by the app's BADGE_ICONS (GAM-04).
   readonly iconKey?: string;
 }
 
@@ -855,42 +855,49 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Primeiro Fogo',
     description: 'Concluiu seu primeiro prato no Panelada.',
     milestone: { type: 'total_dishes', quantity: 1 },
+    iconKey: 'first-fire',
   },
   {
     id: '60000000-0000-4000-8000-000000000002',
     name: 'Mini Chef',
     description: 'Preparou e avaliou o clássico Ratatouille.',
     milestone: { type: 'dish', dishId: DISH_IDS.ratatouille },
+    iconKey: 'mini-chef',
   },
   {
     id: '60000000-0000-4000-8000-000000000003',
     name: 'Toque Pessoal',
     description: 'Registrou sua primeira adaptação criativa em uma receita.',
     milestone: { type: 'adaptation_count', quantity: 1 },
+    iconKey: 'personal-touch',
   },
   {
     id: '60000000-0000-4000-8000-000000000004',
     name: 'Chegando na Arábia',
     description: 'Concluiu ao menos um prato da culinária árabe.',
     milestone: { type: 'cuisine', cuisineId: CUISINE_IDS.arab },
+    iconKey: 'arrival-arabia',
   },
   {
     id: '60000000-0000-4000-8000-000000000005',
     name: 'Além do Básico',
     description: 'Desbloqueou e concluiu a primeira evolução de um prato (nível 2).',
     milestone: { type: 'evolution_level', minLevel: 2 },
+    iconKey: 'beyond-basics',
   },
   {
     id: '60000000-0000-4000-8000-000000000006',
     name: 'Chef de Rotina',
     description: 'Concluiu 5 pratos distintos do catálogo.',
     milestone: { type: 'total_dishes', quantity: 5 },
+    iconKey: 'routine-chef',
   },
   {
     id: '60000000-0000-4000-8000-000000000007',
     name: 'Alquimista da Cozinha',
     description: 'Registrou alterações pessoais em 5 preparos.',
     milestone: { type: 'adaptation_count', quantity: 5 },
+    iconKey: 'kitchen-alchemist',
   },
   {
     id: '60000000-0000-4000-8000-000000000008',
@@ -900,23 +907,27 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
       type: 'set',
       cuisineIds: [CUISINE_IDS.italian, CUISINE_IDS.greek, CUISINE_IDS.arab],
     },
+    iconKey: 'great-civilizations',
   },
   {
     id: '60000000-0000-4000-8000-000000000009',
     name: 'Mestre da Evolução',
     description: 'Concluiu o topo de uma cadeia de evolução de 3 níveis.',
     milestone: { type: 'evolution_level', minLevel: 3 },
+    iconKey: 'evolution-master',
   },
   {
     id: '60000000-0000-4000-8000-000000000010',
     name: 'Passaporte Carimbado',
     description: 'Concluiu pratos de 10 culinárias distintas.',
     milestone: { type: 'n_cuisines', quantity: 10 },
+    iconKey: 'stamped-passport',
   },
   {
     id: '60000000-0000-4000-8000-000000000011',
     name: 'Rei do Mundo',
     description: 'Concluiu ao menos um prato de cada um dos 5 continentes.',
     milestone: { type: 'all_continents' },
+    iconKey: 'world-king',
   },
 ];

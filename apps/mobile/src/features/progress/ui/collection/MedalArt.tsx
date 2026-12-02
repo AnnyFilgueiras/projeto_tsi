@@ -18,9 +18,9 @@ const SHINE_STAGGER_MS = 400;
 const SHINE_MAX_DELAY_MS = 3000;
 
 /**
- * Yellow medal (UX-02F). A badge without its own art (today all of them: `BADGE_ICONS` is still
- * empty) shows the Panelada pot; registered art takes its place with no screen change. Decorative:
- * the button around it carries the name and the date.
+ * Yellow medal (UX-02F) with the badge's own art (GAM-04). A badge without a registered `iconKey`
+ * (a future catalog badge, or an older app build) shows the Panelada pot instead. Decorative: the
+ * button around it carries the name and the date.
  */
 export function MedalArt({ iconKey, size, shineIndex }: MedalArtProps) {
   const Glyph = iconKey && Object.hasOwn(BADGE_ICONS, iconKey) ? BADGE_ICONS[iconKey] : undefined;

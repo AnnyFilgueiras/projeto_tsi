@@ -9,7 +9,7 @@ import {
   spacing,
   typography,
 } from '../../../../shared/theme';
-import { Icon, ProgressBar } from '../../../../shared/ui';
+import { BadgeIcon, ProgressBar } from '../../../../shared/ui';
 import type { BadgeView, EarnedBadge } from '../../domain/progress-model';
 import { COLLECTION_COPY } from './copy';
 import { MedalArt } from './MedalArt';
@@ -21,11 +21,11 @@ export interface BadgesViewProps {
 }
 
 const MEDAL_SIZE = 56;
-const LOCK_DISC = 40;
 
 /**
  * US16 / RN03–RN04: earned badges as medals that open their details, then the next milestones
- * with a goal-gradient bar. "Conquistados" disappears while empty; the milestones always show
+ * with a goal-gradient bar, each showing its own art dimmed and locked so the user sees what
+ * there is to win (GAM-04). "Conquistados" disappears while empty; the milestones always show
  * (RN04: criteria stay visible), which is also this sub-view's empty state.
  */
 export function BadgesView({ badges, onOpenBadge }: BadgesViewProps) {
@@ -49,7 +49,7 @@ export function BadgesView({ badges, onOpenBadge }: BadgesViewProps) {
           <Text accessibilityRole="header" style={styles.heading}>
             {COLLECTION_COPY.next}
           </Text>
-          {badges.next.map(({ badgeId, name, description, progress }) => (
+          {badges.next.map(({ badgeId, name, description, progress, iconKey }) => (
             // One item for the reader: "Chef de Rotina, 4 de 5"; the criterion follows visually.
             <View
               key={badgeId}
@@ -58,8 +58,13 @@ export function BadgesView({ badges, onOpenBadge }: BadgesViewProps) {
               accessibilityLabel={`${COLLECTION_COPY.milestoneA11y(name, progress.current, progress.target)}. ${description}`}
               testID={`next-${badgeId}`}
             >
-              <View style={styles.lock}>
-                <Icon name="lock" size={20} color={colors.textSecondary} />
+              {/* Hidden from the reader: the row label already names the badge and its progress. */}
+              <View accessible={false} importantForAccessibility="no-hide-descendants">
+                <BadgeIcon
+                  state="locked"
+                  {...(iconKey !== undefined ? { iconKey } : {})}
+                  accessibilityLabel={name}
+                />
               </View>
               <View style={styles.text}>
                 <View style={styles.goalTop}>
@@ -139,14 +144,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     ...elevation.card,
-  },
-  lock: {
-    width: LOCK_DISC,
-    height: LOCK_DISC,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
   },
   text: { flex: 1, gap: spacing.xs },
   goalTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.sm },
