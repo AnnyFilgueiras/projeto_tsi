@@ -907,6 +907,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
       type: 'set',
       cuisineIds: [CUISINE_IDS.italian, CUISINE_IDS.greek, CUISINE_IDS.arab],
     },
+    iconKey: 'great-civilizations',
   },
   {
     id: '60000000-0000-4000-8000-000000000009',
