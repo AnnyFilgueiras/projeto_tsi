@@ -610,3 +610,46 @@
 - Conferir na W3C a lista de critérios da WCAG 2.2 e a WCAG2ICT; exportar o documento completo de acessibilidade para `ACESSIBILIDADE.md`.
 - Decidir: exceção ao limite de 300 ms (§1.6) para a panela; alerta de compatibilidade só no toque (Cozinha) × §1.4c; salvar cozinhas do Perfil de uma vez; campo de país no catálogo.
 - Aplicar aos protótipos os 7 achados de prioridade alta e desdobrar a #69 em sub-issues de implementação.
+
+## [02/12/2026] — MVP-05H (#128): Trilha Rotina e Lembretes em Produção
+
+- **Papel da IA:** Engenheiro de Integração e Deploy (Claude Code), em sessão conduzida por Gabryel, aplicando as skills `.agents/skills/solve-issue` (`--no-cut`), `tdd` (teste de jornada depois, Playbook 03) e `code-review`.
+- **Técnicas aplicadas:**
+  - Revisão de riscos do plano antes de implementar (6 riscos, com origem, consequência e mitigações com prós, contras e custo).
+  - Teste de jornada Jest com os casos de uso reais de rotina e lembretes, trocando só o notificador do Android por um falso; datas derivadas do relógio real para não divergir da tela.
+  - Respostas falsas da API tipadas pelo contrato (`openapi.generated.ts`), para o teste não passar com um payload errado.
+  - Verificação da nuvem sem segredos: hashes das migrations comparados com os arquivos, roteiro com conta anônima descartável validado antes contra a API local, conferência do `.env.cloud` que imprime só OK/FAIL e hash de senha gerado localmente.
+  - Diagnóstico no emulador por `dumpsys alarm` e pelo armazenamento do `expo-notifications`.
+- **Prompts-chave / Contexto da sessão:**
+  1. `/solve-issue #128`; a dupla respondeu que o Render acompanha `development` e que rodaria os comandos que tocam a produção.
+  2. "Reavalie seu plano e encontre pelo menos 3 riscos de implementação", com mitigações, custo e se vale abrir issue.
+  3. Na jornada: "a versão no emulador parece estar desatualizada" (badges e candidata que voltava) e "a notificação não chegou".
+- **Insumos usados:** Issue #128, `AGENTS.md`, `STATE.md`, `ADR-009`, `docs/dev/DEPLOY.md`, `render.yaml`, `apps/api/Dockerfile`, `apps/mobile` (composição, rotina, lembretes) e o app no emulador contra o Render.
+- **Artefatos produzidos:** `apps/mobile/test/journeys/routine-reminders-journey.test.tsx`, `apps/mobile/test/support/fake-notifier.ts`, `docs/dev/DEPLOY.md` §3 e §12, este registro e o `STATE.md`.
+
+### Decisões tomadas
+1. **Teste de jornada em arquivo próprio:** o `navigation.test.tsx` já estourava a memória na suíte completa.
+2. **Comandos que tocam a produção rodados pela dupla:** a IA prepara os roteiros e lê a saída.
+3. **Lembrete perdido no reagendamento vira issue própria:** a correção muda a estratégia "cancela tudo e agenda de novo", que é decisão do `ADR-009`.
+4. **Reinício do emulador não verificado nesta etapa**, registrado como tal no `DEPLOY.md`.
+
+### Artefatos alterados (retroalimentação)
+- `docs/dev/DEPLOY.md`: o seed da nuvem precisa rodar de novo sempre que o seed mudar; troca de senha do curador sem expor segredos; linha nova na solução de problemas.
+
+### Iterações relevantes (erros e retrabalho da IA)
+1. **CI da `development` vermelha antes da issue:** formatação e um teste de integração desatualizado pelo `GAM-04`. Corrigidos em commits próprios no mesmo PR.
+2. **Banco de teste local sujo:** o `panelada_test` acumula pratos entre execuções e fez dois testes falharem só na máquina; resolvido com `db:reset` antes da suíte.
+3. **APK desatualizado:** a build de desenvolvimento não tinha o módulo nativo do seletor de horário; a dupla gerou uma nova.
+4. **Emulador sem internet** depois de voltar do snapshot; resolvido com cold boot.
+5. **"Versão desatualizada" no emulador:** o app estava atual; os badges sem ícone vinham do seed da nuvem, que não tinha rodado depois do `GAM-04`. O primeiro `db:seed` caiu no banco local porque o `.env.cloud` não existia na máquina.
+6. **Pasta errada no terminal:** um comando da IA deixou o terminal em `apps/api`, e o comando seguinte da dupla falhou; a IA passou a mandar comandos com `cd` absoluto.
+7. **Notificação que não chegou:** na 1ª tentativa, "Na véspera" de um prato de hoje (nada a agendar); na 2ª, o aviso atrasado pelo Android foi cancelado pelo reagendamento ao abrir o app. Este é o defeito registrado como issue nova.
+
+### Riscos aceitos
+- Até a correção, um lembrete pode se perder se o app for aberto entre o horário e a entrega do aviso pelo Android.
+- O commit servido pelo Render não ficou registrado; o código foi conferido pelo comportamento (#183).
+- Culinárias e pratos de teste `bru-*` continuam na nuvem (a API de curadoria não apaga culinária nem prato aprovado).
+
+### Pendências para a próxima sessão
+- Abrir as issues: lembrete perdido no reagendamento, SHA do commit no `/v1/health`, `fake-fetch` tipado e limpeza `bru-*` na nuvem.
+- Verificar o reinício do emulador e registrar o commit da aba *Events* do Render.

@@ -47,6 +47,8 @@ pnpm db:seed
 
 - O `db:seed` (`apps/api/src/seed-main.ts`) usa o `PhotoStorage` escolhido por `PHOTO_STORAGE_DRIVER`. Com `supabase`, as 20 fotos WebP sobem para o bucket (`x-upsert`, idempotente).
 - Rodar de novo é seguro: o seed usa `ON CONFLICT DO NOTHING`, e o upload sobrescreve o mesmo hash.
+- **Rode de novo sempre que o seed mudar** (`apps/api/src/db/seed*.ts`). O deploy do Render aplica só as migrations: dados do seed, como os ícones dos badges (`icon_key`), não chegam à nuvem sem este passo.
+- O seed nunca altera uma conta de curador que já existe. Para trocar a senha do curador na nuvem, gere o hash localmente com `hashPassword` (`apps/api/src/shared/password-hash.ts`) e rode o `UPDATE identity_accounts` no SQL Editor; nunca cole a senha no chat ou no SQL.
 - Feche o terminal depois (ou rode `unset DATABASE_URL DATABASE_SSL_CA SUPABASE_SERVICE_ROLE_KEY CURATOR_PASSWORD`) para não apontar um `db:reset` local para a nuvem por engano. O `db:reset` já recusa bancos que não terminem em `_dev`/`_test`.
 
 ## 4. Render (API)
@@ -139,6 +141,7 @@ curl -sf http://localhost:3000/v1/health
 | `GET /v1/photos/{hash}` → 404 | Seed rodou com `PHOTO_STORAGE_DRIVER=local` | Rode o `db:seed` de novo com o `.env.cloud` |
 | Fotos → 500 depois de 10 s | Storage lento ou fora do ar (`PHOTO_STORAGE_TIMEOUT_MS`) | Veja o status do Supabase e os logs do Render |
 | App mostra "sem conexão" no 1º acesso | *Cold start* | Aqueça com `curl` (§7) |
+| Badges sem ícone no app, com a API atualizada | Seed da nuvem não rodou depois da mudança no seed | Rode o `db:seed` com o `.env.cloud` (§3) |
 
 ## 11. Evidências `(H)` — Estágio 1
 
@@ -173,3 +176,42 @@ curl -sf http://localhost:3000/v1/health
 ### Jornada E2E da Onda 1A no emulador
 
 ✅ Onboarding → restrições Leite e Ovos (cifradas) → Sugestões com fotos → "Cozinhar agora" → avaliação (3★) → Coleção (1 prato, culinária Árabe) / Histórico. A receita abre em modo avião com o selo "Offline". Tudo contra a API no Render.
+
+## 12. Evidências — Onda 1B: Rotina e Lembretes (`MVP-05H`)
+
+> Registradas na issue #128 em 02/12/2026. O deploy da trilha é o merge em `development`: o Render publica o commit e roda as migrations ao subir (§4).
+
+**Ambiente:** API `https://panelada-api.onrender.com` (Render Free, `virginia`), Supabase `us-east-1`, emulador Android 14 x86_64 (`Medium_Phone`) com a build de desenvolvimento gerada nesta etapa (`expo-notifications` e o seletor de horário nativo), app apontando para o Render.
+
+**Commit servido:** não registrado (aba *Events* do Render). O código foi conferido pelo comportamento: avaliar um prato tira a candidata no servidor (#183, o último merge da trilha).
+
+### Migrations e seed na nuvem
+
+- `drizzle.__drizzle_migrations` no Supabase tem **8 linhas**, e os 8 hashes batem com o SHA-256 de `apps/api/drizzle/0000` a `0007` (`0004` planos e itens, `0005` lembretes, `0006` `icon_key`, `0007` backfill de candidatas). A coluna `created_at` dessa tabela é a data do *journal*, não a hora em que a migration rodou.
+- Alcance do backfill `0007` antes desta verificação: `0` candidatas pendentes.
+- Seed rodado de novo da máquina local: os badges passaram a ter `iconKey` (**11/11**). Antes, o app mostrava os badges sem ícone, porque o seed da nuvem era anterior ao `GAM-04`.
+
+### Rotas da trilha contra a nuvem
+
+Roteiro com uma conta anônima descartável: conta → 2 aprovações → `POST /v1/plans` (`201`) → 2× `POST /v1/plans/{planId}/items` (`201`) → `POST /v1/sync/operations` com `item.reschedule`, `item.remove` e `reminders.set` (3× `confirmed`) → `GET /v1/sync/download-set` com o plano (1 item, na data reagendada) e os lembretes salvos. ✅ **12/12 checagens**.
+
+- O item do plano exige uma candidata aprovada, e cada candidata entra uma vez no plano (`422` nos dois casos).
+
+### Jornada de aceite no emulador
+
+✅ Onboarding → Descobrir → aprovar 2 pratos → Cozinha → criar plano → agendar um prato → Perfil → Lembretes → ligar e conceder a permissão → notificação recebida no horário, **sem atraso perceptível** → tocar → Cozinha. Depois: lembretes desligados e **0 notificações pendentes** (armazenamento do `expo-notifications` vazio e nenhum alarme do app no `dumpsys alarm`). Capturas no PR.
+
+- Avaliar o outro prato aprovado tirou o prato de "Candidatas", e ele não voltou depois da sincronização (#183).
+
+### Verificações pendentes do `ADR-009`
+
+| Verificação | Resultado | Como |
+|---|---|---|
+| Comportamento das notificações agendadas no emulador de referência | ✅ passou | Jornada acima, com o app em segundo plano até o aviso |
+| Reagendar ao abrir | ❌ **falhou** | Um aviso atrasado pelo Android (alarme inexato, app em *standby*, emulador em bateria) foi cancelado às 02:51:33 pelo reagendamento ao voltar o app para a frente (`dumpsys alarm`: `Reason=alarm_cancelled`, `expo.modules.notifications.NOTIFICATION_EVENT`). O reagendamento descarta horários já passados (`reminder-scheduler.ts`, `fireAtMs <= nowMs`), então o aviso se perde. Correção em issue própria. |
+| Fluxo de permissão negada no Android 13+ | ✅ passou | Permissão revogada (`POST_NOTIFICATIONS: granted=false`): a tela Lembretes mostra o aviso com "Abrir configurações" |
+| 0 envios com lembretes desativados (`A07`) | ✅ passou | Após desligar: 0 pendentes |
+| Lembretes sobrevivem ao reinício do emulador | ⏭️ não verificada | Pulada nesta etapa |
+| Janela de 14 dias, no máximo 2 avisos por dia e "uma de cada tipo" (`RN13`) | ✅ coberta por teste | Testes unitários do `reminder-scheduler` (não repetida no emulador) |
+
+- Uma notificação "Na véspera" de um prato de **hoje** não é agendada, porque o momento já passou. É o comportamento esperado, mas confundiu o primeiro teste.
