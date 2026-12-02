@@ -6,7 +6,7 @@ import {
   SessionExpiredError,
   SessionLostError,
 } from '../../src/core/network/http-errors';
-import { createFakeFetch, offlineFetch } from '../support/fake-fetch';
+import { createFakeFetch, neverResponds, offlineFetch } from '../support/fake-fetch';
 import { createFakeTokenStore, tokenPair } from '../support/fake-token-store';
 
 const BASE_URL = 'http://api.test';
@@ -282,6 +282,204 @@ describe('HttpClient (ADR-007, A7, X-Allergen-Package-Version)', () => {
       'Idempotency-Key': 'key-1',
       Authorization: 'Bearer access-1',
       'X-Allergen-Package-Version': PACKAGE_VERSION,
+    });
+  });
+
+  describe('request timeouts (#176)', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      [
+        'checkHealth',
+        'GET /v1/health',
+        (http: ReturnType<typeof client>['http']) => http.call('checkHealth', {}),
+      ],
+      [
+        'createAnonymousAccount',
+        'POST /v1/accounts/anonymous',
+        (http: ReturnType<typeof client>['http']) => http.call('createAnonymousAccount', {}),
+      ],
+      [
+        'createPlan',
+        'POST /v1/plans',
+        (http: ReturnType<typeof client>['http']) =>
+          http.call('createPlan', {
+            body: { id: 'plan-1', period: 'week', startDate: '2026-11-30' },
+            header: { 'Idempotency-Key': 'plan-key-1' },
+          }),
+      ],
+    ])(
+      'times out %s at 15 s with NetworkUnavailableError carrying cause',
+      async (_, route, invoke) => {
+        const fake = createFakeFetch({ [route]: neverResponds });
+        const { http } = client(fake.fetch);
+        let settled: unknown = null;
+
+        const pending = invoke(http).catch((error: unknown) => {
+          settled = error;
+        });
+
+        await jest.advanceTimersByTimeAsync(14_999);
+        expect(settled).toBeNull();
+
+        await jest.advanceTimersByTimeAsync(1);
+        await pending;
+
+        expect(settled).toBeInstanceOf(NetworkUnavailableError);
+        expect((settled as Error & { cause?: unknown }).cause).toBeDefined();
+        expect(jest.getTimerCount()).toBe(0);
+      },
+    );
+
+    it.each([
+      [
+        'getDownloadSet',
+        DOWNLOAD_SET,
+        (http: ReturnType<typeof client>['http']) => http.call('getDownloadSet', {}),
+      ],
+      [
+        'sendOperations',
+        'POST /v1/sync/operations',
+        (http: ReturnType<typeof client>['http']) =>
+          http.call('sendOperations', {
+            body: { operations: [] },
+          }),
+      ],
+    ])(
+      'allows %s up to 60 s before failing with NetworkUnavailableError',
+      async (_, route, invoke) => {
+        const fake = createFakeFetch({ [route]: neverResponds });
+        const { http } = client(fake.fetch);
+        let settled: unknown = null;
+
+        const pending = invoke(http).catch((error: unknown) => {
+          settled = error;
+        });
+
+        await jest.advanceTimersByTimeAsync(59_999);
+        expect(settled).toBeNull();
+
+        await jest.advanceTimersByTimeAsync(1);
+        await pending;
+
+        expect(settled).toBeInstanceOf(NetworkUnavailableError);
+        expect((settled as Error & { cause?: unknown }).cause).toBeDefined();
+        expect(jest.getTimerCount()).toBe(0);
+      },
+    );
+
+    it('applies the deadline across headers and body even if response.json() ignores signal', async () => {
+      const fake = createFakeFetch({
+        'GET /v1/health': async () => {
+          await new Promise((resolve) => setTimeout(resolve, 5_000));
+          return { status: 200, json: () => new Promise(() => undefined) };
+        },
+      });
+      const { http } = client(fake.fetch);
+      let settled: unknown = null;
+
+      const pending = http.call('checkHealth', {}).catch((error: unknown) => {
+        settled = error;
+      });
+
+      await jest.advanceTimersByTimeAsync(14_999);
+      expect(settled).toBeNull();
+
+      await jest.advanceTimersByTimeAsync(1);
+      await pending;
+
+      expect(settled).toBeInstanceOf(NetworkUnavailableError);
+      expect((settled as Error & { cause?: unknown }).cause).toBeDefined();
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('throws NetworkUnavailableError when an error body stalls past the deadline', async () => {
+      const fake = createFakeFetch({
+        'GET /v1/health': async () => {
+          await new Promise((resolve) => setTimeout(resolve, 5_000));
+          return { status: 503, json: () => new Promise(() => undefined) };
+        },
+      });
+      const { http } = client(fake.fetch);
+      let settled: unknown = null;
+
+      const pending = http.call('checkHealth', {}).catch((error: unknown) => {
+        settled = error;
+      });
+
+      await jest.advanceTimersByTimeAsync(15_000);
+      await pending;
+
+      expect(settled).toBeInstanceOf(NetworkUnavailableError);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('does not mask a malformed JSON body as NetworkUnavailableError when not timed out', async () => {
+      const fake = createFakeFetch({
+        'GET /v1/health': () => ({
+          status: 200,
+          json: async () => {
+            throw new SyntaxError('Unexpected token <');
+          },
+        }),
+      });
+      const { http } = client(fake.fetch);
+
+      await expect(http.call('checkHealth', {})).rejects.toBeInstanceOf(SyntaxError);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('clears the timeout timer when a response arrives before the deadline', async () => {
+      const fake = createFakeFetch({
+        'GET /v1/health': async () => {
+          await new Promise((resolve) => setTimeout(resolve, 2_000));
+          return { status: 200, body: { status: 'ok' } };
+        },
+      });
+      const { http } = client(fake.fetch);
+
+      const pending = http.call('checkHealth', {});
+      await jest.advanceTimersByTimeAsync(2_000);
+      const response = await pending;
+
+      expect(response).toEqual({ status: 200, data: { status: 'ok' } });
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('treats a timed-out refresh as transient: keeps tokens, skips onSessionLost and allows retry', async () => {
+      let attempt = 0;
+      const fake = createFakeFetch({
+        [DOWNLOAD_SET]: authorizedOnly('access-2'),
+        [REFRESH]: () => {
+          attempt += 1;
+          return attempt === 1 ? neverResponds({} as never) : { status: 200, body: tokenPair('2') };
+        },
+      });
+      const onSessionLost = jest.fn();
+      const expired = createFakeTokenStore(tokenPair('1', '2026-11-23T11:59:00.000Z'));
+      const { http, tokens } = client(fake.fetch, expired, onSessionLost);
+
+      const first = http.call('getDownloadSet', {}).catch((error: unknown) => error);
+      await jest.advanceTimersByTimeAsync(15_000);
+      const error = await first;
+
+      expect(error).toBeInstanceOf(NetworkUnavailableError);
+      expect(tokens.current).toEqual(tokenPair('1', '2026-11-23T11:59:00.000Z'));
+      expect(tokens.lost).toBe(false);
+      expect(onSessionLost).not.toHaveBeenCalled();
+      expect(jest.getTimerCount()).toBe(0);
+
+      // Next attempt reuses the spent refresh token (still inside ADR-007 60 s grace window).
+      const second = await http.call('getDownloadSet', {});
+      expect(second.status).toBe(304);
+      expect(tokens.current).toEqual(tokenPair('2'));
+      expect(onSessionLost).not.toHaveBeenCalled();
     });
   });
 });
