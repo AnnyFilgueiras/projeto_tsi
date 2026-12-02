@@ -298,7 +298,7 @@ describe('CollectionScreen (§10, #85)', () => {
     const medal = screen.getByRole('button', {
       name: 'Primeiro prato, conquistado em 18/11/2026',
     });
-    // No own art yet (BADGE_ICONS is empty): the Panelada pot on the medal.
+    // This fixture badge declares no iconKey: the Panelada pot on the medal.
     expect(
       within(medal).getByTestId('medal-placeholder', { includeHiddenElements: true }),
     ).toBeTruthy();

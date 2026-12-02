@@ -4,7 +4,8 @@ import BadgeSvg from '../../assets/icons/badge.svg';
 
 /**
  * Badge icon registry (GAM-03 / ADR-016): kept separate from UI `ICONS` so badge artwork
- * (monochrome or multicolor, shipped in GAM-04A–GAM-04K) never pollutes `IconName`.
+ * (multicolor medal art, GAM-04A–GAM-04K) never pollutes `IconName`. Keys match the seed's
+ * `iconKey`; adding a badge = drop `badge-<key>.svg` in shared/assets/icons and register it here.
  */
 export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {};
 

@@ -56,7 +56,7 @@ export interface SeedBadgeDefinition {
   readonly name: string;
   readonly description: string;
   readonly milestone: Record<string, unknown>;
-  // GAM-03: Optional SVG icon key (`^[a-z0-9-]{1,40}$`); populated alongside the SVGs in GAM-04.
+  // GAM-03: Optional SVG icon key (`^[a-z0-9-]{1,40}$`), resolved by the app's BADGE_ICONS (GAM-04).
   readonly iconKey?: string;
 }
 

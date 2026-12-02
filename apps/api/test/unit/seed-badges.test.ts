@@ -10,11 +10,4 @@ describe('SEED_BADGES iconKey invariants (GAM-03)', () => {
       }
     }
   });
-
-  it('keeps the 11 initial badges without iconKey until GAM-04 ships the SVGs', () => {
-    expect(SEED_BADGES).toHaveLength(11);
-    for (const badge of SEED_BADGES) {
-      expect(badge.iconKey).toBeUndefined();
-    }
-  });
 });
