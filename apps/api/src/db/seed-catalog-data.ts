@@ -897,6 +897,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Alquimista da Cozinha',
     description: 'Registrou alterações pessoais em 5 preparos.',
     milestone: { type: 'adaptation_count', quantity: 5 },
+    iconKey: 'kitchen-alchemist',
   },
   {
     id: '60000000-0000-4000-8000-000000000008',
