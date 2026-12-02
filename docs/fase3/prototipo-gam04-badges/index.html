@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAM-04 — Ícones dos badges</title>
+<style>
+  :root { --fundo: #F3E8CC; --superficie: #FBF5E4; --verde: #19532B; --tinta: #1F2A1F; --tinta-suave: #4F5745; --borda: #E6D7B0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--fundo); color: var(--tinta); font-family: Nunito, system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; color: var(--verde); font-size: 24px; }
+  h2 { margin: 32px 0 12px; color: var(--verde); font-size: 18px; }
+  p.lede { margin: 0 0 16px; max-width: 760px; color: var(--tinta-suave); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .card { background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; }
+  .head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .letter { font-weight: 900; font-size: 20px; color: var(--verde); }
+  .name { font-weight: 800; font-size: 16px; }
+  .meta { font-size: 12px; color: var(--tinta-suave); margin: 0 0 12px; }
+  .row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--tinta-suave); }
+  /* Collection medal (MedalArt): yellow disc, 4 px gold rim, art at 58% of the disc. */
+  .medal { position: relative; display: grid; place-items: center; border-radius: 50%; background: #FFCA26; box-shadow: inset 0 0 0 4px #E8AE00; }
+  .m80 { width: 80px; height: 80px; } .m80 img { width: 46px; height: 46px; }
+  .m56 { width: 56px; height: 56px; } .m56 img { width: 32px; height: 32px; }
+  /* Celebration BadgeIcon: 52 px disc, 28 px art; locked = 0.5 opacity + lock. */
+  .bi { position: relative; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid; }
+  .bi img { width: 28px; height: 28px; }
+  .earned { background: #FDDCC4; border-color: #B23E0A; }
+  .locked { background: #E6D7B0; border-color: #E6D7B0; }
+  .locked img { opacity: .5; }
+  .lock { position: absolute; right: -2px; bottom: -2px; padding: 2px; border-radius: 50%; background: var(--superficie); display: grid; color: #4F5745; }
+  .raw20 img { width: 20px; height: 20px; }
+  .pairs .card { display: flex; gap: 24px; align-items: center; }
+  .pair { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>GAM-04 — Ícones dos 11 badges</h1>
+<p class="lede">Cada card mostra o mesmo arquivo SVG do app (<code>apps/mobile/src/shared/assets/icons/badge-*.svg</code>) em todos os lugares onde ele aparece: medalha da Coleção, folha da medalha, Celebração (conquistado e bloqueado) e solto a 20 px. Comente por letra. Ao editar um SVG, basta recarregar a página.</p>
+
+<div class="grid" id="badges"></div>
+
+<h2>Pares que precisam se distinguir</h2>
+<div class="grid pairs" id="pairs"></div>
+
+<h2>Referência: placeholder atual</h2>
+<div class="card" style="max-width: 340px">
+  <div class="row">
+    <div class="cell"><span class="medal m80"><svg width="46" height="46" viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="13" width="4" height="2.4" rx="1.2" fill="#B23E0A"/><rect x="21.5" y="13" width="4" height="2.4" rx="1.2" fill="#B23E0A"/><path d="M6 12h16v8a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z" fill="#FB6015"/><rect x="6" y="15.3" width="16" height="2" fill="#FFCA26"/><rect x="4.5" y="11" width="19" height="2.2" rx="1.1" fill="#B23E0A"/><path d="M8 11a6 4 0 0 1 12 0z" fill="#FB6015"/><rect x="12.4" y="3.6" width="3.2" height="2.6" rx="1.3" fill="#B23E0A"/><rect x="13.3" y="5.6" width="1.4" height="2.4" fill="#B23E0A"/></svg></span>Panela (sem arte)</div>
+  </div>
+</div>
+
+<script>
+  const ICONS = '../../../apps/mobile/src/shared/assets/icons/';
+  const BADGES = [
+    ['A', 'Primeiro Fogo', 'first-fire', 102, 'Concluiu o 1º prato', 'Chama acesa sobre o fogão'],
+    ['B', 'Mini Chef', 'mini-chef', 103, 'Ratatouille', 'Ratinho cozinheiro (referência ao filme)'],
+    ['C', 'Toque Pessoal', 'personal-touch', 104, '1ª adaptação', 'Lápis anotando a receita'],
+    ['D', 'Chegando na Arábia', 'arrival-arabia', 105, 'Culinária árabe', 'Bule árabe (dallah)'],
+    ['E', 'Além do Básico', 'beyond-basics', 106, 'Evolução nível 2', 'Dois degraus e seta subindo'],
+    ['F', 'Chef de Rotina', 'routine-chef', 107, '5 pratos', 'Cloche abrindo, prato servido com vapor'],
+    ['G', 'Alquimista da Cozinha', 'kitchen-alchemist', 108, '5 adaptações', 'Frasco borbulhando'],
+    ['H', 'Grandes Civilizações', 'great-civilizations', 109, 'Italiana + grega + árabe', 'Templo de três colunas'],
+    ['I', 'Mestre da Evolução', 'evolution-master', 110, 'Evolução nível 3', 'Três degraus e estrela no topo'],
+    ['J', 'Passaporte Carimbado', 'stamped-passport', 111, '10 culinárias', 'Passaporte com carimbo'],
+    ['K', 'Rei do Mundo', 'world-king', 112, '5 continentes', 'Mundo servido no prato, com coroa'],
+  ];
+  const PAIRS = [['A', 'F'], ['C', 'G'], ['E', 'I'], ['J', 'K']];
+  const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const img = (key) => `<img src="${ICONS}badge-${key}.svg" alt="">`;
+  const byLetter = Object.fromEntries(BADGES.map((b) => [b[0], b]));
+
+  document.getElementById('badges').innerHTML = BADGES.map(([letter, name, key, issue, milestone, idea]) => `
+    <section class="card">
+      <div class="head"><span class="letter">${letter}</span><span class="name">${name}</span></div>
+      <p class="meta"><code>${key}</code> · #${issue} · ${milestone} · ${idea}</p>
+      <div class="row">
+        <div class="cell"><span class="medal m80">${img(key)}</span>folha</div>
+        <div class="cell"><span class="medal m56">${img(key)}</span>Coleção</div>
+        <div class="cell"><span class="bi earned">${img(key)}</span>conquistado</div>
+        <div class="cell"><span class="bi locked">${img(key)}<span class="lock">${LOCK}</span></span>bloqueado</div>
+        <div class="cell raw20">${img(key)}20 px</div>
+      </div>
+    </section>`).join('');
+
+  document.getElementById('pairs').innerHTML = PAIRS.map((pair) => `
+    <section class="card">${pair.map((l) => `
+      <div class="pair"><span class="medal m56">${img(byLetter[l][2])}</span>${l} · ${byLetter[l][1]}</div>`).join('')}
+    </section>`).join('');
+</script>
+</body>
+</html>
