@@ -5,6 +5,7 @@ import BadgeBeyondBasicsSvg from '../../assets/icons/badge-beyond-basics.svg';
 import BadgeFirstFireSvg from '../../assets/icons/badge-first-fire.svg';
 import BadgeMiniChefSvg from '../../assets/icons/badge-mini-chef.svg';
 import BadgePersonalTouchSvg from '../../assets/icons/badge-personal-touch.svg';
+import BadgeRoutineChefSvg from '../../assets/icons/badge-routine-chef.svg';
 import BadgeSvg from '../../assets/icons/badge.svg';
 
 /**
@@ -18,6 +19,7 @@ export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
   'first-fire': BadgeFirstFireSvg,
   'mini-chef': BadgeMiniChefSvg,
   'personal-touch': BadgePersonalTouchSvg,
+  'routine-chef': BadgeRoutineChefSvg,
 };
 
 export interface ResolvedBadgeIcon {

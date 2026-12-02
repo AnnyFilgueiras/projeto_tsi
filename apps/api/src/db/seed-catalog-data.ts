@@ -890,6 +890,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Chef de Rotina',
     description: 'Concluiu 5 pratos distintos do catálogo.',
     milestone: { type: 'total_dishes', quantity: 5 },
+    iconKey: 'routine-chef',
   },
   {
     id: '60000000-0000-4000-8000-000000000007',
