@@ -355,15 +355,17 @@ export function buildApp(deps: BuildAppDeps) {
       photoStorage: deps.photoStorage,
     });
 
-    const progressModule = createProgressModule({
-      db: deps.dbClient.db,
-      catalogRead: catalogModule.read,
-      clock: deps.clock,
-    });
-
     const routineModule = createRoutineModule({
       dbClient: deps.dbClient,
       authGuard,
+      clock: deps.clock,
+    });
+
+    const progressModule = createProgressModule({
+      db: deps.dbClient.db,
+      catalogRead: catalogModule.read,
+      // S2: progress cannot import routine, so a saved rating reaches it through this port.
+      dishCompletion: { onDishCompleted: routineModule.publicPort.completeDish },
       clock: deps.clock,
     });
 

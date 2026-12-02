@@ -148,7 +148,7 @@ apps/mobile/src/
 
 | Porta | Origem → efeito |
 |---|---|
-| `completionFinishesCooking` | `progress` salva a avaliação → `recipe` tira o prato de "em preparo" (`DishCompletionListener` → `cooking-state-repository.finish`). |
+| `completionUpdatesKitchenAndPlan` | `progress` salva a avaliação → `recipe` tira o prato de "em preparo" (`cooking-state-repository.finish`), `suggestions` apaga a candidata (`candidate-removal`) e `routine` conclui o item do dia (`routine-item-completion`), cada passo isolado; espelha o que a API já gravou (#183). O item do dia (`planned`, data local do aparelho, primeiro por `id`) vai no `itemId` do `rating.register`. |
 | `approvalMarksKitchenNews` | `suggestions` aprova → ponto de novidade na aba Cozinha (`kitchen-news.ts`, só em memória; a aba limpa ao ganhar foco). |
 | `profileChangesInvalidate` | `profile` muda restrição ou preferência → `suggestions.invalidate()`; a Descobrir busca de novo ao ganhar foco (`version()`). |
 

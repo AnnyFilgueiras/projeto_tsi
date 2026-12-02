@@ -862,7 +862,7 @@ export interface components {
       score: number;
       comment?: string;
       changes?: string;
-      /** @description Item de rotina concluído por esta avaliação (UC10 FA2). */
+      /** @description Item de rotina concluído por esta avaliação (UC10 FA2): o item `planned` do prato com data de hoje no aparelho. Item de outro usuário, de outro prato ou já concluído é ignorado e a avaliação é salva mesmo assim. */
       itemId?: string | null;
     };
     ReschedulePayload: {
@@ -1303,7 +1303,7 @@ export interface components {
       pantry: string[];
       utensils: string[];
       plans: components['schemas']['RoutinePlan'][];
-      /** @description Sugestões aprovadas pelo usuário (status `candidate`, RN11). */
+      /** @description Sugestões aprovadas pelo usuário (status `candidate`, RN11). Uma avaliação salva do prato tira a sugestão desta lista. */
       candidates: components['schemas']['SuggestionItem'][];
       ratings: components['schemas']['Rating'][];
       badgeAwards: {

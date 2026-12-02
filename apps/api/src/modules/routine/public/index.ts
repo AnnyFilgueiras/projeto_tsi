@@ -49,6 +49,7 @@ export function createRoutineModule(deps: CreateRoutineModuleDeps): RoutineModul
     listCandidateSuggestions: (accountId) => suggestionService.listCandidateSuggestions(accountId),
     listActivePlans: (accountId, referenceNow) =>
       planService.listActivePlans(accountId, referenceNow),
+    completeDish: (accountId, input, tx) => repository.completeDish(accountId, input, tx),
     deleteData: (accountId, tx) => repository.deleteData(accountId, tx),
   };
 

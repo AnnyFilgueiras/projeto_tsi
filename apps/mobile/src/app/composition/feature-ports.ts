@@ -4,6 +4,8 @@ import type { RevokeRestriction } from '../../features/profile/domain/revoke-res
 import type { SavePreferencesResult } from '../../features/profile/domain/save-culinary-preferences';
 import type { DishCompletionListener } from '../../features/progress/domain/register-rating';
 import type { CookingStateRepository } from '../../features/recipe/data/cooking-state-repository';
+import type { RoutineItemCompletion } from '../../features/routine/data/routine-item-completion';
+import type { CandidateRemoval } from '../../features/suggestions/data/candidate-removal';
 import type { PlannedItemsSource } from '../../features/reminders/domain/sync-reminders';
 import type { RoutinePlanView } from '../../features/routine/domain/routine-types';
 import type { SuggestionRound } from '../../features/suggestions/domain/suggestion-round';
@@ -58,11 +60,39 @@ export function profileChangesInvalidate<T extends ProfileChanges>(
   };
 }
 
-/** A saved rating ends "em preparo" for that dish (#86). */
-export function completionFinishesCooking(
-  cooking: Pick<CookingStateRepository, 'finish'>,
+interface DishCompletionEffects {
+  readonly cooking: Pick<CookingStateRepository, 'finish'>;
+  readonly candidates: Pick<CandidateRemoval, 'removeByDish'>;
+  readonly routineItems: Pick<RoutineItemCompletion, 'complete'>;
+  readonly onRoutineChanged: () => void;
+}
+
+/**
+ * A saved rating ends "em preparo" (#86), takes the dish out of Candidatas and completes the plan
+ * item it was tied to (#183), mirroring what the server already applied. Each feature writes its
+ * own table (A3), so the steps run apart: one failing must not leave the others stale, and the
+ * next pull fixes whatever was missed.
+ */
+export function completionUpdatesKitchenAndPlan(
+  effects: DishCompletionEffects,
 ): DishCompletionListener {
-  return { onDishCompleted: (dishId) => cooking.finish(dishId) };
+  const attempt = async (step: () => Promise<void>) => {
+    try {
+      await step();
+    } catch {
+      // Cosmetic and self-healing: the rating itself is already saved on the server.
+    }
+  };
+  return {
+    onDishCompleted: async (dishId, itemId) => {
+      await attempt(() => effects.cooking.finish(dishId));
+      await attempt(() => effects.candidates.removeByDish(dishId));
+      if (itemId === null) return;
+      await attempt(() => effects.routineItems.complete(itemId));
+      // Reminders skip completed items (ADR-009).
+      effects.onRoutineChanged();
+    },
+  };
 }
 
 /** Every routine item, whatever its plan, as ReminderScheduler input (it skips completed ones). */

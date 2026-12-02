@@ -214,6 +214,7 @@ function createDeps(overrides?: {
     },
     listCandidateSuggestions: async () => [],
     listActivePlans: async () => [],
+    completeDish: async () => {},
     deleteData: async () => {},
   };
 

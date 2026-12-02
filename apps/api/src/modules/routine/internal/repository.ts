@@ -306,6 +306,43 @@ export class DrizzleRoutineRepository implements RoutineSuggestionStore, Routine
     return row ? toSuggestionRecord(row) : null;
   }
 
+  /**
+   * UC10 / UC10 FA2 (#183): a saved rating turns the dish's candidate into `cooked` (keeping
+   * `decided_at`) and completes the plan item the app tied to it. The item must belong to the
+   * user, be the same dish and still be `planned`; anything else is ignored so the plan can never
+   * make a rating fail. Without a candidate (or on a repeat, already `cooked`) nothing changes.
+   */
+  async completeDish(
+    accountId: string,
+    input: { readonly dishId: string; readonly itemId: string | null },
+    tx: Tx,
+  ): Promise<void> {
+    const dbTx = asDb(tx);
+    await dbTx
+      .update(routineSuggestions)
+      .set({ status: 'cooked' })
+      .where(
+        and(
+          eq(routineSuggestions.userId, accountId),
+          eq(routineSuggestions.dishId, input.dishId),
+          eq(routineSuggestions.status, 'candidate'),
+        ),
+      );
+
+    if (input.itemId === null) return;
+    await dbTx
+      .update(routineItems)
+      .set({ status: 'completed' })
+      .where(
+        and(
+          eq(routineItems.id, input.itemId),
+          eq(routineItems.userId, accountId),
+          eq(routineItems.dishId, input.dishId),
+          eq(routineItems.status, 'planned'),
+        ),
+      );
+  }
+
   async acquirePlanLock(accountId: string, tx: Tx): Promise<void> {
     const dbTx = asDb(tx);
     const lockKey = `routine:plans:${accountId}`;

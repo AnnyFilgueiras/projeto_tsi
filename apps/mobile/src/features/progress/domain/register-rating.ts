@@ -15,7 +15,13 @@ import {
 import { calculateUnlocks } from './unlock-calculator';
 
 export interface DishCompletionListener {
-  onDishCompleted(dishId: string): Promise<void>;
+  /** `itemId`: the plan item this rating completed, `null` when none was due today (#183). */
+  onDishCompleted(dishId: string, itemId: string | null): Promise<void>;
+}
+
+/** Today's `planned` item of a dish on the device's calendar (UC10 FA2), read from routine. */
+export interface PlannedItemToday {
+  find(dishId: string): Promise<string | null>;
 }
 
 export interface RegisterRatingInput {
@@ -29,6 +35,8 @@ export interface RegisterRatingInput {
    * empty once the draft changes — that is a different rating.
    */
   readonly opId?: string;
+  /** The `itemId` of that same `offline` result, sent back with its `opId` (same rating). */
+  readonly itemId?: string | null;
 }
 
 /** Contract limit for `comment` and `changes` (openapi RatingPayload). */
@@ -45,7 +53,7 @@ export type RegisterRatingResult =
       readonly cuisineProgressAfter: CuisineProgress | null;
     }
   /** `offline` and `rejected` leave the local copy exactly as it was (Stage 1, P04). */
-  | { readonly status: 'offline'; readonly opId: string }
+  | { readonly status: 'offline'; readonly opId: string; readonly itemId: string | null }
   | { readonly status: 'rejected'; readonly problem: OperationProblem | undefined }
   /** Nothing was sent nor stored; the screen points at the offending field. */
   | { readonly status: 'invalid'; readonly field: 'stars' | 'comment' | 'changes' };
@@ -53,6 +61,7 @@ export type RegisterRatingResult =
 export interface RegisterRatingDeps {
   readonly enqueuer: OperationEnqueuer;
   readonly progress: ProgressSnapshotSource;
+  readonly plannedItemToday: PlannedItemToday;
   readonly completionListener: DishCompletionListener;
 }
 
@@ -69,14 +78,19 @@ export function createRegisterRating(deps: RegisterRatingDeps): RegisterRating {
       const before = await deps.progress.load();
       const completedBefore = completedDishIdsOf(before);
       const cuisineId = before.catalog.dishes.find((dish) => dish.id === input.dishId)?.cuisineId;
+      // A resend keeps the first attempt's item: after midnight "today" may point elsewhere, and
+      // the server already decided with the first one.
+      const itemId =
+        input.opId !== undefined && input.itemId !== undefined
+          ? input.itemId
+          : await plannedItemToday(deps.plannedItemToday, input.dishId);
 
       const result = await deps.enqueuer.enqueue({
         type: 'rating.register',
         ...(input.opId !== undefined && { opId: input.opId }),
-        // itemId stays null in Onda 1A: there is no routine plan to complete yet (UC10 FA2).
-        payload: { dishId: input.dishId, score: parsed.score, ...parsed.texts, itemId: null },
+        payload: { dishId: input.dishId, score: parsed.score, ...parsed.texts, itemId },
       });
-      if (result.status === 'unavailable') return { status: 'offline', opId: result.opId };
+      if (result.status === 'unavailable') return { status: 'offline', opId: result.opId, itemId };
       if (result.status === 'rejected') return { status: 'rejected', problem: result.problem };
 
       // Stage 1 trusts the server's unlocks; a Stage 2 queued rating has no server answer yet, so
@@ -86,7 +100,7 @@ export function createRegisterRating(deps: RegisterRatingDeps): RegisterRating {
           ? result.unlocks
           : localUnlocks(before, result.opId, input.dishId, parsed);
 
-      await notifyCompletion(deps.completionListener, input.dishId);
+      await notifyCompletion(deps.completionListener, input.dishId, itemId);
 
       const completedAfter = new Set([...completedBefore, input.dishId]);
       return {
@@ -120,12 +134,25 @@ function localUnlocks(
   return { evolutions: [...newEvolutionUnlocks], badgeAwards: [...newBadgeAwards] };
 }
 
-async function notifyCompletion(listener: DishCompletionListener, dishId: string): Promise<void> {
+async function plannedItemToday(source: PlannedItemToday, dishId: string): Promise<string | null> {
   try {
-    await listener.onDishCompleted(dishId);
+    return await source.find(dishId);
   } catch {
-    // The rating is already saved on the server; a stale "em preparo" mark is cosmetic and
-    // must never turn a saved rating into an error on screen.
+    // The plan only adds an effect to the rating; an unreadable copy never blocks saving it.
+    return null;
+  }
+}
+
+async function notifyCompletion(
+  listener: DishCompletionListener,
+  dishId: string,
+  itemId: string | null,
+): Promise<void> {
+  try {
+    await listener.onDishCompleted(dishId, itemId);
+  } catch {
+    // The rating is already saved on the server; a stale local mark ("em preparo", candidate or
+    // plan item) is fixed by the next pull and must never turn a saved rating into an error.
   }
 }
 

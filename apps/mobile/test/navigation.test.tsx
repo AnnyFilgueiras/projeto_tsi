@@ -5,7 +5,7 @@ import { AccessibilityInfo, AppState, type AppStateStatus, BackHandler } from 'r
 import type { MobileDependencies } from '../src/app/composition';
 import {
   approvalMarksKitchenNews,
-  completionFinishesCooking,
+  completionUpdatesKitchenAndPlan,
   profileChangesInvalidate,
 } from '../src/app/composition/feature-ports';
 import { createKitchenNews } from '../src/app/composition/kitchen-news';
@@ -32,6 +32,8 @@ import { createCookingStateRepository } from '../src/features/recipe/data/cookin
 import { createRecipeRepository } from '../src/features/recipe/data/recipe-repository';
 import { createRecipeFeature } from '../src/features/recipe/domain';
 import { createSuggestionsGateway } from '../src/features/suggestions/data/suggestions-gateway';
+import { createRoutineItemCompletion } from '../src/features/routine/data/routine-item-completion';
+import { createCandidateRemoval } from '../src/features/suggestions/data/candidate-removal';
 import { createSuggestionsLocalStore } from '../src/features/suggestions/data/suggestions-local-store';
 import { createSuggestionRound } from '../src/features/suggestions/domain/suggestion-round';
 import { seedCatalog } from './progress/fixtures';
@@ -102,7 +104,7 @@ async function fakeDependencies(
     },
     // No catalog yet: the Rating modal falls back to its generic title.
     progress: {
-      registerRating: { execute: async () => ({ status: 'offline', opId: 'op-1' }) },
+      registerRating: { execute: async () => ({ status: 'offline', opId: 'op-1', itemId: null }) },
       loadRatingContext: async () => ({ dishName: null, previousCount: 0 }),
       snapshots: createProgressRepository(db),
       collection: createProgressRepository(db),
@@ -595,7 +597,13 @@ async function journeyDependencies(db: FakeLocalDatabase, requests: RecordedRequ
       registerRating: createRegisterRating({
         enqueuer,
         progress,
-        completionListener: completionFinishesCooking(cooking),
+        plannedItemToday: { find: async () => null },
+        completionListener: completionUpdatesKitchenAndPlan({
+          cooking,
+          candidates: createCandidateRemoval(db),
+          routineItems: createRoutineItemCompletion(db),
+          onRoutineChanged: () => undefined,
+        }),
       }),
       loadRatingContext: (dishId: string) => loadRatingContext(progress, dishId),
       snapshots: progress,

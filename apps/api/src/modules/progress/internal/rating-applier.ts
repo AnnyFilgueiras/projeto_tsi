@@ -7,6 +7,7 @@ import type {
 } from '../../../shared/operation-applier.js';
 import { businessRuleProblem, notFoundProblem } from '../../../shared/problem.js';
 import type { CatalogReadPort } from '../../catalog/public/catalog-read.js';
+import type { DishCompletionPort } from '../public/dish-completion.js';
 import type { ProgressStore } from './repository.js';
 import { calculateUnlocks } from './unlock-rules.js';
 
@@ -27,14 +28,16 @@ const ratingPayloadSchema = z
 export interface RatingApplierDeps {
   readonly store: ProgressStore;
   readonly catalogRead: CatalogReadPort;
+  readonly dishCompletion: DishCompletionPort;
   readonly clock?: () => Date;
 }
 
 /**
  * `OperationApplier` for `rating.register` (UC10, RN01-RN06, P01, T01).
  *
- * Persists the rating with `id = opId`, recalculates additive unlocks via pure
- * `calculateUnlocks`, and commits everything inside the caller's transaction (`tx`).
+ * Persists the rating with `id = opId`, reports the completed dish to the routine (candidate and
+ * plan item, via `DishCompletionPort`), recalculates additive unlocks via pure `calculateUnlocks`,
+ * and commits everything inside the caller's transaction (`tx`).
  */
 export function createRatingApplier(deps: RatingApplierDeps): OperationApplier<'rating.register'> {
   const clock = deps.clock ?? (() => new Date());
@@ -103,6 +106,13 @@ export function createRatingApplier(deps: RatingApplierDeps): OperationApplier<'
           },
         };
       }
+
+      // UC10 FA2 / RN11: only a new rating (not a replayed opId) moves the routine forward.
+      await deps.dishCompletion.onDishCompleted(
+        context.accountId,
+        { dishId: payload.dishId, itemId: payload.itemId ?? null },
+        context.tx,
+      );
 
       const unlocks = calculateUnlocks(
         {

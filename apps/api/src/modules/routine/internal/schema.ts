@@ -12,7 +12,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export type SuggestionStatus = 'presented' | 'candidate' | 'discarded';
+// `cooked`: an approved candidate whose dish was rated afterwards (UC10, #183). It leaves the
+// download set but keeps `decided_at`, and the partial unique index below ignores it, so the same
+// dish can be approved again later.
+export type SuggestionStatus = 'presented' | 'candidate' | 'discarded' | 'cooked';
 export type PlanPeriod = 'week' | 'fortnight';
 export type RoutineItemStatus = 'planned' | 'completed';
 
