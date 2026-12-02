@@ -19,7 +19,14 @@ import {
   type ReminderNotification,
   type ReminderNotifier,
 } from '../../src/features/reminders/domain/sync-reminders';
+import { completionUpdatesKitchenAndPlan } from '../../src/app/composition/feature-ports';
+import { createProgressRepository } from '../../src/features/progress/data/progress-repository';
+import { projectRatingRegistered } from '../../src/features/progress/data/rating-repository';
+import { createRegisterRating } from '../../src/features/progress/domain/register-rating';
+import { createCookingStateRepository } from '../../src/features/recipe/data/cooking-state-repository';
+import { createRoutineItemCompletion } from '../../src/features/routine/data/routine-item-completion';
 import { routineProjectors } from '../../src/features/routine/data/routine-repository';
+import { createCandidateRemoval } from '../../src/features/suggestions/data/candidate-removal';
 import { createFakeFetch, type FakeReply } from '../support/fake-fetch';
 import { createFakeLocalDatabase, type FakeLocalDatabase } from '../support/fake-local-database';
 import { createFakeTokenStore, tokenPair } from '../support/fake-token-store';
@@ -213,6 +220,97 @@ describe('DownloadSetSync reconciliation with confirmed operations (ADR-008, P04
     const reader = createReminderConfigReader(db);
     expect(await reader.read()).toEqual(NEW_REMINDERS);
     expect(downloadSetRequests(fake)).toHaveLength(2);
+  });
+
+  it('#183: a rating confirmed during an in-flight pull ends with the candidate gone and the plan item completed', async () => {
+    const candidate = {
+      id: 'ssssssss-ssss-4sss-8sss-ssssssssssss',
+      status: 'candidate',
+      dish: {
+        dishId: DISH_A,
+        name: 'Moqueca',
+        cuisineId: CUISINE,
+        prepTimeMinutes: 40,
+        difficulty: 'medium',
+        allergenState: 'verified',
+      },
+      missingIngredients: [],
+      missingUtensils: [],
+    };
+    const firstPullGate = deferred<FakeReply>();
+    let pullCalls = 0;
+    const { downloadSet, enqueuer } = buildHarness(
+      {
+        'GET /v1/sync/download-set': () => {
+          pullCalls += 1;
+          if (pullCalls === 1) return firstPullGate.promise;
+          // The server after the rating: candidate `cooked` (left out), item completed.
+          return {
+            status: 200,
+            body: downloadSetBody({
+              version: 'v2',
+              plans: [
+                {
+                  id: PLAN_ID,
+                  period: 'week',
+                  startDate: '2026-12-01',
+                  shoppingList: null,
+                  items: [
+                    { id: ITEM_ID, dishId: DISH_A, prepDate: '2026-12-01', status: 'completed' },
+                  ],
+                },
+              ],
+            }),
+          };
+        },
+        'POST /v1/sync/operations': (req) => {
+          const body = req.body as { operations: { opId: string }[] };
+          return confirmedReply(body.operations[0]!.opId);
+        },
+      },
+      { projectors: { 'rating.register': projectRatingRegistered } },
+    );
+    const items = createRoutineItemCompletion(db);
+    const registerRating = createRegisterRating({
+      enqueuer,
+      progress: createProgressRepository(db),
+      plannedItemToday: { find: async () => ITEM_ID },
+      completionListener: completionUpdatesKitchenAndPlan({
+        cooking: createCookingStateRepository(db),
+        candidates: createCandidateRemoval(db),
+        routineItems: items,
+        onRoutineChanged: () => undefined,
+      }),
+    });
+
+    const firstPull = downloadSet.pull();
+    const result = await registerRating.execute({ dishId: DISH_A, stars: 4 });
+    expect(result.status).toBe('saved');
+
+    // The pull started before the rating answers with the old state.
+    firstPullGate.resolve({
+      status: 200,
+      body: downloadSetBody({
+        candidates: [candidate],
+        plans: [
+          {
+            id: PLAN_ID,
+            period: 'week',
+            startDate: '2026-12-01',
+            shoppingList: null,
+            items: [{ id: ITEM_ID, dishId: DISH_A, prepDate: '2026-12-01', status: 'planned' }],
+          },
+        ],
+      }),
+    });
+    await firstPull;
+    await downloadSet.whenIdle();
+
+    expect(db.rows('SELECT dish_id FROM candidates_local')).toEqual([]);
+    expect(db.rows('SELECT id, status FROM routine_items_local')).toEqual([
+      { id: ITEM_ID, status: 'completed' },
+    ]);
+    expect(pullCalls).toBe(2);
   });
 
   it('coalesces three operations confirmed during the same pull into exactly one follow-up pull', async () => {

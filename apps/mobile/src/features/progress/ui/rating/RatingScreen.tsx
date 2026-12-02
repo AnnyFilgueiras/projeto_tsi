@@ -80,8 +80,9 @@ export function RatingScreen({
   const [comment, setComment] = useState('');
   const [changes, setChanges] = useState('');
   const [status, setStatus] = useState<Status>('editing');
-  // opId of the last attempt that may have reached the server; cleared when the draft changes.
-  const retryOpId = useRef<string | undefined>(undefined);
+  // opId (and plan item) of the last attempt that may have reached the server; cleared when the
+  // draft changes.
+  const retry = useRef<{ opId: string; itemId: string | null } | undefined>(undefined);
   const mounted = useRef(true);
   const titleRef = useRef<Text>(null);
   const saveButtonRef = useRef<View>(null);
@@ -129,7 +130,7 @@ export function RatingScreen({
       if (sending || value === current) return;
       setter(value);
       // A changed draft is a different rating: it must not reuse the failed attempt's opId.
-      retryOpId.current = undefined;
+      retry.current = undefined;
       setStatus('editing');
     };
   }
@@ -144,7 +145,7 @@ export function RatingScreen({
         stars,
         comment,
         changes,
-        ...(retryOpId.current !== undefined && { opId: retryOpId.current }),
+        ...retry.current,
       });
     } catch {
       // e.g. an expired session: same short message, the draft stays.
@@ -164,7 +165,7 @@ export function RatingScreen({
       return;
     }
     if (result.status === 'offline') {
-      retryOpId.current = result.opId;
+      retry.current = { opId: result.opId, itemId: result.itemId };
       setStatus('offline');
       return;
     }

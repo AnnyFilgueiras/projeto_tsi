@@ -28,6 +28,7 @@ import {
 import { createUuidV7Generator } from '../../core/sync/id-generator';
 import type { OperationEnqueuer } from '../../core/sync/operation-enqueuer';
 import { createSuggestionsGateway } from '../../features/suggestions/data/suggestions-gateway';
+import { createCandidateRemoval } from '../../features/suggestions/data/candidate-removal';
 import { createSuggestionsLocalStore } from '../../features/suggestions/data/suggestions-local-store';
 import {
   createSuggestionRound,
@@ -90,6 +91,7 @@ import {
 } from '../../features/reminders/domain/sync-reminders';
 import { createRoutineCandidatesReader } from '../../features/routine/data/routine-candidates-reader';
 import { createRoutineGateway } from '../../features/routine/data/routine-gateway';
+import { createRoutineItemCompletion } from '../../features/routine/data/routine-item-completion';
 import {
   createRoutineRepository,
   routineProjectors,
@@ -112,10 +114,11 @@ import {
   type RescheduleRoutineItem,
 } from '../../features/routine/domain/reschedule-routine-item';
 import type { PlanCandidate, RoutinePlanView } from '../../features/routine/domain/routine-types';
+import { toLocalIsoDate } from '../../features/routine/domain/plan-dates';
 import { readMobileConfig, type MobileConfig } from './config';
 import {
   approvalMarksKitchenNews,
-  completionFinishesCooking,
+  completionUpdatesKitchenAndPlan,
   profileChangesInvalidate,
   routineItemsForReminders,
 } from './feature-ports';
@@ -358,6 +361,7 @@ export async function createMobileDependencies(
   const onRoutineChanged = (): void => {
     void syncReminders();
   };
+  const routineItemCompletion = createRoutineItemCompletion(localDatabase);
 
   return {
     http,
@@ -432,7 +436,16 @@ export async function createMobileDependencies(
       registerRating: createRegisterRating({
         enqueuer: operationEnqueuer,
         progress: progressRepository,
-        completionListener: completionFinishesCooking(cookingState),
+        // UC10 FA2: "today" is the device's local day; the API never guesses the user's zone.
+        plannedItemToday: {
+          find: (dishId) => routineItemCompletion.findPlanned(dishId, toLocalIsoDate(now())),
+        },
+        completionListener: completionUpdatesKitchenAndPlan({
+          cooking: cookingState,
+          candidates: createCandidateRemoval(localDatabase),
+          routineItems: routineItemCompletion,
+          onRoutineChanged,
+        }),
       }),
       loadRatingContext: (dishId) => loadRatingContext(progressRepository, dishId),
       snapshots: progressRepository,

@@ -45,12 +45,18 @@ function confirmed(unlocks = {}): SyncHandler {
 describe('RegisterRating (UC10, RN05, RN06, P04)', () => {
   let db: FakeLocalDatabase;
   let completed: string[];
+  let completedItems: (string | null)[];
+  let todayItems: Map<string, string>;
+  let lookups: string[];
 
   beforeEach(async () => {
     db = createFakeLocalDatabase();
     await runMigrations(db, LOCAL_MIGRATIONS);
     await seedCatalog(db, CATALOG);
     completed = [];
+    completedItems = [];
+    todayItems = new Map();
+    lookups = [];
   });
 
   afterEach(() => db.close());
@@ -80,9 +86,16 @@ describe('RegisterRating (UC10, RN05, RN06, P04)', () => {
     return createRegisterRating({
       enqueuer,
       progress: createProgressRepository(db),
+      plannedItemToday: {
+        find: async (dishId) => {
+          lookups.push(dishId);
+          return todayItems.get(dishId) ?? null;
+        },
+      },
       completionListener: {
-        onDishCompleted: async (dishId) => {
+        onDishCompleted: async (dishId, itemId) => {
           completed.push(dishId);
+          completedItems.push(itemId);
         },
       },
     });
@@ -175,7 +188,7 @@ describe('RegisterRating (UC10, RN05, RN06, P04)', () => {
       fakeEnqueuer({ status: 'unavailable', opId: OP_ID, reason: 'offline', operation: anyOp }),
     ).execute({ dishId: DISH.feijoada, stars: 4 });
 
-    expect(result).toEqual({ status: 'offline', opId: OP_ID });
+    expect(result).toEqual({ status: 'offline', opId: OP_ID, itemId: null });
     expect(ratingRows()).toEqual([]);
     expect(unlockRows()).toEqual([]);
     expect(completed).toEqual([]);
@@ -290,6 +303,7 @@ describe('RegisterRating (UC10, RN05, RN06, P04)', () => {
       const useCase = createRegisterRating({
         enqueuer,
         progress: createProgressRepository(db),
+        plannedItemToday: { find: async () => null },
         completionListener: {
           onDishCompleted: async () => {
             throw new Error('recipe state unavailable');
@@ -301,6 +315,93 @@ describe('RegisterRating (UC10, RN05, RN06, P04)', () => {
 
       expect(result.status).toBe('saved');
       expect(ratingRows()).toHaveLength(1);
+    });
+  });
+
+  describe("today's plan item (UC10 FA2, #183)", () => {
+    const ITEM = '0192f0a0-0000-7000-8000-0000000000a1';
+    const OTHER_ITEM = '0192f0a0-0000-7000-8000-0000000000a2';
+
+    it("sends today's planned item of the dish and hands it to the listener", async () => {
+      todayItems.set(DISH.sushi, ITEM);
+      const { enqueuer, requests } = onlineEnqueuer(confirmed());
+
+      await registerRating(enqueuer).execute({ dishId: DISH.sushi, stars: 4 });
+
+      expect(lookups).toEqual([DISH.sushi]);
+      expect(requests[0]?.body).toMatchObject({
+        operations: [{ payload: { dishId: DISH.sushi, itemId: ITEM } }],
+      });
+      expect(completedItems).toEqual([ITEM]);
+    });
+
+    it('sends a null itemId when the dish is not planned for today', async () => {
+      const { enqueuer, requests } = onlineEnqueuer(confirmed());
+
+      await registerRating(enqueuer).execute({ dishId: DISH.sushi, stars: 4 });
+
+      expect(requests[0]?.body).toMatchObject({
+        operations: [{ payload: { dishId: DISH.sushi, itemId: null } }],
+      });
+      expect(completedItems).toEqual([null]);
+    });
+
+    it('resends the itemId of the failed attempt with its opId, even if the day changed', async () => {
+      todayItems.set(DISH.sushi, ITEM);
+      const sent: { opId?: string; itemId: unknown }[] = [];
+      const enqueuer: OperationEnqueuer = {
+        enqueue: async (request) => {
+          sent.push({
+            opId: request.opId,
+            itemId: (request.payload as { itemId?: unknown }).itemId,
+          });
+          return sent.length === 1
+            ? { status: 'unavailable', opId: OP_ID, reason: 'server-error', operation: anyOp }
+            : {
+                status: 'confirmed',
+                opId: OP_ID,
+                repeated: true,
+                unlocks: {},
+                localCopy: 'updated',
+              };
+        },
+      };
+      const register = registerRating(enqueuer);
+
+      const first = await register.execute({ dishId: DISH.sushi, stars: 4 });
+      expect(first).toEqual({ status: 'offline', opId: OP_ID, itemId: ITEM });
+
+      // After midnight another item would be "today": the retry must not switch to it.
+      todayItems.set(DISH.sushi, OTHER_ITEM);
+      await register.execute({ dishId: DISH.sushi, stars: 4, opId: OP_ID, itemId: ITEM });
+
+      expect(sent).toEqual([
+        { opId: undefined, itemId: ITEM },
+        { opId: OP_ID, itemId: ITEM },
+      ]);
+      expect(lookups).toEqual([DISH.sushi]);
+      expect(completedItems).toEqual([ITEM]);
+    });
+
+    it('still saves the rating, without an item, when the plan cannot be read', async () => {
+      const { enqueuer, requests } = onlineEnqueuer(confirmed());
+      const useCase = createRegisterRating({
+        enqueuer,
+        progress: createProgressRepository(db),
+        plannedItemToday: {
+          find: async () => {
+            throw new Error('routine copy unavailable');
+          },
+        },
+        completionListener: { onDishCompleted: async () => undefined },
+      });
+
+      const result = await useCase.execute({ dishId: DISH.sushi, stars: 4 });
+
+      expect(result.status).toBe('saved');
+      expect(requests[0]?.body).toMatchObject({
+        operations: [{ payload: { itemId: null } }],
+      });
     });
   });
 

@@ -58,6 +58,7 @@ function setup({
   const registerRating = createRegisterRating({
     enqueuer,
     progress,
+    plannedItemToday: { find: async () => null },
     completionListener: { onDishCompleted: async () => undefined },
   });
   const onSaved = jest.fn();
