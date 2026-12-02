@@ -855,6 +855,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Primeiro Fogo',
     description: 'Concluiu seu primeiro prato no Panelada.',
     milestone: { type: 'total_dishes', quantity: 1 },
+    iconKey: 'first-fire',
   },
   {
     id: '60000000-0000-4000-8000-000000000002',

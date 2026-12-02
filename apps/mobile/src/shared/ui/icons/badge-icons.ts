@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
+import BadgeFirstFireSvg from '../../assets/icons/badge-first-fire.svg';
 import BadgeSvg from '../../assets/icons/badge.svg';
 
 /**
@@ -7,7 +8,9 @@ import BadgeSvg from '../../assets/icons/badge.svg';
  * (multicolor medal art, GAM-04A–GAM-04K) never pollutes `IconName`. Keys match the seed's
  * `iconKey`; adding a badge = drop `badge-<key>.svg` in shared/assets/icons and register it here.
  */
-export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {};
+export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
+  'first-fire': BadgeFirstFireSvg,
+};
 
 export interface ResolvedBadgeIcon {
   readonly key: string;
