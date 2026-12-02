@@ -557,7 +557,7 @@ describe('MVP-04C integration: suggestions, recipes, rating.register gamificatio
     }
   });
 
-  it('GAM-03: download-set exposes iconKey only when set, enforces CHECK constraint, and seed updates icon_key idempotently', async () => {
+  it('GAM-03: download-set exposes iconKey only when set, enforces CHECK constraint, and seed reconciles icon_key idempotently', async () => {
     const app = buildApp({
       checkDatabaseHealth: dbClient.checkHealth,
       dbClient,
@@ -566,8 +566,13 @@ describe('MVP-04C integration: suggestions, recipes, rating.register gamificatio
       clock: () => new Date('2026-11-24T12:00:00.000Z'),
     });
 
-    const badgeWithKey = SEED_BADGES[0]!;
-    const badgeWithoutKey = SEED_BADGES[1]!;
+    // GAM-04 gave every seed badge an icon, so a missing key is simulated by clearing one.
+    const badge = SEED_BADGES[0]!;
+    const otherBadge = SEED_BADGES[1]!;
+    await dbClient.pool.query(
+      `UPDATE progress_badge_definitions SET icon_key = NULL WHERE id = $1`,
+      [badge.id],
+    );
 
     try {
       const anonRes = await app.inject({ method: 'POST', url: '/v1/accounts/anonymous' });
@@ -575,7 +580,7 @@ describe('MVP-04C integration: suggestions, recipes, rating.register gamificatio
       const { tokens } = anonRes.json() as { tokens: { accessToken: string } };
       const auth = { authorization: `Bearer ${tokens.accessToken}` };
 
-      // 1. Before setting icon_key, download-set omits iconKey on all seeded badges.
+      // 1. With icon_key NULL, download-set omits iconKey on that badge.
       const beforeRes = await app.inject({
         method: 'GET',
         url: '/v1/sync/download-set',
@@ -583,30 +588,28 @@ describe('MVP-04C integration: suggestions, recipes, rating.register gamificatio
       });
       expect(beforeRes.statusCode).toBe(200);
       const beforeSet = beforeRes.json() as DownloadSetResponseBody;
-      const beforeBadge = beforeSet.catalogIndex.badgeDefinitions.find(
-        (b) => b.id === badgeWithKey.id,
-      );
+      const beforeBadge = beforeSet.catalogIndex.badgeDefinitions.find((b) => b.id === badge.id);
       expect(beforeBadge).toBeDefined();
       expect('iconKey' in beforeBadge!).toBe(false);
 
       // 2. DB CHECK constraint rejects empty strings and values outside ^[a-z0-9-]{1,40}$.
       await expect(
         dbClient.pool.query(`UPDATE progress_badge_definitions SET icon_key = '' WHERE id = $1`, [
-          badgeWithKey.id,
+          badge.id,
         ]),
       ).rejects.toThrow(/progress_badge_definitions_icon_key_check/);
       await expect(
         dbClient.pool.query(
           `UPDATE progress_badge_definitions SET icon_key = 'First_Dish' WHERE id = $1`,
-          [badgeWithKey.id],
+          [badge.id],
         ),
       ).rejects.toThrow(/progress_badge_definitions_icon_key_check/);
 
-      // 3. Setting a valid icon_key returns iconKey on that badge, omits it on NULL badges,
+      // 3. Setting a valid icon_key returns iconKey on that badge, leaves the others as seeded,
       // and changes download-set version so conditional polling delivers the update.
       await dbClient.pool.query(
         `UPDATE progress_badge_definitions SET icon_key = 'first-dish' WHERE id = $1`,
-        [badgeWithKey.id],
+        [badge.id],
       );
 
       const afterRes = await app.inject({
@@ -618,15 +621,12 @@ describe('MVP-04C integration: suggestions, recipes, rating.register gamificatio
       const afterSet = afterRes.json() as DownloadSetResponseBody;
       expect(afterSet.version).not.toBe(beforeSet.version);
 
-      const withKey = afterSet.catalogIndex.badgeDefinitions.find((b) => b.id === badgeWithKey.id);
-      const withoutKey = afterSet.catalogIndex.badgeDefinitions.find(
-        (b) => b.id === badgeWithoutKey.id,
-      );
-      expect(withKey?.iconKey).toBe('first-dish');
-      expect(withoutKey).toBeDefined();
-      expect('iconKey' in withoutKey!).toBe(false);
+      const updated = afterSet.catalogIndex.badgeDefinitions.find((b) => b.id === badge.id);
+      const untouched = afterSet.catalogIndex.badgeDefinitions.find((b) => b.id === otherBadge.id);
+      expect(updated?.iconKey).toBe('first-dish');
+      expect(untouched?.iconKey).toBe(otherBadge.iconKey);
 
-      // 4. Re-running runSeed reconciles icon_key back to the seed definition (NULL in GAM-03).
+      // 4. Re-running runSeed reconciles icon_key back to the seed definition.
       await runSeed(databaseUrl, { photoStorageDir: seedPhotoDir });
       const resetRes = await app.inject({
         method: 'GET',
@@ -635,14 +635,12 @@ describe('MVP-04C integration: suggestions, recipes, rating.register gamificatio
       });
       expect(resetRes.statusCode).toBe(200);
       const resetSet = resetRes.json() as DownloadSetResponseBody;
-      const resetBadge = resetSet.catalogIndex.badgeDefinitions.find(
-        (b) => b.id === badgeWithKey.id,
-      );
-      expect('iconKey' in resetBadge!).toBe(false);
+      const resetBadge = resetSet.catalogIndex.badgeDefinitions.find((b) => b.id === badge.id);
+      expect(resetBadge?.iconKey).toBe(badge.iconKey);
     } finally {
       await dbClient.pool.query(
-        `UPDATE progress_badge_definitions SET icon_key = NULL WHERE id = $1`,
-        [badgeWithKey.id],
+        `UPDATE progress_badge_definitions SET icon_key = $2 WHERE id = $1`,
+        [badge.id, badge.iconKey ?? null],
       );
       await app.close();
     }
