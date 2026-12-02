@@ -876,6 +876,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Chegando na Arábia',
     description: 'Concluiu ao menos um prato da culinária árabe.',
     milestone: { type: 'cuisine', cuisineId: CUISINE_IDS.arab },
+    iconKey: 'arrival-arabia',
   },
   {
     id: '60000000-0000-4000-8000-000000000005',

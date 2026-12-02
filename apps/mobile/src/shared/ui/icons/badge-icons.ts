@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
+import BadgeArrivalArabiaSvg from '../../assets/icons/badge-arrival-arabia.svg';
 import BadgeFirstFireSvg from '../../assets/icons/badge-first-fire.svg';
 import BadgeMiniChefSvg from '../../assets/icons/badge-mini-chef.svg';
 import BadgePersonalTouchSvg from '../../assets/icons/badge-personal-touch.svg';
@@ -11,6 +12,7 @@ import BadgeSvg from '../../assets/icons/badge.svg';
  * `iconKey`; adding a badge = drop `badge-<key>.svg` in shared/assets/icons and register it here.
  */
 export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
+  'arrival-arabia': BadgeArrivalArabiaSvg,
   'first-fire': BadgeFirstFireSvg,
   'mini-chef': BadgeMiniChefSvg,
   'personal-touch': BadgePersonalTouchSvg,
