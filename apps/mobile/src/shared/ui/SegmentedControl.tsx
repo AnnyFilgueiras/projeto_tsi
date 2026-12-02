@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { colors, elevation, fontWeight, radius, spacing, touchTarget, typography } from '../theme';
 import { MOTION_DURATION_MS, useReducedMotion } from './motion';
@@ -20,11 +20,20 @@ interface Slot {
   readonly width: number;
 }
 
+interface Move {
+  readonly key: string;
+  readonly from: Slot;
+  readonly to: Slot;
+  /** 0 → `from`, 1 → `to`. A fresh value per move, so its first frame is already `from`. */
+  readonly progress: Animated.Value;
+  readonly animate: boolean;
+}
+
 const TRACK_PADDING = spacing.xxs;
 
 /**
  * Single choice between views. The selected background slides to the tapped segment (an
- * interface transition, ≤ 300 ms; still with reduced motion). Scrolls horizontally when large
+ * interface transition, ≤ 300 ms, on the native driver; still with reduced motion). Scrolls horizontally when large
  * system fonts no longer fit.
  */
 export function SegmentedControl({
@@ -35,9 +44,6 @@ export function SegmentedControl({
 }: SegmentedControlProps) {
   const reduced = useReducedMotion();
   const [slots, setSlots] = useState<Readonly<Record<string, Slot>>>({});
-  const left = useRef(new Animated.Value(0)).current;
-  const width = useRef(new Animated.Value(0)).current;
-  const placed = useRef(false);
   const scroller = useRef<ScrollView>(null);
   const viewport = useRef({ x: 0, width: 0 });
   const target = slots[selectedKey];
@@ -56,29 +62,52 @@ export function SegmentedControl({
     }
   }, [target, reduced]);
 
+  // Derived during render, so the thumb's new width and the start of its slide reach the screen in
+  // the same commit: set later in an effect, one frame would show the new width at the old place.
+  const [move, setMove] = useState<Move | null>(null);
+  if (target && move?.to !== target) {
+    // The first placement, a re-measure of the same segment and reduced motion all jump.
+    const animate = move !== null && move.key !== selectedKey && !reduced;
+    setMove({
+      key: selectedKey,
+      from: move?.to ?? target,
+      to: target,
+      progress: new Animated.Value(animate ? 0 : 1),
+      animate,
+    });
+  }
+
+  // Native driver, transforms only: a JS-driven `left`/`width` stuttered and flashed back whenever
+  // the newly chosen view's render held the JS thread (Kitchen "Em preparo", Collection lists).
   useEffect(() => {
-    if (!target) return;
-    // The first placement (and every one with reduced motion) jumps: nothing was tapped yet.
-    if (!placed.current || reduced) {
-      placed.current = true;
-      left.setValue(target.x);
-      width.setValue(target.width);
-      return;
-    }
-    // JS driver: `width` cannot run on the native driver, and both values share one view.
-    const slide = Animated.parallel(
-      [left, width].map((value, index) =>
-        Animated.timing(value, {
-          toValue: index === 0 ? target.x : target.width,
-          duration: MOTION_DURATION_MS,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-      ),
-    );
+    if (!move?.animate) return;
+    const slide = Animated.timing(move.progress, {
+      toValue: 1,
+      duration: MOTION_DURATION_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
     slide.start();
     return () => slide.stop();
-  }, [target, reduced, left, width]);
+  }, [move]);
+
+  const thumbStyle = useMemo(() => {
+    if (!move) return null;
+    const { from, to, progress } = move;
+    const startScale = from.width / to.width;
+    // scaleX grows from the centre, so the shift puts the left edge on `from.x` at the start.
+    // Both ends are linear in `progress`, so the left edge and width interpolate exactly.
+    const startShift = from.x - (to.width * (1 - startScale)) / 2;
+    return {
+      width: to.width,
+      transform: [
+        {
+          translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [startShift, to.x] }),
+        },
+        { scaleX: progress.interpolate({ inputRange: [0, 1], outputRange: [startScale, 1] }) },
+      ],
+    };
+  }, [move]);
 
   return (
     <ScrollView
@@ -97,8 +126,12 @@ export function SegmentedControl({
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
     >
-      {target ? (
-        <Animated.View pointerEvents="none" style={[styles.thumb, { left, width }]} />
+      {thumbStyle ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.thumb, thumbStyle]}
+          testID="segment-thumb"
+        />
       ) : null}
       {options.map((option) => {
         const selected = option.key === selectedKey;
@@ -148,6 +181,7 @@ const styles = StyleSheet.create({
   },
   thumb: {
     position: 'absolute',
+    left: 0,
     top: TRACK_PADDING,
     bottom: TRACK_PADDING,
     backgroundColor: colors.surface,

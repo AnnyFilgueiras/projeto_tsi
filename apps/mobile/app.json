@@ -30,6 +30,10 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "androidStatusBar": {
+      "backgroundColor": "#F3E8CC",
+      "barStyle": "dark-content"
     }
   }
 }

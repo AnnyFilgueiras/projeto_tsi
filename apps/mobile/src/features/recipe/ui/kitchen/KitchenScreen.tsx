@@ -222,10 +222,12 @@ export function KitchenScreen({
     <SafeAreaView style={styles.screen}>
       <View ref={rootRef} collapsable={false} style={styles.root}>
         <View style={styles.header}>
-          <Text style={styles.overline}>{KITCHEN_COPY.overline}</Text>
-          <Text ref={titleRef} accessibilityRole="header" style={styles.title}>
-            {KITCHEN_COPY.title}
-          </Text>
+          <View style={styles.titleBlock}>
+            <Text style={styles.overline}>{KITCHEN_COPY.overline}</Text>
+            <Text ref={titleRef} accessibilityRole="header" style={styles.title}>
+              {KITCHEN_COPY.title}
+            </Text>
+          </View>
           {!swapping && renderPlanSection ? renderPlanSection({ kitchenEmpty: isEmpty }) : null}
           {showLists ? (
             <Animated.View
@@ -349,16 +351,18 @@ function SegmentEmpty({ text }: { text: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   root: { flex: 1 },
+  // Same title position as Discover and Collection, so switching tabs does not shift it.
   header: {
     gap: spacing.sm + spacing.xs,
-    paddingHorizontal: spacing.md + spacing.xs,
-    paddingTop: spacing.sm + spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
   },
-  overline: { ...typography.overline, letterSpacing: 1.7, color: colors.primary },
-  title: { ...typography.title, color: colors.textPrimary, marginTop: -spacing.sm },
+  titleBlock: { gap: spacing.xxs },
+  overline: { ...typography.overline, color: colors.primary, letterSpacing: 1.5 },
+  title: { ...typography.title, color: colors.textPrimary },
   content: {
     gap: spacing.sm + spacing.xxs,
-    paddingHorizontal: spacing.md + spacing.xs,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md - spacing.xxs,
     paddingBottom: spacing.md,
   },
