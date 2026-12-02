@@ -928,5 +928,6 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Rei do Mundo',
     description: 'Concluiu ao menos um prato de cada um dos 5 continentes.',
     milestone: { type: 'all_continents' },
+    iconKey: 'world-king',
   },
 ];
