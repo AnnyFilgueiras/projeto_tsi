@@ -8,6 +8,8 @@ export interface RecordedRequest {
 export interface FakeReply {
   readonly status: number;
   readonly body?: unknown;
+  /** Defaults to `application/problem+json` for error bodies, as the API answers (RFC 9457). */
+  readonly contentType?: string;
 }
 
 type Handler = (request: RecordedRequest) => FakeReply | Promise<FakeReply>;
@@ -34,11 +36,18 @@ export function createFakeFetch(routes: Record<string, Handler>) {
       throw new Error(`Unexpected request ${request.method} ${url.pathname}`);
     }
     const reply = await handler(request);
+    const ok = reply.status >= 200 && reply.status < 300;
+    const contentType =
+      reply.contentType ??
+      (reply.body === undefined ? null : ok ? 'application/json' : 'application/problem+json');
     return {
       status: reply.status,
-      ok: reply.status >= 200 && reply.status < 300,
+      ok,
+      headers: {
+        get: (name: string) => (name.toLowerCase() === 'content-type' ? contentType : null),
+      },
       json: async () => reply.body,
-    } as Response;
+    } as unknown as Response;
   });
 
   return { fetch: fetchImpl as unknown as typeof fetch, requests };

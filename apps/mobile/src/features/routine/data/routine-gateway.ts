@@ -10,7 +10,7 @@ import type {
 
 export interface RoutineGatewayDeps {
   readonly http: HttpClient;
-  readonly sessions: SessionGate;
+  readonly sessions: Pick<SessionGate, 'requireSession'>;
 }
 
 /**
@@ -22,7 +22,7 @@ export function createRoutineGateway({ http, sessions }: RoutineGatewayDeps): Ro
   return {
     createPlan: (input, idempotencyKey) =>
       attempt(async (): Promise<CreatedPlanPayload> => {
-        await sessions.ensureSession();
+        await sessions.requireSession();
         const response = await http.call('createPlan', {
           body: input,
           header: { 'Idempotency-Key': idempotencyKey },
@@ -37,7 +37,7 @@ export function createRoutineGateway({ http, sessions }: RoutineGatewayDeps): Ro
 
     createRoutineItem: (planId, input, idempotencyKey) =>
       attempt(async (): Promise<RoutineItemRecord> => {
-        await sessions.ensureSession();
+        await sessions.requireSession();
         const response = await http.call('createRoutineItem', {
           path: { planId },
           body: input,

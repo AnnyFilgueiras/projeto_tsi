@@ -1,18 +1,29 @@
 import type { TokenPair, TokenStore } from '../../src/core/network/token-store';
 
-export function createFakeTokenStore(initial: TokenPair | null = null) {
+export function createFakeTokenStore(initial: TokenPair | null = null, { lost = false } = {}) {
   let current = initial;
-  const store: TokenStore & { readonly current: TokenPair | null } = {
+  let isLost = lost;
+  const store: TokenStore & { readonly current: TokenPair | null; readonly lost: boolean } = {
     get current() {
       return current;
     },
-    read: async () => current,
+    get lost() {
+      return isLost;
+    },
+    read: async () => (isLost ? null : current),
     write: async (pair) => {
       current = pair;
+      isLost = false;
     },
     clear: async () => {
       current = null;
+      isLost = false;
     },
+    markLost: async () => {
+      current = null;
+      isLost = true;
+    },
+    isLost: async () => isLost,
   };
   return store;
 }

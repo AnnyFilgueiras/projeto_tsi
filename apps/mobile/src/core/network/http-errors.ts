@@ -21,9 +21,18 @@ export class HttpError extends Error {
 
 /** No usable session: never created, or the refresh token was refused (ADR-007). */
 export class SessionExpiredError extends HttpError {
-  override readonly name = 'SessionExpiredError';
+  override readonly name: string = 'SessionExpiredError';
 
   constructor(problem?: Problem) {
     super(401, problem);
   }
+}
+
+/**
+ * The server refused the refresh token for good (`invalid-refresh`, ADR-007): this account is gone
+ * and the app must start over through onboarding (#168). A subclass, so callers that already treat
+ * `SessionExpiredError` as "no session" keep working.
+ */
+export class SessionLostError extends SessionExpiredError {
+  override readonly name = 'SessionLostError';
 }

@@ -2,7 +2,11 @@ import { PACKAGE_VERSION } from '@panelada/allergen-rules/rules';
 import { LOCAL_MIGRATIONS } from '../../src/core/local-db/migrations';
 import { runMigrations } from '../../src/core/local-db/migrator';
 import { createFetchHttpClient } from '../../src/core/network/fetch-http-client-adapter';
-import { SessionExpiredError } from '../../src/core/network/http-errors';
+import {
+  HttpError,
+  SessionExpiredError,
+  SessionLostError,
+} from '../../src/core/network/http-errors';
 import { createDirectOnlineOperationEnqueuer } from '../../src/core/sync/direct-online-operation-enqueuer-adapter';
 import type { LocalOperationProjectors } from '../../src/core/sync/local-operation-projector';
 import type { OperationRequest } from '../../src/core/sync/operation-enqueuer';
@@ -182,12 +186,29 @@ describe('DirectOnlineOperationEnqueuer (ADR-008 Stage 1, P04)', () => {
     expect(localUnlocks()).toEqual([]);
   });
 
-  it('propagates an expired session instead of masking it as offline', async () => {
+  it('propagates a lost session instead of masking it as offline (#168)', async () => {
+    const fake = createFakeFetch({
+      [SYNC]: () => ({ status: 401 }),
+      'POST /v1/sessions/refresh': () => ({
+        status: 401,
+        body: { type: 'invalid-refresh', title: 'x', status: 401 },
+      }),
+    });
+
+    await expect(enqueuer(fake.fetch).enqueue(rating)).rejects.toBeInstanceOf(SessionLostError);
+  });
+
+  it('propagates a 401 refresh without a reason as an answered error, not offline', async () => {
     const fake = createFakeFetch({
       [SYNC]: () => ({ status: 401 }),
       'POST /v1/sessions/refresh': () => ({ status: 401 }),
     });
 
-    await expect(enqueuer(fake.fetch).enqueue(rating)).rejects.toBeInstanceOf(SessionExpiredError);
+    const error = await enqueuer(fake.fetch)
+      .enqueue(rating)
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(HttpError);
+    expect(error).not.toBeInstanceOf(SessionExpiredError);
   });
 });

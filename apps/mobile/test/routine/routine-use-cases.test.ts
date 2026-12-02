@@ -44,7 +44,13 @@ describe('Routine use cases and local projectors (UC05, RN12, A1, A8, P04, ADR-0
       packageVersion: PACKAGE_VERSION,
       now: () => NOW,
     });
-    const sessions = createSessionGate(http, tokenStore);
+    const sessions = createSessionGate({
+      http,
+      tokens: tokenStore,
+      hasAccountCopy: async () => true,
+      recover: async () => undefined,
+      onSessionLost: () => undefined,
+    });
     const store = createRoutineRepository(db);
     const gateway = createRoutineGateway({ http, sessions });
 

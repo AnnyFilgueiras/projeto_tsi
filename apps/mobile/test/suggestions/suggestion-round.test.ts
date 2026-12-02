@@ -83,7 +83,7 @@ describe('Suggestion round (UX-01B: LoadSuggestions, ApproveSuggestion, DiscardS
       round: createSuggestionRound({
         gateway: createSuggestionsGateway({
           http,
-          sessions: { ensureSession: async () => undefined },
+          sessions: { requireSession: async () => undefined },
         }),
         store: createSuggestionsLocalStore(db),
         photos: { localUri: async () => null },

@@ -4,6 +4,7 @@ import {
   HttpError,
   NetworkUnavailableError,
   SessionExpiredError,
+  SessionLostError,
 } from '../../src/core/network/http-errors';
 import { createFakeFetch, offlineFetch } from '../support/fake-fetch';
 import { createFakeTokenStore, tokenPair } from '../support/fake-token-store';
@@ -13,13 +14,18 @@ const NOW = new Date('2026-11-23T12:00:00.000Z');
 const DOWNLOAD_SET = 'GET /v1/sync/download-set';
 const REFRESH = 'POST /v1/sessions/refresh';
 
-function client(fetchImpl: typeof fetch, tokens = createFakeTokenStore(tokenPair('1'))) {
+function client(
+  fetchImpl: typeof fetch,
+  tokens = createFakeTokenStore(tokenPair('1')),
+  onSessionLost?: () => void,
+) {
   const http = createFetchHttpClient({
     baseUrl: BASE_URL,
     fetch: fetchImpl,
     tokenStore: tokens,
     packageVersion: PACKAGE_VERSION,
     now: () => NOW,
+    onSessionLost,
   });
   return { http, tokens };
 }
@@ -102,18 +108,103 @@ describe('HttpClient (ADR-007, A7, X-Allergen-Package-Version)', () => {
     expect(fake.requests.filter((r) => r.url.endsWith('/refresh'))).toHaveLength(1);
   });
 
-  it('clears the session and throws SessionExpiredError when the refresh is refused', async () => {
-    const fake = createFakeFetch({
-      [DOWNLOAD_SET]: authorizedOnly('never'),
-      [REFRESH]: () => ({
-        status: 401,
-        body: { type: 'invalid-refresh', title: 'x', status: 401 },
-      }),
-    });
-    const { http, tokens } = client(fake.fetch);
+  describe('refused refresh (#168)', () => {
+    const INVALID_REFRESH = { type: 'invalid-refresh', title: 'x', status: 401 };
 
-    await expect(http.call('getDownloadSet', {})).rejects.toBeInstanceOf(SessionExpiredError);
-    expect(tokens.current).toBeNull();
+    it('marks the session lost, notifies once and throws SessionLostError', async () => {
+      const fake = createFakeFetch({
+        [DOWNLOAD_SET]: authorizedOnly('never'),
+        [REFRESH]: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          return { status: 401, body: INVALID_REFRESH };
+        },
+      });
+      const onSessionLost = jest.fn();
+      const { http, tokens } = client(fake.fetch, undefined, onSessionLost);
+
+      const results = await Promise.allSettled([
+        http.call('getDownloadSet', {}),
+        http.call('getDownloadSet', {}),
+      ]);
+
+      for (const result of results) {
+        expect(result).toMatchObject({ status: 'rejected' });
+        expect((result as PromiseRejectedResult).reason).toBeInstanceOf(SessionLostError);
+      }
+      expect(tokens.lost).toBe(true);
+      expect(onSessionLost).toHaveBeenCalledTimes(1);
+      expect(fake.requests.filter((r) => r.url.endsWith('/refresh'))).toHaveLength(1);
+    });
+
+    it('keeps SessionLostError compatible with callers handling SessionExpiredError', () => {
+      expect(new SessionLostError()).toBeInstanceOf(SessionExpiredError);
+    });
+
+    it.each([
+      ['a 401 without the invalid-refresh type', { status: 401, body: { type: 'x', status: 401 } }],
+      [
+        'invalid-refresh outside a problem+json body',
+        { status: 401, body: INVALID_REFRESH, contentType: 'text/html' },
+      ],
+      ['a 5xx', { status: 503, body: { type: 'unavailable', title: 'x', status: 503 } }],
+      ['a 429', { status: 429, body: { type: 'rate-limited', title: 'x', status: 429 } }],
+    ])('treats %s as transient: tokens kept, no notice', async (_, reply) => {
+      const fake = createFakeFetch({
+        [DOWNLOAD_SET]: authorizedOnly('never'),
+        [REFRESH]: () => reply,
+      });
+      const onSessionLost = jest.fn();
+      const { http, tokens } = client(fake.fetch, undefined, onSessionLost);
+
+      const error = await http.call('getDownloadSet', {}).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(HttpError);
+      expect(error).not.toBeInstanceOf(SessionExpiredError);
+      expect(error).toMatchObject({ status: reply.status });
+      expect(tokens.current).toEqual(tokenPair('1'));
+      expect(tokens.lost).toBe(false);
+      expect(onSessionLost).not.toHaveBeenCalled();
+    });
+
+    it('keeps the tokens when the refresh never reaches the API', async () => {
+      const onSessionLost = jest.fn();
+      const expired = createFakeTokenStore(tokenPair('1', '2026-11-23T11:59:00.000Z'));
+      const { http, tokens } = client(offlineFetch, expired, onSessionLost);
+
+      await expect(http.call('getDownloadSet', {})).rejects.toBeInstanceOf(NetworkUnavailableError);
+      expect(tokens.current).not.toBeNull();
+      expect(onSessionLost).not.toHaveBeenCalled();
+    });
+
+    it('never lets a call started before the loss retry with the next account (epoch)', async () => {
+      // Call A gets a 401 late; meanwhile call B lost the session and a new account was written.
+      let releaseA: () => void = () => undefined;
+      const aBlocked = new Promise<void>((resolve) => {
+        releaseA = resolve;
+      });
+      let downloadCalls = 0;
+      const fake = createFakeFetch({
+        [DOWNLOAD_SET]: async () => {
+          downloadCalls += 1;
+          if (downloadCalls === 1) await aBlocked;
+          return { status: 401, body: { type: 'unauthenticated', title: 'x', status: 401 } };
+        },
+        [REFRESH]: () => ({ status: 401, body: INVALID_REFRESH }),
+      });
+      const onSessionLost = jest.fn();
+      const { http, tokens } = client(fake.fetch, undefined, onSessionLost);
+
+      const a = http.call('getDownloadSet', {}).catch((e: unknown) => e);
+      await expect(http.call('getDownloadSet', {})).rejects.toBeInstanceOf(SessionLostError);
+      await tokens.write(tokenPair('new-account'));
+      releaseA();
+
+      expect(await a).toBeInstanceOf(SessionLostError);
+      expect(onSessionLost).toHaveBeenCalledTimes(1);
+      expect(
+        fake.requests.filter((r) => r.headers.Authorization === 'Bearer access-new-account'),
+      ).toHaveLength(0);
+    });
   });
 
   it('never replays a spent refresh token after another call already ended the session', async () => {

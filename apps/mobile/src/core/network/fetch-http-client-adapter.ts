@@ -10,6 +10,7 @@ import {
   HttpError,
   NetworkUnavailableError,
   SessionExpiredError,
+  SessionLostError,
   type Problem,
 } from './http-errors';
 import type { TokenPair, TokenStore } from './token-store';
@@ -21,6 +22,11 @@ export interface FetchHttpClientDeps {
   /** `PACKAGE_VERSION` from @panelada/allergen-rules/rules; the API answers with minPackageVersion. */
   readonly packageVersion: string;
   readonly now: () => Date;
+  /**
+   * The server refused the refresh token for good (#168). Called once per refused refresh, without
+   * awaiting: the composition root starts the restart flow; the caller still gets SessionLostError.
+   */
+  readonly onSessionLost?: () => void;
 }
 
 // Refresh slightly early so a token does not expire between our check and the server's.
@@ -32,6 +38,9 @@ export function createFetchHttpClient(deps: FetchHttpClientDeps): HttpClient {
   // refresh, otherwise the second request would replay a spent token outside the grace window
   // and revoke the whole token family.
   let refreshing: Promise<TokenPair> | null = null;
+  // Bumped when the session is lost. A call that started under an older epoch must not retry with
+  // whatever pair is stored now: that would belong to the next account (#168).
+  let epoch = 0;
 
   async function send(
     route: ApiRoute,
@@ -67,12 +76,21 @@ export function createFetchHttpClient(deps: FetchHttpClientDeps): HttpClient {
       const response = await send(API_ROUTES.refreshSession, {
         body: { refreshToken: spent.refreshToken },
       });
-      if (response.status === 401) {
-        await deps.tokenStore.clear();
-        throw new SessionExpiredError(await readProblem(response));
-      }
       if (!response.ok) {
-        throw new HttpError(response.status, await readProblem(response));
+        const problem = await readProblem(response);
+        // Only an explicit `invalid-refresh` ends the account; any other 401 (a proxy, a captive
+        // portal) is transient and keeps the tokens, or a hiccup would wipe the local copy.
+        if (
+          response.status === 401 &&
+          isProblemJson(response) &&
+          problem?.type === 'invalid-refresh'
+        ) {
+          await deps.tokenStore.markLost();
+          epoch += 1;
+          deps.onSessionLost?.();
+          throw new SessionLostError(problem);
+        }
+        throw new HttpError(response.status, problem);
       }
       const pair = (await response.json()) as TokenPair;
       await deps.tokenStore.write(pair);
@@ -99,12 +117,19 @@ export function createFetchHttpClient(deps: FetchHttpClientDeps): HttpClient {
         return parse(await send(route, options));
       }
 
+      const startedAt = epoch;
       const used = await currentTokens();
       let response = await send(route, options, used.accessToken);
       if (response.status === 401) {
+        if (epoch !== startedAt) {
+          throw new SessionLostError();
+        }
         // Another call may have rotated the pair (reuse it) or ended the session (stop: replaying
         // our spent refresh token outside the grace window would revoke the family, ADR-007).
         const latest = await deps.tokenStore.read();
+        if (epoch !== startedAt) {
+          throw new SessionLostError();
+        }
         if (!latest) {
           throw new SessionExpiredError();
         }
@@ -151,6 +176,10 @@ async function parse<K extends ApiOperationId>(response: Response): Promise<ApiR
     throw new HttpError(response.status, await readProblem(response));
   }
   return { status: response.status, data: (await response.json()) as ApiResponse<K>['data'] };
+}
+
+function isProblemJson(response: Response): boolean {
+  return response.headers?.get('content-type')?.includes('application/problem+json') ?? false;
 }
 
 async function readProblem(response: Response): Promise<Problem | undefined> {

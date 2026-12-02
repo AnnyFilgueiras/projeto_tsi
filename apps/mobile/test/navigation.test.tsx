@@ -9,6 +9,11 @@ import {
   profileChangesInvalidate,
 } from '../src/app/composition/feature-ports';
 import { createKitchenNews } from '../src/app/composition/kitchen-news';
+import {
+  createSessionRecovery,
+  type SessionRecovery,
+} from '../src/app/composition/session-recovery';
+import { clearAccountCopy } from '../src/core/local-db/account-copy';
 import { LOCAL_MIGRATIONS } from '../src/core/local-db/migrations';
 import { runMigrations } from '../src/core/local-db/migrator';
 import { createFetchHttpClient } from '../src/core/network/fetch-http-client-adapter';
@@ -42,12 +47,23 @@ jest.mock('../src/app/composition', () => ({
   createMobileDependencies: () => mockCreateDependencies(),
 }));
 
+function fakeSessionRecovery(db: FakeLocalDatabase): SessionRecovery {
+  return createSessionRecovery({
+    markLost: async () => undefined,
+    clearAccountCopy: () => clearAccountCopy(db),
+    syncReminders: async () => undefined,
+    resetMemory: () => undefined,
+  });
+}
+
 async function fakeDependencies(
   db: FakeLocalDatabase,
   reminders: FakeReminders = createFakeReminders(),
+  session: SessionRecovery = fakeSessionRecovery(db),
 ): Promise<MobileDependencies> {
   return {
     reminders,
+    session,
     localDatabase: db,
     onboarding: createOnboardingRepository(db),
     profile: {
@@ -277,6 +293,72 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
     spy.mockRestore();
   });
 
+  describe('lost session (#168)', () => {
+    const NOTICE = 'Sua sessão terminou. Vamos configurar de novo.';
+
+    async function renderWithSession(initialUrl: string) {
+      await db.execute("INSERT INTO profile_local (id, onboarded_at) VALUES (1, '2026-11-23')");
+      const session = fakeSessionRecovery(db);
+      mockCreateDependencies.mockImplementation(() =>
+        fakeDependencies(db, createFakeReminders(), session),
+      );
+      const view = renderRouter('./app', { initialUrl });
+      return { view, session };
+    }
+
+    it('leaves the tabs for onboarding with the notice', async () => {
+      const { view, session } = await renderWithSession('/');
+      await screen.findByText('Rodada concluída');
+
+      await act(() => session.restart());
+
+      expect(await screen.findByText(NOTICE)).toBeTruthy();
+      expect(screen.queryByRole('tab')).toBeNull();
+      expect(view.getRouterState().routes.map((route) => route.name)).toEqual(['onboarding']);
+    });
+
+    it('also leaves a stacked recipe, so back never returns to the old account', async () => {
+      const { view, session } = await renderWithSession('/kitchen');
+      await screen.findByText('Nenhum prato ainda');
+      act(() => router.push('/recipe/dish-1'));
+      await screen.findByText('Receita não encontrada');
+
+      await act(() => session.restart());
+
+      expect(await screen.findByText(NOTICE)).toBeTruthy();
+      expect(view.getRouterState().routes.map((route) => route.name)).toEqual(['onboarding']);
+      expect(router.canGoBack()).toBe(false);
+    });
+
+    it('also leaves a nested recipe stack (recipe → rating)', async () => {
+      const { view, session } = await renderWithSession('/kitchen');
+      await screen.findByText('Nenhum prato ainda');
+      act(() => router.push('/recipe/dish-1'));
+      await screen.findByText('Receita não encontrada');
+      act(() => router.push('/recipe/dish-1/rate'));
+
+      await act(() => session.restart());
+
+      expect(await screen.findByText(NOTICE)).toBeTruthy();
+      expect(view.getRouterState().routes.map((route) => route.name)).toEqual(['onboarding']);
+      expect(router.canGoBack()).toBe(false);
+    });
+
+    it('lowers the notice once onboarding finishes with the new account', async () => {
+      const { session } = await renderWithSession('/');
+      await screen.findByText('Rodada concluída');
+      await act(() => session.restart());
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Começar' }));
+      fireEvent.press(await screen.findByRole('button', { name: 'Não tenho restrições' }));
+      fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+
+      expect(await screen.findByText('Rodada concluída')).toBeTruthy();
+      expect(session.ended()).toBe(false);
+      expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+  });
+
   it('serves the dev UI catalog in development builds', async () => {
     renderRouter('./app', { initialUrl: '/dev/ui-catalog' });
 
@@ -389,7 +471,10 @@ async function journeyDependencies(db: FakeLocalDatabase, requests: RecordedRequ
 
   const kitchenNews = createKitchenNews();
   const round = createSuggestionRound({
-    gateway: createSuggestionsGateway({ http, sessions: { ensureSession: async () => undefined } }),
+    gateway: createSuggestionsGateway({
+      http,
+      sessions: { requireSession: async () => undefined },
+    }),
     store: createSuggestionsLocalStore(db),
     photos: { localUri: async () => null },
     newIdempotencyKey: () => `key-${++nextOp}`,
@@ -431,6 +516,7 @@ async function journeyDependencies(db: FakeLocalDatabase, requests: RecordedRequ
     },
     kitchenNews,
     reminders: createFakeReminders(),
+    session: fakeSessionRecovery(db),
     syncInBackground: async () => undefined,
   };
   return deps as Partial<MobileDependencies> as MobileDependencies;

@@ -1,4 +1,4 @@
-import { type Href, Redirect, Tabs, useRouter } from 'expo-router';
+import { type Href, Redirect, Tabs, useNavigationContainerRef, useRouter } from 'expo-router';
 import { type ComponentProps, useEffect, useState, useSyncExternalStore } from 'react';
 import { useDependencies } from '../../src/app/composition/dependencies-context';
 import { type IconName, LoadingScreen, TabBar } from '../../src/shared/ui';
@@ -40,9 +40,11 @@ function RouterTabBar({ state, descriptors, navigation, insets }: TabBarRenderPr
 
 // Four fixed tabs (MVP-01). Onboarding runs once, before the tabs are reachable.
 export default function TabsLayout() {
-  const { onboarding, reminders } = useDependencies();
+  const { onboarding, reminders, session } = useDependencies();
   const router = useRouter();
+  const navigation = useNavigationContainerRef();
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const sessionEnded = useSyncExternalStore(session.subscribe, session.ended);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +63,15 @@ export default function TabsLayout() {
     if (!onboarded) return;
     return reminders.onNotificationOpened((url) => router.navigate(url as Href));
   }, [onboarded, reminders, router]);
+
+  // The server ended the account (#168): onboarding becomes the only screen, so back never returns
+  // to the old account. A root reset, because `dismissAll` only pops the innermost stack and left
+  // the tabs under a nested recipe → rating stack. Driven from inside the navigator, so it never
+  // runs before the root layout mounts.
+  useEffect(() => {
+    if (!sessionEnded) return;
+    navigation.reset({ index: 0, routes: [{ name: 'onboarding' }] });
+  }, [sessionEnded, navigation]);
 
   if (onboarded === null) return <LoadingScreen />;
   if (!onboarded) return <Redirect href="/onboarding" />;
