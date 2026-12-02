@@ -330,6 +330,20 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
       expect(router.canGoBack()).toBe(false);
     });
 
+    it('also leaves a nested recipe stack (recipe → rating)', async () => {
+      const { view, session } = await renderWithSession('/kitchen');
+      await screen.findByText('Nenhum prato ainda');
+      act(() => router.push('/recipe/dish-1'));
+      await screen.findByText('Receita não encontrada');
+      act(() => router.push('/recipe/dish-1/rate'));
+
+      await act(() => session.restart());
+
+      expect(await screen.findByText(NOTICE)).toBeTruthy();
+      expect(view.getRouterState().routes.map((route) => route.name)).toEqual(['onboarding']);
+      expect(router.canGoBack()).toBe(false);
+    });
+
     it('lowers the notice once onboarding finishes with the new account', async () => {
       const { session } = await renderWithSession('/');
       await screen.findByText('Rodada concluída');
