@@ -57,7 +57,10 @@ describe('DirectOnlineOperationEnqueuer (ADR-008 Stage 1, P04)', () => {
 
   function enqueuer(
     fetchImpl: typeof fetch,
-    overrides: Partial<{ projectors: LocalOperationProjectors }> = {},
+    overrides: Partial<{
+      projectors: LocalOperationProjectors;
+      onConfirmed: (info: { readonly localCopy: 'updated' | 'stale' }) => void;
+    }> = {},
   ) {
     const http = createFetchHttpClient({
       baseUrl: 'http://api.test',
@@ -72,6 +75,7 @@ describe('DirectOnlineOperationEnqueuer (ADR-008 Stage 1, P04)', () => {
       projectors: overrides.projectors ?? projectors,
       newOperationId: () => OP_ID,
       now: () => NOW,
+      onConfirmed: overrides.onConfirmed,
     });
   }
 
@@ -210,5 +214,39 @@ describe('DirectOnlineOperationEnqueuer (ADR-008 Stage 1, P04)', () => {
 
     expect(error).toBeInstanceOf(HttpError);
     expect(error).not.toBeInstanceOf(SessionExpiredError);
+  });
+
+  it('notifies onConfirmed with localCopy status only when the server confirms (#169)', async () => {
+    const events: ('updated' | 'stale')[] = [];
+    const onConfirmed = (info: { readonly localCopy: 'updated' | 'stale' }) => {
+      events.push(info.localCopy);
+    };
+
+    const okFake = createFakeFetch({ [SYNC]: () => confirmed() });
+    await enqueuer(okFake.fetch, { onConfirmed }).enqueue(rating);
+
+    const staleFake = createFakeFetch({ [SYNC]: () => confirmed() });
+    await enqueuer(staleFake.fetch, {
+      onConfirmed,
+      projectors: {
+        'rating.register': async () => {
+          throw new Error('disk full');
+        },
+      },
+    }).enqueue(rating);
+
+    const rejectedFake = createFakeFetch({
+      [SYNC]: () => ({
+        status: 200,
+        body: {
+          results: [{ opId: OP_ID, status: 'rejected', repeated: false }],
+          minPackageVersion: '1.0.0',
+        },
+      }),
+    });
+    await enqueuer(rejectedFake.fetch, { onConfirmed }).enqueue(rating);
+    await enqueuer(offlineFetch, { onConfirmed }).enqueue(rating);
+
+    expect(events).toEqual(['updated', 'stale']);
   });
 });

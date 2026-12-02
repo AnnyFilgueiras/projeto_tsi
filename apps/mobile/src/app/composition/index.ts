@@ -20,7 +20,11 @@ import { createSessionGate, type SessionGate } from '../../core/network/session'
 import { createFileSystemPhotoManager } from '../../core/photos/file-system-photo-manager-adapter';
 import type { PhotoManager } from '../../core/photos/photo-manager';
 import { createDirectOnlineOperationEnqueuer } from '../../core/sync/direct-online-operation-enqueuer-adapter';
-import { createDownloadSetSync, type DownloadSetSync } from '../../core/sync/download-set-sync';
+import {
+  createDownloadSetSync,
+  withDownloadSetFollowUp,
+  type DownloadSetSync,
+} from '../../core/sync/download-set-sync';
 import { createUuidV7Generator } from '../../core/sync/id-generator';
 import type { OperationEnqueuer } from '../../core/sync/operation-enqueuer';
 import { createSuggestionsGateway } from '../../features/suggestions/data/suggestions-gateway';
@@ -236,7 +240,7 @@ export async function createMobileDependencies(
       if (__DEV__) console.warn('Session restart failed:', (error as Error).name);
     });
   };
-  const http = createFetchHttpClient({
+  const rawHttp = createFetchHttpClient({
     baseUrl: config.apiBaseUrl,
     fetch: (input, init) => fetch(input, init),
     tokenStore,
@@ -245,7 +249,7 @@ export async function createMobileDependencies(
     onSessionLost: startRestart,
   });
   const sessions = createSessionGate({
-    http,
+    http: rawHttp,
     tokens: tokenStore,
     hasAccountCopy: () => hasAccountCopy(localDatabase),
     recover: () => recovery.restart(),
@@ -264,19 +268,49 @@ export async function createMobileDependencies(
     },
   );
 
+  const routineRepository = createRoutineRepository(localDatabase, photos);
+  const notifier = createExpoReminderNotifier();
+  const reminderConfig = createReminderConfigReader(localDatabase);
+  const readReminderSettings = async (): Promise<ReminderChoice> => {
+    const { active, frequency, time } = await reminderConfig.read();
+    return { active, frequency, time };
+  };
+  const syncReminders = createSyncReminders({
+    config: reminderConfig,
+    items: routineItemsForReminders(() => routineRepository.listPlansWithItems()),
+    notifier,
+    now,
+    // Date#getTimezoneOffset uses the opposite sign (UTC-3 → 180).
+    utcOffsetMinutes: (instant) => -instant.getTimezoneOffset(),
+    onFailure: (error) => {
+      // Error name only, as in syncInBackground: a message could echo local data (A13).
+      if (__DEV__) console.warn('Reminder sync failed:', (error as Error).name);
+    },
+  });
+
   const downloadSet = createDownloadSetSync({
-    http,
+    http: rawHttp,
     localDatabase,
     ensurePhotos: async (hashes) => {
       await photos.ensureDownloaded(hashes);
     },
     now,
+    onUpdated: async () => {
+      // A pull may update profile_local.reminders or routine_items_local; never throws (ADR-009).
+      await syncReminders();
+    },
+    onBackgroundError: (error) => {
+      // Same A13 policy as syncInBackground: error name only, ignore pre-onboarding SessionExpiredError.
+      const { name } = error as Error;
+      if (__DEV__ && name !== 'SessionExpiredError') console.warn('Background sync skipped:', name);
+    },
   });
+  const http = withDownloadSetFollowUp(rawHttp, downloadSet);
 
   const newUuidV7 = createUuidV7Generator({ randomBytes: getRandomBytes, now: Date.now });
 
   const operationEnqueuer = createDirectOnlineOperationEnqueuer({
-    http,
+    http: rawHttp,
     localDatabase,
     // Feature projectors are registered here as features land (MVP-04E/F, MVP-05D).
     projectors: {
@@ -287,6 +321,9 @@ export async function createMobileDependencies(
     },
     newOperationId: newUuidV7,
     now,
+    onConfirmed: ({ localCopy }) => {
+      void downloadSet.scheduleFollowUp({ onlyIfInFlight: localCopy === 'updated' });
+    },
   });
 
   const kitchenNews = createKitchenNews();
@@ -315,27 +352,8 @@ export async function createMobileDependencies(
   const cookingState = createCookingStateRepository(localDatabase);
   const profileRepository = createProfileRepository(localDatabase);
   const progressRepository = createProgressRepository(localDatabase, photos);
-  const routineRepository = createRoutineRepository(localDatabase, photos);
   const routineCandidates = createRoutineCandidatesReader(localDatabase, photos);
   const routineGateway = createRoutineGateway({ http, sessions });
-  const notifier = createExpoReminderNotifier();
-  const reminderConfig = createReminderConfigReader(localDatabase);
-  const readReminderSettings = async (): Promise<ReminderChoice> => {
-    const { active, frequency, time } = await reminderConfig.read();
-    return { active, frequency, time };
-  };
-  const syncReminders = createSyncReminders({
-    config: reminderConfig,
-    items: routineItemsForReminders(() => routineRepository.listPlansWithItems()),
-    notifier,
-    now,
-    // Date#getTimezoneOffset uses the opposite sign (UTC-3 → 180).
-    utcOffsetMinutes: (instant) => -instant.getTimezoneOffset(),
-    onFailure: (error) => {
-      // Error name only, as in syncInBackground: a message could echo local data (A13).
-      if (__DEV__) console.warn('Reminder sync failed:', (error as Error).name);
-    },
-  });
   // Routine writes reschedule reminders through this port, so routine never imports reminders (A1).
   const onRoutineChanged = (): void => {
     void syncReminders();
