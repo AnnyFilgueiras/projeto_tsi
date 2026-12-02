@@ -6,6 +6,7 @@ import BadgeSvg from '../../assets/icons/badge.svg';
 import BellOffSvg from '../../assets/icons/bell-off.svg';
 import BellSvg from '../../assets/icons/bell.svg';
 import CalendarSvg from '../../assets/icons/calendar.svg';
+import CameraSvg from '../../assets/icons/camera.svg';
 import CheckSvg from '../../assets/icons/check.svg';
 import ChevronRightSvg from '../../assets/icons/chevron-right.svg';
 import ClockSvg from '../../assets/icons/clock.svg';
@@ -16,9 +17,11 @@ import HalfCircleSvg from '../../assets/icons/half-circle.svg';
 import HeartSvg from '../../assets/icons/heart.svg';
 import InfoSvg from '../../assets/icons/info.svg';
 import LockSvg from '../../assets/icons/lock.svg';
+import MailSvg from '../../assets/icons/mail.svg';
 import MinusSvg from '../../assets/icons/minus.svg';
 import OfflineSvg from '../../assets/icons/offline.svg';
-import PenSvg from '../../assets/icons/pen.svg';
+import PencilSvg from '../../assets/icons/pencil.svg';
+import PersonSvg from '../../assets/icons/person.svg';
 import PlusSvg from '../../assets/icons/plus.svg';
 import QuestionSvg from '../../assets/icons/question.svg';
 import RetrySvg from '../../assets/icons/retry.svg';
@@ -41,6 +44,7 @@ export const ICONS = {
   bell: BellSvg,
   'bell-off': BellOffSvg,
   calendar: CalendarSvg,
+  camera: CameraSvg,
   check: CheckSvg,
   'chevron-right': ChevronRightSvg,
   clock: ClockSvg,
@@ -51,9 +55,11 @@ export const ICONS = {
   heart: HeartSvg,
   info: InfoSvg,
   lock: LockSvg,
+  mail: MailSvg,
   minus: MinusSvg,
   offline: OfflineSvg,
-  pen: PenSvg,
+  pencil: PencilSvg,
+  person: PersonSvg,
   plus: PlusSvg,
   question: QuestionSvg,
   retry: RetrySvg,

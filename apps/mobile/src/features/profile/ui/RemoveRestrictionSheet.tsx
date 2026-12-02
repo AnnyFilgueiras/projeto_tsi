@@ -1,9 +1,8 @@
 import type { RefObject } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontWeight, spacing, typography } from '../../../shared/theme';
-import { Button, Icon } from '../../../shared/ui';
+import { ActionSheet, Button, Icon } from '../../../shared/ui';
 import { PROFILE_COPY } from './copy';
-import { ProfileSheet } from './ProfileSheet';
 import type { SheetError } from './sheet-error';
 
 export interface RemoveRestrictionSheetProps {
@@ -30,12 +29,12 @@ export function RemoveRestrictionSheet({
   onCancel,
 }: RemoveRestrictionSheetProps) {
   return (
-    <ProfileSheet
+    <ActionSheet
       visible={visible}
       title={PROFILE_COPY.removeTitle(name)}
       onRequestClose={busy ? noop : onCancel}
       returnFocusTo={returnFocusTo}
-      error={busy ? null : error}
+      errorMessage={!busy && error ? PROFILE_COPY.errors[error] : null}
       testID="remove-restriction-sheet"
       actions={
         <>
@@ -64,7 +63,7 @@ export function RemoveRestrictionSheet({
           <Text style={styles.warnText}>{PROFILE_COPY.removeRevokesConsent}</Text>
         </View>
       ) : null}
-    </ProfileSheet>
+    </ActionSheet>
   );
 }
 

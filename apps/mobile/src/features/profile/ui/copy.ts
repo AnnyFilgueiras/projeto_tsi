@@ -1,5 +1,4 @@
 import { formatDate, formatTime } from '../../../shared/format';
-import { POT_COPY } from '../../../shared/ui';
 import type { SheetError } from './sheet-error';
 
 // Spelled out here: Hermes ships without full pt-BR Intl data, so toLocaleDateString is unreliable.
@@ -76,7 +75,6 @@ export const PROFILE_COPY = {
   discard: 'Descartar',
   keepEditing: 'Continuar editando',
 
-  burnt: POT_COPY.burntOverline,
   errors: {
     offline: 'Sem conexão. Nada foi alterado.',
     failed: 'Não deu para salvar. Tente novamente.',
