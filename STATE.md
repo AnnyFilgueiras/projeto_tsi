@@ -6,9 +6,9 @@
 
 ## 1. Panorama Atual do Projeto
 
-- **Fase Acadêmica Atual:** **Fase 3 — Implementação do MVP e Deploy em Cloud Gratuita (EM ANDAMENTO — `MVP-01` PR #47, `MVP-02` #36 PR #48, `MVP-03` #37 PR #51, `MVP-04A` #39 PR #53, `MVP-04B` #40 PR #55, `MVP-04C` #41 PR #59, `DOCS-01` #58 PR #70, `MVP-04D` #42 PR #71, `UX-01` #60–#68 PR #72, `MVP-04E` #43 (PRs #89–#96), `MVP-04F` #44 (PRs #87, #92, #97–#99) e `MVP-04H` #86 (PR #113) integrados na `development`; **primeiro deploy `MVP-04G` #45 no ar** (`https://panelada-api.onrender.com`, PR #115 em revisão); próximos passos: integrar o #115, promover `development` → `main` com a tag `mvp-stage1--v1.0` e corrigir o padding do `FieldCipher` (#116))**.
+- **Fase Acadêmica Atual:** **Fase 3 — Implementação do MVP e Deploy em Cloud Gratuita (EM ANDAMENTO — `MVP-01` PR #47, `MVP-02` #36 PR #48, `MVP-03` #37 PR #51, `MVP-04A` #39 PR #53, `MVP-04B` #40 PR #55, `MVP-04C` #41 PR #59, `DOCS-01` #58 PR #70, `MVP-04D` #42 PR #71, `UX-01` #60–#68 PR #72, `MVP-04E` #43 (PRs #89–#96), `MVP-04F` #44 (PRs #87, #92, #97–#99) e `MVP-04H` #86 (PR #113) integrados na `development`; **primeiro deploy `MVP-04G` #45 no ar** (`https://panelada-api.onrender.com`, PR #115 em revisão); próximos passos: integrar o #115, promover `development` → `main` com a tag `mvp-stage1--v1.0` e corrigir o padding do `FieldCipher` (#116); **trilha Rotina e Lembretes (`MVP-05A`–`MVP-05H`, #119–#128) em produção** (02/12/2026: rotas de plano e lembretes verificadas na nuvem, jornada no emulador e verificações pendentes do `ADR-009` em `docs/dev/DEPLOY.md` §12))**.
 - **Branch de Integração (Fase 3):** `development` (com `GOV-04`, `using-git-worktree`, `MVP-01`, `MVP-02`, `MVP-03`, `MVP-04A`, `MVP-04B`, `MVP-04C`, `DOCS-01`, `MVP-04D` (PR #71) e retroalimentação Opção A do `ADR-014`).
-- **Última Atualização:** `29/11/2026`
+- **Última Atualização:** `02/12/2026`
 - **Status Geral das Fases:**
   - ✅ **Fase 1 (Engenharia de Requisitos):** Concluída (`validated-backlog--v1.0`) e sincronizada com Lote 1 (#30), Gamificação (`ADR-016`) e Lote 3 (#32).
   - ✅ **Fase 2 (Projeto Arquitetural):** Concluída integralmente (`2.1`–`2.9`, `architecture-design--v1.0`), com `ADR-001`–`ADR-016`, `openapi.yaml` v1.2.0-2.8 (0 erros Redocly CLI), coleção Bruno (33 reqs + fixture), revisão adversarial (`R1`–`R21`) e fechamento.
@@ -72,20 +72,22 @@
 - [~] **UX-02 (#69 — Refinamento Visual e Revisão Heurística Pós-MVP):** 🚧 Em andamento (27–29/11/2026): refatoração visual das 8 telas da Onda 1A em protótipos HTML (`docs/fase3/prototipo-ux02-refatoracao/`), componente compartilhado da panela (`PANELA.md`) e análise de acessibilidade e IHC (WCAG 2.2 A/AA via WCAG2ICT + Nielsen + personas, 18 achados; `ACESSIBILIDADE.md`). Falta: decisões pendentes (§1.6 300 ms, alerta só no toque × §1.4c), conferência da WCAG na fonte e sub-issues de implementação. Escopo original: Rodada de *UI polish* e revisão heurística com o app rodando no emulador (bloqueada por `#60`, `#43` e `#44`), desdobrada em novas sub-issues referenciando `UX-01A`–`UX-01H` (sem reabrir as issues fechadas da v1).
 - [ ] **GAM-03 (#100) e GAM-04 (#101–#112) — `Should`, Onda 1B:** espaço `iconKey` opcional para cada badge ter ícone próprio (contrato, API, download set e app) e um desenho por badge do seed (11 sub-issues). Cosmético, mas persuasivo (`CD4`/`CD2`, como os avatares do Duolingo); registrado no `ADR-016` em PR de docs próprio.
 - [ ] **MVP-05 (#46 — Épico Onda 1B, Fechamento Estágio 1):** Rotina (`US06`/`US07`/`US08`), Despensa (`US03`), Busca (`US04`), Utensílios (`US11`), Conta completa (`POST /v1/account/email`, `DELETE /v1/account`) e Curadoria assistida por IA (`US18` Kimi/Recorded) — fatiamento em sub-issues após concluir `#38`.
+  - [x] **Trilha Rotina e Lembretes (`MVP-05A`–`MVP-05H`, #119–#128):** plano semanal/quinzenal na Cozinha, lembretes locais no Perfil (`expo-notifications`, `ADR-009`) e conclusão do item do plano ao avaliar (#183); **em produção** desde 02/12/2026, com teste de jornada Jest e evidências em `DEPLOY.md` §12. Achado: o reagendamento ao abrir o app pode cancelar um aviso atrasado pelo Android (issue própria).
 
 ---
 
 ## 4. Handoff da Última Sessão
 
-- **Data e Agente:** `29/11/2026` — Claude Code (papel: Designer de UI/UX e Revisor de Acessibilidade), em sessão conduzida por Gabryel (integrante incorporado na Fase 3).
-- **Branch de Trabalho:** `ui-ux/mvp-onda1a-uiux-refactoring` (a partir da `development`) → PR para `development` (documentação apenas, sem código do app).
-- **O que foi feito (`UX-02` #69):**
-  1. Refatoração visual das telas da Onda 1A em 8 protótipos HTML interativos (onboarding, Descobrir, Cozinha, Coleção, Perfil, Receita/Avaliação/Celebração), com nova paleta e a panela como mascote de estados.
-  2. Especificação do componente compartilhado da panela (`shared/ui/pot/`) em `PANELA.md`.
-  3. Análise de acessibilidade e IHC com contraste medido (6 falhas com correção) e 18 achados priorizados (`ACESSIBILIDADE.md`).
-- **Decisões tomadas:** ícones de alérgenos só no app; bandeiras com placeholder (campo opcional de país no catálogo); fotos reais dos pratos (ADR-012); pratos pendentes sem cinza.
-- **Arquivos criados/alterados:** `docs/fase3/prototipo-ux02-refatoracao/*`, `docs/fase3/diario_de_bordo-fase3.md`, `STATE.md`.
+- **Data e Agente:** `02/12/2026` — Claude Code (papel: Engenheiro de Integração e Deploy), em sessão conduzida por Gabryel.
+- **Branch de Trabalho:** `feat/issue-128-deploy-routine-reminders` (a partir da `development`) → PR para `development`.
+- **O que foi feito (`MVP-05H` #128):**
+  1. Teste de jornada Jest da trilha (`apps/mobile/test/journeys/routine-reminders-journey.test.tsx`): criar plano → agendar → ligar lembretes com notificador falso → tocar → desligar.
+  2. CI da `development` de volta ao verde: formatação do `ConfirmationBlock` e teste `GAM-03` alinhado aos ícones do `GAM-04`.
+  3. Verificação da nuvem: 8 migrations conferidas por hash no Supabase, roteiro das rotas de plano e lembretes (12/12), seed da nuvem rodado de novo (ícones dos badges 11/11) e senha do curador redefinida sem expor segredos.
+  4. Jornada de aceite no emulador contra o Render e verificações pendentes do `ADR-009` (`DEPLOY.md` §12).
+- **Decisões tomadas:** o lembrete cancelado pelo reagendamento vira issue própria (muda decisão do `ADR-009`); o reinício do emulador ficou como "não verificada".
+- **Arquivos criados/alterados:** `apps/mobile/test/journeys/*`, `apps/mobile/test/support/fake-notifier.ts`, `apps/api/test/integration/suggestions-progress-sync.integration.test.ts`, `ConfirmationBlock.tsx` (formatação), `docs/dev/DEPLOY.md`, `docs/fase3/diario_de_bordo-fase3.md`, `STATE.md`.
 - **Próximo passo recomendado:**
-  1. Revisar e integrar o PR da branch `ui-ux/mvp-onda1a-uiux-refactoring`.
-  2. Decidir as pendências (§1.6 300 ms para a panela; alerta só no toque × §1.4c; salvar cozinhas do Perfil de uma vez; campo de país no catálogo).
-  3. Conferir a WCAG 2.2/WCAG2ICT na W3C, aplicar os 7 achados de prioridade alta nos protótipos e desdobrar a #69 em sub-issues de implementação (uma por tela, referenciando `UX-01A`–`UX-01H`).
+  1. Revisar e integrar o PR da #128.
+  2. Abrir e resolver as issues novas: lembrete perdido no reagendamento (`ADR-009`), SHA do commit no `/v1/health`, `fake-fetch` tipado pelo contrato e limpeza das culinárias de teste `bru-*` na nuvem.
+  3. Registrar o commit servido pelo Render (aba *Events*) e verificar o reinício do emulador numa próxima rodada.
