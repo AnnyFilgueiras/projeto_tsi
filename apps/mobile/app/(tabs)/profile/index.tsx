@@ -7,10 +7,14 @@ export default function ProfileRoute() {
   const { profile, reminders } = useDependencies();
   const router = useRouter();
   const [reminderSummary, setReminderSummary] = useState<string | null>(null);
+  // Tabs stay mounted under stacked screens (e.g. Reminders): tracking focus moves TalkBack back
+  // to the Profile title when the stack pops to root, and cancels any pending timer on blur.
+  const [focused, setFocused] = useState(true);
 
   // Re-read on every focus: coming back from Reminders shows what was just saved.
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       let active = true;
       reminders
         .readSummary()
@@ -18,6 +22,7 @@ export default function ProfileRoute() {
         .catch(() => undefined);
       return () => {
         active = false;
+        setFocused(false);
       };
     }, [reminders]),
   );
@@ -30,6 +35,7 @@ export default function ProfileRoute() {
       revokeRestriction={profile.revokeRestriction}
       savePreferences={profile.savePreferences}
       reminderSummary={reminderSummary}
+      focused={focused}
       onOpenReminders={() => router.push('/profile/reminders')}
     />
   );

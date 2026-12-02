@@ -57,6 +57,8 @@ export interface RemindersScreenProps {
   readonly onBack: () => void;
   /** Every way out of the screen; returns the unsubscribe function. */
   readonly subscribeLeave: (listener: (attempt: LeaveAttempt) => void) => () => void;
+  /** Fires when the screen loses focus (e.g. switching tabs), to dismiss any open discard dialog. */
+  readonly subscribeBlur?: (listener: () => void) => () => void;
 }
 
 type SaveError = keyof typeof REMINDERS_COPY.errors;
@@ -73,7 +75,7 @@ const FALLBACK: ReminderChoice = { active: false, frequency: ['on_day'], time: '
  * online operation (ADR-008 Stage 1): one call for the whole configuration, one place for the error.
  */
 export function RemindersScreen(props: RemindersScreenProps) {
-  const { readSettings, hasPermission, subscribeLeave } = props;
+  const { readSettings, hasPermission, subscribeLeave, subscribeBlur } = props;
   const [saved, setSaved] = useState<ReminderChoice | null>(null);
   const [draft, setDraft] = useState<ReminderChoice>(FALLBACK);
   const [granted, setGranted] = useState<boolean | null>(null);
@@ -92,6 +94,8 @@ export function RemindersScreen(props: RemindersScreenProps) {
   const dirty = saved !== null && !sameChoice(saved, draft);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  const leavingRef = useRef(false);
+  leavingRef.current = leaving !== null;
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const titleRef = useRef<Text>(null);
@@ -137,11 +141,19 @@ export function RemindersScreen(props: RemindersScreenProps) {
       subscribeLeave((attempt) => {
         if (left.current || !dirtyRef.current) return;
         attempt.preventDefault();
-        // Android back on the open dialog means "Continuar editando".
-        setLeaving((current) => (current ? null : () => attempt.proceed()));
+        // Android back (or a second tap on the active tab) on the open dialog means "Continuar
+        // editando", returning reader focus to the screen title.
+        if (leavingRef.current) {
+          setLeaving(null);
+          focusAccessibility(titleRef);
+          return;
+        }
+        setLeaving(() => () => attempt.proceed());
       }),
     [subscribeLeave],
   );
+
+  useEffect(() => subscribeBlur?.(() => setLeaving(null)), [subscribeBlur]);
 
   useEffect(
     () => () => {
