@@ -11,7 +11,8 @@ export default function RemindersRoute() {
   const router = useRouter();
   const navigation = useNavigation();
 
-  // `beforeRemove` covers the topbar back, the swipe and the Android back button alike.
+  // `beforeRemove` covers the topbar back, the swipe, the Android back button and active-tab
+  // `popToTop` alike.
   const subscribeLeave = useCallback(
     (listener: (attempt: LeaveAttempt) => void) =>
       navigation.addListener('beforeRemove', (event) =>
@@ -20,6 +21,13 @@ export default function RemindersRoute() {
           proceed: () => navigation.dispatch(event.data.action),
         }),
       ),
+    [navigation],
+  );
+
+  // Switching to another tab leaves the draft in place, but any open discard dialog would look
+  // stale upon return.
+  const subscribeBlur = useCallback(
+    (listener: () => void) => navigation.addListener('blur', listener),
     [navigation],
   );
 
@@ -33,6 +41,7 @@ export default function RemindersRoute() {
       openSettings={reminders.openSettings}
       onBack={() => router.back()}
       subscribeLeave={subscribeLeave}
+      subscribeBlur={subscribeBlur}
     />
   );
 }

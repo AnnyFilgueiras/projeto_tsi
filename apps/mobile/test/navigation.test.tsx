@@ -1,7 +1,7 @@
 import { PACKAGE_VERSION } from '@panelada/allergen-rules/rules';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { AppState, type AppStateStatus, BackHandler } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, BackHandler } from 'react-native';
 import type { MobileDependencies } from '../src/app/composition';
 import {
   approvalMarksKitchenNews,
@@ -356,6 +356,93 @@ describe('Navigation shell (MVP-01: onboarding + 4 fixed tabs, A8)', () => {
       expect(await screen.findByText('Rodada concluída')).toBeTruthy();
       expect(session.ended()).toBe(false);
       expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+  });
+
+  describe('active tab popToTop (#170)', () => {
+    const openReminders = async () => {
+      await db.execute("INSERT INTO profile_local (id, onboarded_at) VALUES (1, '2026-11-23')");
+      renderRouter('./app', { initialUrl: '/profile' });
+      fireEvent.press(await screen.findByRole('button', { name: /Lembretes/ }));
+      expect(await screen.findByRole('header', { name: 'Lembretes' })).toBeTruthy();
+      expect(
+        await screen.findByRole('switch', { name: 'Lembrar dos pratos do Plano' }),
+      ).toBeTruthy();
+      expect(screen.getByRole('tab', { name: 'Perfil' })).toBeSelected();
+    };
+
+    const toggleRemindersDraft = async () => {
+      const toggle = await screen.findByRole('switch', { name: 'Lembrar dos pratos do Plano' });
+      fireEvent.press(toggle);
+      expect(await screen.findByRole('button', { name: 'Salvar' })).toBeTruthy();
+    };
+
+    const lastFocused = (spy: jest.SpyInstance) => {
+      const call = spy.mock.calls.at(-1);
+      return (call?.[0] as { props?: { children?: unknown; accessibilityRole?: string } })?.props;
+    };
+
+    it('pops back to the Profile root when tapping the active Perfil tab without changes', async () => {
+      const sendFocus = jest
+        .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+        .mockImplementation(() => undefined);
+      try {
+        await openReminders();
+        await waitFor(() => expect(lastFocused(sendFocus)?.children).toBe('Lembretes'));
+        sendFocus.mockClear();
+
+        fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
+
+        await waitFor(() => expect(screen.queryByRole('header', { name: 'Lembretes' })).toBeNull());
+        expect(screen).toHavePathname('/profile');
+        expect(screen.getByRole('header', { name: 'Perfil' })).toBeTruthy();
+        await waitFor(() => expect(lastFocused(sendFocus)?.children).toBe('Perfil'));
+        expect(lastFocused(sendFocus)?.accessibilityRole).toBe('header');
+      } finally {
+        sendFocus.mockRestore();
+      }
+    });
+
+    it('asks to discard unsaved changes on active tab press, and respects both choices', async () => {
+      await openReminders();
+      await toggleRemindersDraft();
+
+      fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
+
+      expect(await screen.findByRole('header', { name: 'Descartar alterações?' })).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Continuar editando' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('header', { name: 'Descartar alterações?' })).toBeNull(),
+      );
+      expect(screen).toHavePathname('/profile/reminders');
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeTruthy();
+
+      fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
+      expect(await screen.findByRole('header', { name: 'Descartar alterações?' })).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Descartar' }));
+
+      await waitFor(() => expect(screen.queryByRole('header', { name: 'Lembretes' })).toBeNull());
+      expect(screen).toHavePathname('/profile');
+      expect(screen.getByRole('header', { name: 'Perfil' })).toBeTruthy();
+    });
+
+    it('keeps Reminders open with the draft when switching to another tab and back', async () => {
+      await openReminders();
+      await toggleRemindersDraft();
+
+      // Even if the discard dialog was open, switching tabs dismisses it cleanly while keeping the
+      // unsaved draft intact upon return.
+      fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
+      expect(await screen.findByRole('header', { name: 'Descartar alterações?' })).toBeTruthy();
+
+      fireEvent.press(screen.getByRole('tab', { name: 'Descobrir' }));
+      expect(await screen.findByText('Rodada concluída')).toBeTruthy();
+
+      fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
+      expect(await screen.findByRole('header', { name: 'Lembretes' })).toBeTruthy();
+      expect(screen.queryByRole('header', { name: 'Descartar alterações?' })).toBeNull();
+      expect(screen).toHavePathname('/profile/reminders');
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeTruthy();
     });
   });
 

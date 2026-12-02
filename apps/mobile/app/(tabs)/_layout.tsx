@@ -26,6 +26,19 @@ function RouterTabBar({ state, descriptors, navigation, insets }: TabBarRenderPr
       // §1.1 rule 4: a dot (never a number, never red) after "Quero cozinhar" on Discover.
       hasNews: route.name === 'kitchen' && kitchenHasNews,
       onPress: () => {
+        // Active tab with a nested stack pops synchronously to root (UX-06): emitting `tabPress`
+        // here would also trigger expo-router's fork to queue an uncancelled `requestAnimationFrame`
+        // `popToTop`, causing a double dispatch against `beforeRemove` discard guards.
+        const nested = route.state;
+        if (
+          active &&
+          nested?.type === 'stack' &&
+          typeof nested.key === 'string' &&
+          (nested.index ?? 0) > 0
+        ) {
+          navigation.dispatch({ type: 'POP_TO_TOP', target: nested.key });
+          return;
+        }
         const event = navigation.emit({
           type: 'tabPress',
           target: route.key,

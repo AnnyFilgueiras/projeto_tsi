@@ -37,6 +37,8 @@ export interface ProfileScreenProps {
   readonly savePreferences: (cuisineIds: readonly string[]) => Promise<SavePreferencesResult>;
   /** Summary of the "Lembretes" row, formatted outside this feature (A1); null while it loads. */
   readonly reminderSummary?: string | null;
+  /** Whether the screen is focused in its navigator (defaults to true for standalone renders). */
+  readonly focused?: boolean;
   /** Opens the Reminders screen; without it the row is not shown. */
   readonly onOpenReminders?: () => void;
 }
@@ -88,7 +90,7 @@ const SKELETON_HEIGHTS = [170, 110, 80] as const;
  * leaves everything as it was and the sheet stays open with what was chosen.
  */
 export function ProfileScreen(props: ProfileScreenProps) {
-  const { readProfile, listCuisines } = props;
+  const { readProfile, listCuisines, focused = true } = props;
   const reduced = useReducedMotion();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [cuisines, setCuisines] = useState<readonly CuisineOption[]>([]);
@@ -145,8 +147,21 @@ export function ProfileScreen(props: ProfileScreenProps) {
       .catch(() => setCuisines([]));
   }, [refresh, listCuisines]);
 
-  // Arriving on the tab puts the reader on the title, read as a header (WCAG 2.4.2).
-  useEffect(() => focusAccessibility(titleRef), []);
+  const hasBlurred = useRef(false);
+
+  // Arriving on the tab (or returning from a stacked screen like Reminders) puts the reader on
+  // the title, read as a header (WCAG 2.4.2). Waiting MOTION_DURATION_MS on return avoids
+  // TalkBack dropping focus while the native stack exit animation still hides this screen.
+  useEffect(() => {
+    if (!focused) {
+      hasBlurred.current = true;
+      return;
+    }
+    return focusAccessibility(
+      titleRef,
+      hasBlurred.current && !reduced ? MOTION_DURATION_MS : undefined,
+    );
+  }, [focused, reduced]);
 
   // The swap is over once the pot leaves it: show whatever the reload brought meanwhile.
   useEffect(() => {
