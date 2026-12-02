@@ -921,6 +921,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Passaporte Carimbado',
     description: 'Concluiu pratos de 10 culinárias distintas.',
     milestone: { type: 'n_cuisines', quantity: 10 },
+    iconKey: 'stamped-passport',
   },
   {
     id: '60000000-0000-4000-8000-000000000011',

@@ -9,6 +9,7 @@ import BadgeKitchenAlchemistSvg from '../../assets/icons/badge-kitchen-alchemist
 import BadgeMiniChefSvg from '../../assets/icons/badge-mini-chef.svg';
 import BadgePersonalTouchSvg from '../../assets/icons/badge-personal-touch.svg';
 import BadgeRoutineChefSvg from '../../assets/icons/badge-routine-chef.svg';
+import BadgeStampedPassportSvg from '../../assets/icons/badge-stamped-passport.svg';
 import BadgeSvg from '../../assets/icons/badge.svg';
 
 /**
@@ -26,6 +27,7 @@ export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
   'mini-chef': BadgeMiniChefSvg,
   'personal-touch': BadgePersonalTouchSvg,
   'routine-chef': BadgeRoutineChefSvg,
+  'stamped-passport': BadgeStampedPassportSvg,
 };
 
 export interface ResolvedBadgeIcon {
