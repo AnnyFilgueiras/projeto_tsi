@@ -16,6 +16,11 @@ export interface DirectOnlineOperationEnqueuerDeps {
   readonly projectors: LocalOperationProjectors;
   readonly newOperationId: () => string;
   readonly now: () => Date;
+  /**
+   * Notified after a confirmed operation finishes its local projection attempt, so the composition
+   * root can chain a follow-up download-set pull without coupling this adapter to DownloadSetSync.
+   */
+  readonly onConfirmed?: (info: { readonly localCopy: 'updated' | 'stale' }) => void;
 }
 
 /**
@@ -70,6 +75,7 @@ export function createDirectOnlineOperationEnqueuer(
         localCopy = 'stale';
       }
 
+      deps.onConfirmed?.({ localCopy });
       return { status: 'confirmed', opId, repeated: result.repeated, unlocks, localCopy };
     },
   };

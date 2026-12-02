@@ -11,6 +11,8 @@ export const API_ROUTES = {
   checkHealth: { method: 'GET', path: '/v1/health', authenticated: false },
   createAnonymousAccount: { method: 'POST', path: '/v1/accounts/anonymous', authenticated: false },
   refreshSession: { method: 'POST', path: '/v1/sessions/refresh', authenticated: false },
+  // sendOperations is intentionally unmarked: HTTP 200 can carry rejected ops or a stale local
+  // copy, so DirectOnlineOperationEnqueuer reports confirmed results directly to DownloadSetSync.
   sendOperations: { method: 'POST', path: '/v1/sync/operations', authenticated: true },
   getDownloadSet: { method: 'GET', path: '/v1/sync/download-set', authenticated: true },
   getRecipe: { method: 'GET', path: '/v1/recipes/{dishId}', authenticated: true },
@@ -18,27 +20,32 @@ export const API_ROUTES = {
     method: 'PUT',
     path: '/v1/profile/preferences',
     authenticated: true,
+    mutatesDownloadSet: true,
   },
   getSuggestions: { method: 'GET', path: '/v1/suggestions', authenticated: true },
   approveSuggestion: {
     method: 'POST',
     path: '/v1/suggestions/{suggestionId}/approve',
     authenticated: true,
+    mutatesDownloadSet: true,
   },
   discardSuggestion: {
     method: 'POST',
     path: '/v1/suggestions/{suggestionId}/discard',
     authenticated: true,
+    mutatesDownloadSet: true,
   },
   createPlan: {
     method: 'POST',
     path: '/v1/plans',
     authenticated: true,
+    mutatesDownloadSet: true,
   },
   createRoutineItem: {
     method: 'POST',
     path: '/v1/plans/{planId}/items',
     authenticated: true,
+    mutatesDownloadSet: true,
   },
 } as const satisfies Partial<Record<keyof operations, ApiRoute>>;
 
@@ -46,6 +53,8 @@ export interface ApiRoute {
   readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   readonly path: string;
   readonly authenticated: boolean;
+  /** True for direct online mutations outside OperationEnqueuer that alter download-set state. */
+  readonly mutatesDownloadSet?: true;
 }
 
 export type ApiOperationId = keyof typeof API_ROUTES;

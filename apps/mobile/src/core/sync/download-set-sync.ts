@@ -1,5 +1,10 @@
 import type { LocalDatabase, SqlExecutor } from '../local-db/local-database';
-import type { ApiSuccessBody, HttpClient } from '../network/http-client';
+import {
+  API_ROUTES,
+  type ApiRoute,
+  type ApiSuccessBody,
+  type HttpClient,
+} from '../network/http-client';
 
 type DownloadSet = ApiSuccessBody<'getDownloadSet'>;
 
@@ -9,6 +14,10 @@ export interface DownloadSetSyncDeps {
   /** Fetches recipe photos by hash (PhotoManager, ADR-012); injected to keep core areas apart. */
   readonly ensurePhotos: (hashes: readonly string[]) => Promise<void>;
   readonly now: () => Date;
+  /** Runs after layer 1 commits (e.g. reschedule reminders from profile/routine, ADR-009). */
+  readonly onUpdated?: () => void | Promise<void>;
+  /** Called when a background follow-up pull fails; never surfaced as a user error (A13). */
+  readonly onBackgroundError?: (error: unknown) => void;
 }
 
 export type DownloadSetOutcome =
@@ -21,9 +30,22 @@ export type DownloadSetOutcome =
       readonly minPackageVersion: string;
     };
 
+export interface FollowUpOptions {
+  /** When true, does nothing unless a pull is already in flight. */
+  readonly onlyIfInFlight?: boolean;
+}
+
 export interface DownloadSetSync {
   /** @throws NetworkUnavailableError / HttpError; local data stays consistent either way. */
   pull(): Promise<DownloadSetOutcome>;
+  /**
+   * Schedules a best-effort follow-up pull to reconcile a confirmed mutation (ADR-008).
+   * Multiple calls during the same pull coalesce into one extra pull; failures go to
+   * `onBackgroundError` and never reject.
+   */
+  scheduleFollowUp(options?: FollowUpOptions): Promise<void>;
+  /** Resolves once any in-flight pull and pending follow-up have settled; never rejects. */
+  whenIdle(): Promise<void>;
 }
 
 const VERSION_KEY = 'downloadSetVersion';
@@ -36,6 +58,10 @@ const LAST_SYNC_KEY = 'lastSyncAt';
  * make the next pull answer 304 and silently drop recipes that failed to download.
  */
 export function createDownloadSetSync(deps: DownloadSetSyncDeps): DownloadSetSync {
+  let inFlight: Promise<DownloadSetOutcome> | null = null;
+  let followUpPending = false;
+  let followUpRun: Promise<void> | null = null;
+
   async function setMeta(tx: SqlExecutor, key: string, value: string) {
     await tx.execute(
       'INSERT INTO meta_sync (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
@@ -43,37 +69,110 @@ export function createDownloadSetSync(deps: DownloadSetSyncDeps): DownloadSetSyn
     );
   }
 
-  return {
-    async pull() {
-      const [stored] = await deps.localDatabase.query<{ value: string }>(
-        'SELECT value FROM meta_sync WHERE key = ?',
-        [VERSION_KEY],
-      );
-      const response = await deps.http.call('getDownloadSet', {
-        query: stored ? { version: stored.value } : {},
-      });
-      const syncedAt = deps.now().toISOString();
+  async function runSinglePull(): Promise<DownloadSetOutcome> {
+    const [stored] = await deps.localDatabase.query<{ value: string }>(
+      'SELECT value FROM meta_sync WHERE key = ?',
+      [VERSION_KEY],
+    );
+    const response = await deps.http.call('getDownloadSet', {
+      query: stored ? { version: stored.value } : {},
+    });
+    const syncedAt = deps.now().toISOString();
 
-      const set = response.data;
-      if (!set) {
-        await deps.localDatabase.transaction((tx) => setMeta(tx, LAST_SYNC_KEY, syncedAt));
-        return { status: 'unchanged' };
+    const set = response.data;
+    if (!set) {
+      await deps.localDatabase.transaction((tx) => setMeta(tx, LAST_SYNC_KEY, syncedAt));
+      return { status: 'unchanged' };
+    }
+
+    // A mutation confirmed while this request was in flight: skip writing the superseded snapshot
+    // so the UI never flashes old data and an offline follow-up cannot revert the local projection.
+    if (followUpPending) {
+      return { status: 'unchanged' };
+    }
+
+    await deps.localDatabase.transaction((tx) => writeLayerOne(tx, set));
+    await deps.onUpdated?.();
+
+    const recipesDownloaded = await downloadRecipes(set, syncedAt);
+
+    await deps.localDatabase.transaction(async (tx) => {
+      await setMeta(tx, VERSION_KEY, set.version);
+      await setMeta(tx, LAST_SYNC_KEY, syncedAt);
+    });
+
+    return {
+      status: 'updated',
+      version: set.version,
+      recipesDownloaded,
+      minPackageVersion: set.minPackageVersion,
+    };
+  }
+
+  function startPull(): Promise<DownloadSetOutcome> {
+    if (inFlight) return inFlight;
+
+    const run = runSinglePull().finally(() => {
+      if (inFlight === run) inFlight = null;
+      if (followUpPending) {
+        void triggerBackgroundDrain();
       }
+    });
+    inFlight = run;
+    return run;
+  }
 
-      await deps.localDatabase.transaction((tx) => writeLayerOne(tx, set));
-      const recipesDownloaded = await downloadRecipes(set, syncedAt);
+  function triggerBackgroundDrain(): Promise<void> {
+    if (followUpRun) return followUpRun;
 
-      await deps.localDatabase.transaction(async (tx) => {
-        await setMeta(tx, VERSION_KEY, set.version);
-        await setMeta(tx, LAST_SYNC_KEY, syncedAt);
-      });
+    const drain = (async () => {
+      while (true) {
+        if (inFlight) {
+          await inFlight.catch(() => undefined);
+        }
+        if (!followUpPending) break;
+        // Clear before starting so a mutation confirmed during this follow-up chains another pull.
+        followUpPending = false;
+        try {
+          await startPull();
+        } catch (error) {
+          deps.onBackgroundError?.(error);
+        }
+      }
+    })().finally(() => {
+      if (followUpRun === drain) followUpRun = null;
+      if (followUpPending) {
+        void triggerBackgroundDrain();
+      }
+    });
 
-      return {
-        status: 'updated',
-        version: set.version,
-        recipesDownloaded,
-        minPackageVersion: set.minPackageVersion,
-      };
+    followUpRun = drain;
+    return drain;
+  }
+
+  return {
+    pull() {
+      return startPull();
+    },
+
+    scheduleFollowUp(options?: FollowUpOptions) {
+      if (options?.onlyIfInFlight && !inFlight) {
+        return Promise.resolve();
+      }
+      followUpPending = true;
+      return triggerBackgroundDrain();
+    },
+
+    async whenIdle() {
+      while (inFlight || followUpRun || followUpPending) {
+        if (followUpRun) {
+          await followUpRun;
+        } else if (inFlight) {
+          await inFlight.catch(() => undefined);
+        } else if (followUpPending) {
+          await triggerBackgroundDrain();
+        }
+      }
     },
   };
 
@@ -194,6 +293,26 @@ async function writeLayerOne(tx: SqlExecutor, set: DownloadSet): Promise<void> {
       [award.definitionId, award.unlockedAt],
     );
   }
+}
+
+/**
+ * Wraps an HttpClient so direct online mutations outside OperationEnqueuer (routes marked
+ * `mutatesDownloadSet: true` in `API_ROUTES`) chain a follow-up pull if one is in flight.
+ */
+export function withDownloadSetFollowUp(
+  http: HttpClient,
+  downloadSet: Pick<DownloadSetSync, 'scheduleFollowUp'>,
+): HttpClient {
+  return {
+    async call(operationId, options) {
+      const response = await http.call(operationId, options);
+      const route: ApiRoute = API_ROUTES[operationId];
+      if (route.mutatesDownloadSet) {
+        void downloadSet.scheduleFollowUp({ onlyIfInFlight: true });
+      }
+      return response;
+    },
+  };
 }
 
 // UC05: week spans 7 inclusive days (startDate..startDate+6); fortnight spans 14 (startDate..startDate+13).
