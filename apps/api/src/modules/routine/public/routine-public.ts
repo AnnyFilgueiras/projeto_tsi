@@ -56,5 +56,11 @@ export interface RoutinePublicPort {
   ): Promise<void>;
   listCandidateSuggestions(accountId: string): Promise<readonly SuggestionRecord[]>;
   listActivePlans(accountId: string, referenceNow?: Date): Promise<readonly RoutinePlanDto[]>;
+  /** A saved rating's routine effect (UC10 FA2, #183); writes only inside the rating's `tx` (T01). */
+  completeDish(
+    accountId: string,
+    input: { readonly dishId: string; readonly itemId: string | null },
+    tx: Tx,
+  ): Promise<void>;
   deleteData(accountId: string, tx: Tx): Promise<void>;
 }

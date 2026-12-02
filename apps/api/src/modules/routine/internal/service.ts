@@ -132,6 +132,13 @@ export class RoutineSuggestionService {
             return { statusCode: 200, body: existing };
           }
 
+          // #183: approving it again would put a dish already cooked back into Candidatas.
+          if (existing.status === 'cooked') {
+            throw new ProblemError(
+              businessRuleProblem('Este prato já foi preparado a partir desta sugestão.'),
+            );
+          }
+
           // Prevent duplicate candidate rows for the same dish approved from two different sessions.
           const existingCandidate = await this.store.findCandidateByDishForUser(
             accountId,
@@ -187,7 +194,7 @@ export class RoutineSuggestionService {
             throw new ProblemError(notFoundProblem('Sugestão não encontrada.'));
           }
 
-          if (existing.status === 'candidate') {
+          if (existing.status === 'candidate' || existing.status === 'cooked') {
             throw new ProblemError(
               businessRuleProblem('Não é possível descartar uma sugestão já aprovada.'),
             );

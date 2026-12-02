@@ -1826,7 +1826,7 @@ components:
           - type: string
             format: uuid
           - type: 'null'
-          description: Item de rotina concluído por esta avaliação (UC10 FA2).
+          description: 'Item de rotina concluído por esta avaliação (UC10 FA2): o item `planned` do prato com data de hoje no aparelho. Item de outro usuário, de outro prato ou já concluído é ignorado e a avaliação é salva mesmo assim.'
       required:
       - dishId
       - score
@@ -2792,7 +2792,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SuggestionItem'
-          description: Sugestões aprovadas pelo usuário (status `candidate`, RN11).
+          description: Sugestões aprovadas pelo usuário (status `candidate`, RN11). Uma avaliação salva do prato tira a sugestão desta lista.
         ratings:
           type: array
           items:

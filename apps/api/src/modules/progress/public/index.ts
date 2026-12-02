@@ -3,11 +3,13 @@ import type { OperationApplier } from '../../../shared/operation-applier.js';
 import type { CatalogReadPort } from '../../catalog/public/catalog-read.js';
 import { createRatingApplier } from '../internal/rating-applier.js';
 import { DrizzleProgressRepository } from '../internal/repository.js';
+import type { DishCompletionPort } from './dish-completion.js';
 import type { ProgressPublicPort } from './progress-public.js';
 
 export interface CreateProgressModuleDeps {
   readonly db: NodePgDatabase;
   readonly catalogRead: CatalogReadPort;
+  readonly dishCompletion: DishCompletionPort;
   readonly clock?: () => Date;
 }
 
@@ -24,6 +26,7 @@ export function createProgressModule(deps: CreateProgressModuleDeps): ProgressMo
   const ratingApplier = createRatingApplier({
     store: repository,
     catalogRead: deps.catalogRead,
+    dishCompletion: deps.dishCompletion,
     clock: deps.clock,
   });
 
@@ -33,6 +36,7 @@ export function createProgressModule(deps: CreateProgressModuleDeps): ProgressMo
   };
 }
 
+export type { DishCompletionInput, DishCompletionPort } from './dish-completion.js';
 export type {
   BadgeAwardDto,
   BadgeDefinitionDto,

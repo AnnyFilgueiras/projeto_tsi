@@ -6,6 +6,10 @@ import type {
 } from '../../src/modules/catalog/public/catalog-read.js';
 import { createRatingApplier } from '../../src/modules/progress/internal/rating-applier.js';
 import type {
+  DishCompletionInput,
+  DishCompletionPort,
+} from '../../src/modules/progress/public/dish-completion.js';
+import type {
   BadgeAwardRecord,
   BadgeDefinitionRecord,
   ProgressStore,
@@ -105,6 +109,14 @@ class InMemoryProgressStore implements ProgressStore {
   }
 }
 
+class RecordingDishCompletion implements DishCompletionPort {
+  readonly calls: { accountId: string; input: DishCompletionInput; tx: Tx }[] = [];
+
+  async onDishCompleted(accountId: string, input: DishCompletionInput, tx: Tx): Promise<void> {
+    this.calls.push({ accountId, input, tx });
+  }
+}
+
 function createFakeCatalogRead(): CatalogReadPort {
   const dishes: CatalogDishSummaryDto[] = [
     {
@@ -159,6 +171,7 @@ describe('RatingApplier (UC10, RN01-RN06, P01, T01)', () => {
     const applier = createRatingApplier({
       store,
       catalogRead: createFakeCatalogRead(),
+      dishCompletion: new RecordingDishCompletion(),
       clock: () => new Date('2026-11-23T12:00:00.000Z'),
     });
 
@@ -219,6 +232,7 @@ describe('RatingApplier (UC10, RN01-RN06, P01, T01)', () => {
     const applier = createRatingApplier({
       store,
       catalogRead: createFakeCatalogRead(),
+      dishCompletion: new RecordingDishCompletion(),
     });
 
     const outOfRange = await applier.apply(
@@ -255,6 +269,7 @@ describe('RatingApplier (UC10, RN01-RN06, P01, T01)', () => {
     const applier = createRatingApplier({
       store,
       catalogRead: createFakeCatalogRead(),
+      dishCompletion: new RecordingDishCompletion(),
     });
 
     const result = await applier.apply(
@@ -275,5 +290,87 @@ describe('RatingApplier (UC10, RN01-RN06, P01, T01)', () => {
       error: { type: 'not-found', status: 404 },
     });
     expect(store.ratings).toHaveLength(0);
+  });
+
+  describe('UC10 FA2 / RN11: routine effect of a saved rating (#183)', () => {
+    const ITEM_ID = '66666666-6666-4666-8666-666666666601';
+
+    function setup() {
+      const store = new InMemoryProgressStore();
+      const dishCompletion = new RecordingDishCompletion();
+      const applier = createRatingApplier({
+        store,
+        catalogRead: createFakeCatalogRead(),
+        dishCompletion,
+      });
+      return { store, dishCompletion, applier };
+    }
+
+    it('reports the completed dish and plan item inside the same transaction', async () => {
+      const { applier, dishCompletion } = setup();
+
+      await applier.apply(
+        {
+          opId: '55555555-5555-4555-8555-555555555511',
+          type: 'rating.register',
+          createdAt: '2026-11-23T12:00:00.000Z',
+          payload: { dishId: DISH_BASE, score: 8, itemId: ITEM_ID },
+        },
+        { accountId: ACCOUNT_ID, tx: FAKE_TX },
+      );
+
+      expect(dishCompletion.calls).toEqual([
+        { accountId: ACCOUNT_ID, input: { dishId: DISH_BASE, itemId: ITEM_ID }, tx: FAKE_TX },
+      ]);
+    });
+
+    it('reports a null itemId when the rating is not tied to a plan item', async () => {
+      const { applier, dishCompletion } = setup();
+
+      await applier.apply(
+        {
+          opId: '55555555-5555-4555-8555-555555555512',
+          type: 'rating.register',
+          createdAt: '2026-11-23T12:00:00.000Z',
+          payload: { dishId: DISH_BASE, score: 8 },
+        },
+        { accountId: ACCOUNT_ID, tx: FAKE_TX },
+      );
+
+      expect(dishCompletion.calls.map((call) => call.input)).toEqual([
+        { dishId: DISH_BASE, itemId: null },
+      ]);
+    });
+
+    it('does not report again when the same opId is replayed', async () => {
+      const { applier, dishCompletion } = setup();
+      const operation = {
+        opId: '55555555-5555-4555-8555-555555555513',
+        type: 'rating.register' as const,
+        createdAt: '2026-11-23T12:00:00.000Z',
+        payload: { dishId: DISH_BASE, score: 8, itemId: ITEM_ID },
+      };
+
+      await applier.apply(operation, { accountId: ACCOUNT_ID, tx: FAKE_TX });
+      await applier.apply(operation, { accountId: ACCOUNT_ID, tx: FAKE_TX });
+
+      expect(dishCompletion.calls).toHaveLength(1);
+    });
+
+    it('does not report a rejected rating', async () => {
+      const { applier, dishCompletion } = setup();
+
+      await applier.apply(
+        {
+          opId: '55555555-5555-4555-8555-555555555514',
+          type: 'rating.register',
+          createdAt: '2026-11-23T12:00:00.000Z',
+          payload: { dishId: '99999999-9999-4999-8999-999999999999', score: 8, itemId: ITEM_ID },
+        },
+        { accountId: ACCOUNT_ID, tx: FAKE_TX },
+      );
+
+      expect(dishCompletion.calls).toHaveLength(0);
+    });
   });
 });
