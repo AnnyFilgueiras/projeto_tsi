@@ -883,6 +883,7 @@ export const SEED_BADGES: readonly SeedBadgeDefinition[] = [
     name: 'Além do Básico',
     description: 'Desbloqueou e concluiu a primeira evolução de um prato (nível 2).',
     milestone: { type: 'evolution_level', minLevel: 2 },
+    iconKey: 'beyond-basics',
   },
   {
     id: '60000000-0000-4000-8000-000000000006',

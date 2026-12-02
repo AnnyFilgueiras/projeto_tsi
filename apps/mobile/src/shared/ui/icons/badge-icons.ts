@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
 import BadgeArrivalArabiaSvg from '../../assets/icons/badge-arrival-arabia.svg';
+import BadgeBeyondBasicsSvg from '../../assets/icons/badge-beyond-basics.svg';
 import BadgeFirstFireSvg from '../../assets/icons/badge-first-fire.svg';
 import BadgeMiniChefSvg from '../../assets/icons/badge-mini-chef.svg';
 import BadgePersonalTouchSvg from '../../assets/icons/badge-personal-touch.svg';
@@ -13,6 +14,7 @@ import BadgeSvg from '../../assets/icons/badge.svg';
  */
 export const BADGE_ICONS: Readonly<Record<string, FC<SvgProps>>> = {
   'arrival-arabia': BadgeArrivalArabiaSvg,
+  'beyond-basics': BadgeBeyondBasicsSvg,
   'first-fire': BadgeFirstFireSvg,
   'mini-chef': BadgeMiniChefSvg,
   'personal-touch': BadgePersonalTouchSvg,
