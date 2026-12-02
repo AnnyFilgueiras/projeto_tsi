@@ -2,7 +2,12 @@
 // from features/ or core/. Adding a component = new file + export here.
 export { announce, focusAccessibility, useAnnounceOnChange } from './a11y';
 export { ActionIconButton, type ActionIconButtonProps } from './ActionIconButton';
-export { ActionSheet, type ActionSheetProps } from './ActionSheet';
+export {
+  ActionSheet,
+  SheetErrorNote,
+  type ActionSheetProps,
+  type SheetErrorNoteProps,
+} from './ActionSheet';
 export { AllergenScopeBanner, type AllergenScopeBannerProps } from './allergen/AllergenScopeBanner';
 export { AllergenSeal, type AllergenSealProps } from './allergen/AllergenSeal';
 export { AllergenTag } from './allergen/AllergenTag';

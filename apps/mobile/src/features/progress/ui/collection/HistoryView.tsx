@@ -82,7 +82,7 @@ function HistoryCard({
           <Text style={styles.date}>{date}</Text>
           {entry.hasChanges ? (
             <View style={styles.touch}>
-              <Icon name="pen" size={14} color={colors.successUnlock} />
+              <Icon name="pencil" size={14} color={colors.successUnlock} />
               <Text style={styles.touchText}>{COLLECTION_COPY.personalTouch}</Text>
             </View>
           ) : null}

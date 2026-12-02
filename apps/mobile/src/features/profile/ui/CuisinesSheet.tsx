@@ -1,20 +1,19 @@
-import { type RefObject, useMemo, useRef, useState } from 'react';
+import { type RefObject, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { foldForSearch } from '../../../shared/format';
 import { colors, spacing, typography } from '../../../shared/theme';
 import {
+  ActionSheet,
   Button,
   ConfirmDialog,
   CuisineFlag,
   SearchField,
   SelectableRow,
   cuisineOrigin,
-  focusAccessibility,
   regionLabel,
 } from '../../../shared/ui';
 import { type CuisineOption, preferencesDiffer } from '../domain/save-culinary-preferences';
 import { PROFILE_COPY } from './copy';
-import { ProfileSheet } from './ProfileSheet';
 import type { SheetError } from './sheet-error';
 
 export interface CuisinesSheetProps {
@@ -54,13 +53,10 @@ export function CuisinesSheet({
   const [chosen, setChosen] = useState<readonly string[]>(saved);
   const [query, setQuery] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const titleRef = useRef<Text>(null);
 
-  // The dialog held the reader's focus and is about to unmount: put it back on the sheet title,
-  // or TalkBack falls to the window root (WCAG 2.4.3).
+  // `ActionSheet` restores screen-reader focus to the title automatically when `overlay` closes.
   function keepEditing() {
     setConfirming(false);
-    focusAccessibility(titleRef);
   }
 
   const dirty = preferencesDiffer(saved, chosen);
@@ -117,13 +113,12 @@ export function CuisinesSheet({
   }
 
   return (
-    <ProfileSheet
+    <ActionSheet
       visible
       title={PROFILE_COPY.cuisines}
       onRequestClose={requestClose}
       returnFocusTo={returnFocusTo}
-      titleRef={titleRef}
-      error={busy ? null : error}
+      errorMessage={!busy && error ? PROFILE_COPY.errors[error] : null}
       testID="cuisines-sheet"
       overlay={
         confirming ? (
@@ -191,7 +186,7 @@ export function CuisinesSheet({
           ))}
         </View>
       )}
-    </ProfileSheet>
+    </ActionSheet>
   );
 }
 

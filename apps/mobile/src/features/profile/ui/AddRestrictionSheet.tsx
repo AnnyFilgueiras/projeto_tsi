@@ -1,10 +1,9 @@
 import type { AllergenCode } from '@panelada/allergen-rules/rules';
 import type { RefObject } from 'react';
-import { Button } from '../../../shared/ui';
+import { ActionSheet, Button } from '../../../shared/ui';
 import { AllergenPicker } from './components/AllergenPicker';
 import { ConsentCard } from './components/ConsentCard';
 import { PROFILE_COPY } from './copy';
-import { ProfileSheet } from './ProfileSheet';
 import type { SheetError } from './sheet-error';
 
 export interface AddRestrictionSheetProps {
@@ -36,12 +35,12 @@ export function AddRestrictionSheet(props: AddRestrictionSheetProps) {
   const { busy, error, picked } = props;
   const count = picked.length;
   return (
-    <ProfileSheet
+    <ActionSheet
       visible={props.visible}
       title={PROFILE_COPY.addRestriction}
       onRequestClose={busy ? noop : props.onCancel}
       returnFocusTo={props.returnFocusTo}
-      error={busy ? null : error}
+      errorMessage={!busy && error ? PROFILE_COPY.errors[error] : null}
       testID="add-restriction-sheet"
       // Pinned, not at the end of the long picker: its "marque o consentimento" error must be
       // visible right where Salvar was pressed.
@@ -88,7 +87,7 @@ export function AddRestrictionSheet(props: AddRestrictionSheetProps) {
         // The sheet is `surface`: idle chips take the darker creme to stay visible.
         onSurface
       />
-    </ProfileSheet>
+    </ActionSheet>
   );
 }
 

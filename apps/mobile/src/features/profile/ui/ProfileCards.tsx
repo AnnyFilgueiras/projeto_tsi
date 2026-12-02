@@ -21,7 +21,6 @@ import {
   cuisineOrigin,
 } from '../../../shared/ui';
 import type { CuisineOption } from '../domain/save-culinary-preferences';
-import { CameraGlyph, MailGlyph, PenGlyph, PersonGlyph } from './components/ProfileGlyphs';
 import { PROFILE_COPY } from './copy';
 
 // ---------------------------------------------------------------------------------------------
@@ -50,7 +49,7 @@ export function AccountCard({ lastSyncAt }: AccountCardProps) {
         >
           <Icon name="tab-profile" size={26} color={colors.primary} />
           <View style={styles.camera}>
-            <CameraGlyph color={colors.primary} />
+            <Icon name="camera" size={12} color={colors.primary} />
           </View>
         </View>
         <View style={styles.accountText}>
@@ -60,8 +59,14 @@ export function AccountCard({ lastSyncAt }: AccountCardProps) {
         </View>
       </View>
       <View style={styles.soonRows}>
-        <SoonRow label={PROFILE_COPY.name} glyph={<PersonGlyph color={colors.textSecondary} />} />
-        <SoonRow label={PROFILE_COPY.email} glyph={<MailGlyph color={colors.textSecondary} />} />
+        <SoonRow
+          label={PROFILE_COPY.name}
+          glyph={<Icon name="person" size={16} color={colors.textSecondary} />}
+        />
+        <SoonRow
+          label={PROFILE_COPY.email}
+          glyph={<Icon name="mail" size={16} color={colors.textSecondary} />}
+        />
       </View>
     </View>
   );
@@ -273,7 +278,7 @@ export function CuisinesCard({ cuisines, preferences, editRef, onEdit }: Cuisine
             actionRef={editRef}
             label={PROFILE_COPY.edit}
             accessibilityLabel={PROFILE_COPY.editLabel}
-            icon={<PenGlyph color={colors.primary} />}
+            icon={<Icon name="pencil" size={14} color={colors.primary} />}
             onPress={onEdit}
             testID="edit-cuisines"
           />
