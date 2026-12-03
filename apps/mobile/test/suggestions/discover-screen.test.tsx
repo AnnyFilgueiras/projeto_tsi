@@ -572,9 +572,7 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
         backgroundColor: colors.surface,
         borderColor: colors.primaryOutline,
       });
-      expect(
-        within(pill).getByText('Ver receita', { includeHiddenElements: true }),
-      ).toBeTruthy();
+      expect(within(pill).getByText('Ver receita', { includeHiddenElements: true })).toBeTruthy();
 
       fireEvent.press(screen.getByTestId('suggestion-photo'));
       expect(onOpenRecipe).toHaveBeenCalledWith('d-1');
