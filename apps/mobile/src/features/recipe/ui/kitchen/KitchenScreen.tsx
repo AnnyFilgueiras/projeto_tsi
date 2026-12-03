@@ -90,6 +90,7 @@ export function KitchenScreen({
   const [attempts, setAttempts] = useState<Readonly<Record<string, CookAttempt>>>({});
   const [sheet, setSheet] = useState<SealSheet | null>(null);
   const [flight, setFlight] = useState<(Flight & { readonly dishId: string }) | null>(null);
+  const [launchingDishId, setLaunchingDishId] = useState<string | null>(null);
   // "Tentar novamente" first swaps the burnt pot for a fresh one (PANELA.md §5).
   const [swapping, setSwapping] = useState(false);
   const pot = usePotFlow(swapping ? 'busy' : view.kind === 'failed' ? 'failed' : 'idle');
@@ -157,6 +158,7 @@ export function KitchenScreen({
 
   const land = (dishId: string) => {
     setFlight(null);
+    setLaunchingDishId((current) => (current === dishId ? null : current));
     // Back from the recipe, the dish is under "Em preparo", where it now lives.
     setSegment('cooking');
     receive();
@@ -206,6 +208,7 @@ export function KitchenScreen({
       announce(ATTEMPT_MESSAGE[attempt]);
       return;
     }
+    setLaunchingDishId(dishId);
     await flyToCooking(dishId, candidate.name, candidate.photoUri);
   };
 
@@ -306,8 +309,10 @@ export function KitchenScreen({
                   candidate={candidate}
                   primary={index === 0 && data.cooking.length === 0}
                   attempt={attempts[candidate.dishId]}
+                  onOpen={onOpenRecipe}
                   onCook={(dishId) => void cook(dishId)}
                   onSealPress={(c, ref) => openSeal(c.allergenState, null, ref)}
+                  launching={launchingDishId === candidate.dishId}
                   hidden={flight?.dishId === candidate.dishId}
                   cardRef={(node) => {
                     if (node) cardRefs.current.set(candidate.dishId, node);

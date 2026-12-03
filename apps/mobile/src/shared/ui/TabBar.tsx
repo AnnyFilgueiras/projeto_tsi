@@ -20,6 +20,10 @@ export interface TabBarProps {
 }
 
 const NEWS_DOT_SIZE = 9;
+const INDICATOR_HEIGHT = 3;
+const INDICATOR_WIDTH = spacing.xl + spacing.xs;
+const PILL_WIDTH = touchTarget.comfortable;
+const PILL_HEIGHT = spacing.xl;
 
 /** Presentational bottom bar: icon + label always visible. Navigation wiring lives in `app/`. */
 export function TabBar({ items, bottomInset = 0 }: TabBarProps) {
@@ -37,14 +41,23 @@ export function TabBar({ items, bottomInset = 0 }: TabBarProps) {
             style={styles.tab}
             testID={`tab-${item.key}`}
           >
-            <View>
-              <Icon name={item.icon} color={tint} />
-              {item.hasNews ? <View style={styles.dot} testID={`tab-${item.key}-news`} /> : null}
+            {/* WCAG 1.4.1: top bar + pill + bold weight distinguish the active tab without relying on color alone. */}
+            {item.active ? (
+              <View style={styles.indicator} testID={`tab-${item.key}-indicator`} />
+            ) : null}
+            <View
+              style={[styles.iconPill, item.active && styles.iconPillActive]}
+              testID={`tab-${item.key}-pill`}
+            >
+              <View>
+                <Icon name={item.icon} color={tint} />
+                {item.hasNews ? <View style={styles.dot} testID={`tab-${item.key}-news`} /> : null}
+              </View>
             </View>
             {/* Four tabs share the width: at 200% font a label like "Descobrir" would break mid-word,
                 so it shrinks just enough to fit one line instead (§1.6, #135). */}
             <Text
-              style={[styles.label, { color: tint }]}
+              style={[styles.label, item.active ? styles.labelActive : styles.labelInactive]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
@@ -72,8 +85,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xxs,
     paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.xxs,
   },
-  label: { ...typography.overline, ...fontWeight.semibold },
+  indicator: {
+    position: 'absolute',
+    top: 0,
+    width: INDICATOR_WIDTH,
+    height: INDICATOR_HEIGHT,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  iconPill: {
+    width: PILL_WIDTH,
+    height: PILL_HEIGHT,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: {
+    backgroundColor: colors.primarySoft,
+  },
+  label: { ...typography.overline },
+  labelActive: { ...fontWeight.bold, color: colors.primary },
+  labelInactive: { ...fontWeight.regular, color: colors.textMuted },
   dot: {
     position: 'absolute',
     top: -spacing.xxs,

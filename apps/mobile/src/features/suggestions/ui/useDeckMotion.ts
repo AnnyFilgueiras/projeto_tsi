@@ -18,6 +18,11 @@ const SHAKE_STEP_MS = 80;
 const ENTER_MS = 300;
 const ENTER_RISE_DP = 16;
 const DRAG_SINK = 0.08;
+// UX-07: one-shot swipe nudge (~0.9 s total, well below MOTION_AMBIENT_MAX_MS, never loops).
+export const PEEK_DX = 48;
+const PEEK_OUT_MS = 380;
+const PEEK_HOLD_MS = 180;
+const PEEK_BACK_MS = 340;
 // The Cozinha tab is the second of four: its center sits 1/8 of the width left of the middle.
 const KITCHEN_TAB_OFFSET = -1 / 8;
 
@@ -37,6 +42,10 @@ export interface DeckMotion {
   shake(): void;
   /** Puts the next card in place, rising in unless motion is reduced. */
   enter(): void;
+  /** Gently nudges the first card sideways and back to hint swipe; no-op with reduced motion. */
+  peek(): void;
+  /** Stops an active peek; `spring` settles back to center on a plain tap, `none` yields to drag. */
+  cancelPeek(options?: { readonly settle?: 'spring' | 'none' }): void;
 }
 
 /**
@@ -67,15 +76,50 @@ export function useDeckMotion(options: {
       outputRange: [`${tiltDegrees(-far)}deg`, `${tiltDegrees(far)}deg`],
     });
 
+    let activePeek: Animated.CompositeAnimation | null = null;
+
     const springBack = () => {
       Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
       Animated.spring(y, { toValue: 0, useNativeDriver: true }).start();
+    };
+
+    const cancelPeek = (options?: { readonly settle?: 'spring' | 'none' }) => {
+      if (!activePeek) return;
+      const running = activePeek;
+      activePeek = null;
+      running.stop();
+      if (options?.settle === 'spring') springBack();
+    };
+
+    const peek = () => {
+      if (latest.current.reduced || !latest.current.enabled) return;
+      cancelPeek({ settle: 'none' });
+      const animation = Animated.sequence([
+        Animated.timing(x, {
+          toValue: PEEK_DX,
+          duration: PEEK_OUT_MS,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.delay(PEEK_HOLD_MS),
+        Animated.timing(x, {
+          toValue: 0,
+          duration: PEEK_BACK_MS,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]);
+      activePeek = animation;
+      animation.start(({ finished }) => {
+        if (finished && activePeek === animation) activePeek = null;
+      });
     };
 
     const run = (animation: Animated.CompositeAnimation) =>
       new Promise<void>((resolve) => animation.start(() => resolve()));
 
     const flyOut = (decision: SwipeDecision): Promise<void> => {
+      cancelPeek({ settle: 'none' });
       if (latest.current.reduced) return Promise.resolve();
       const { width: w, height: h } = size.current;
       const timing = (value: Animated.Value, toValue: number, duration: number) =>
@@ -105,6 +149,7 @@ export function useDeckMotion(options: {
     };
 
     const shake = () => {
+      cancelPeek({ settle: 'none' });
       springBack();
       if (latest.current.reduced) return;
       const step = (toValue: number) =>
@@ -119,6 +164,7 @@ export function useDeckMotion(options: {
     };
 
     const enter = () => {
+      cancelPeek({ settle: 'none' });
       x.setValue(0);
       scale.setValue(1);
       if (latest.current.reduced) {
@@ -137,7 +183,11 @@ export function useDeckMotion(options: {
     const responder = PanResponder.create({
       onMoveShouldSetPanResponder: (_, gesture) =>
         latest.current.enabled && shouldCaptureSwipe(gesture.dx, gesture.dy),
+      onPanResponderGrant: () => {
+        cancelPeek({ settle: 'none' });
+      },
       onPanResponderMove: (_, gesture) => {
+        cancelPeek({ settle: 'none' });
         x.setValue(gesture.dx);
         y.setValue(Math.abs(gesture.dx) * DRAG_SINK);
       },
@@ -163,6 +213,8 @@ export function useDeckMotion(options: {
       springBack,
       shake,
       enter,
+      peek,
+      cancelPeek,
     };
   }, []);
 }

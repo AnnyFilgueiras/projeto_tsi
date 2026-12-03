@@ -155,6 +155,26 @@ export function SuggestionCard({
             extrapolate: 'clamp',
           })}
         />
+        {/* Fades out during drag so it never collides with the discard stamp at 200% font (UX-07). */}
+        <Animated.View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          testID="suggestion-open-pill"
+          style={[
+            styles.openPill,
+            {
+              opacity: motion.dragX.interpolate({
+                inputRange: [-SWIPE_DECIDE_DX / 2, 0, SWIPE_DECIDE_DX / 2],
+                outputRange: [0, 1, 0],
+                extrapolate: 'clamp',
+              }),
+            },
+          ]}
+        >
+          <Text style={styles.openPillText}>{DISCOVER_COPY.openRecipe}</Text>
+          <Icon name="chevron-right" size={16} color={colors.primary} />
+        </Animated.View>
       </Pressable>
 
       <View
@@ -317,4 +337,25 @@ const styles = StyleSheet.create({
     transform: [{ rotate: STAMP_TILT }],
   },
   stampText: { ...typography.button, ...fontWeight.bold, letterSpacing: 1 },
+  openPill: {
+    position: 'absolute',
+    right: spacing.sm,
+    bottom: spacing.sm,
+    maxWidth: '90%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: borderWidth.regular,
+    borderColor: colors.primaryOutline,
+    backgroundColor: colors.surface,
+  },
+  openPillText: {
+    ...typography.caption,
+    ...fontWeight.bold,
+    color: colors.primary,
+    flexShrink: 1,
+  },
 });

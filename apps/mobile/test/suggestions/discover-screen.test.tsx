@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 import type {
   ActionOutcome,
   LoadOutcome,
@@ -11,8 +11,10 @@ import {
   APPROVED_PILL_MS,
   DISCARDED_PILL_MS,
   DiscoverScreen,
+  PEEK_DELAY_MS,
   type DiscoverScreenProps,
 } from '../../src/features/suggestions/ui/DiscoverScreen';
+import { colors } from '../../src/shared/theme';
 import { SCOPE_BANNER_TEXT } from '../../src/shared/ui/allergen/copy';
 
 const BRAZIL = '10000000-0000-4000-8000-000000000007';
@@ -553,6 +555,94 @@ describe('DiscoverScreen (UX-02B, #138)', () => {
 
       expect(screen.getByRole('header', { name: 'Descobrir' })).toBeTruthy();
       expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+    });
+  });
+
+  describe('swipe peek and open-recipe signifier (UX-07, #192)', () => {
+    it('shows the "Ver receita" pill on the photo (hidden from screen readers) and opens the recipe', async () => {
+      const { onOpenRecipe } = renderScreen(fakeRound([card(1)]).round);
+
+      const pill = await screen.findByTestId('suggestion-open-pill', {
+        includeHiddenElements: true,
+      });
+      expect(pill.props.pointerEvents).toBe('none');
+      expect(pill.props.accessibilityElementsHidden).toBe(true);
+      expect(pill.props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(pill).toHaveStyle({
+        backgroundColor: colors.surface,
+        borderColor: colors.primaryOutline,
+      });
+      expect(within(pill).getByText('Ver receita', { includeHiddenElements: true })).toBeTruthy();
+
+      fireEvent.press(screen.getByTestId('suggestion-photo'));
+      expect(onOpenRecipe).toHaveBeenCalledWith('d-1');
+    });
+
+    it('plays the swipe peek once on the first card without deciding and never repeats', async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const { round } = fakeRound([card(1), card(2)]);
+
+      renderScreen(round);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      // Spy after loading finishes so DiscoverSkeleton's own pulse animations are not counted.
+      const sequenceSpy = jest.spyOn(Animated, 'sequence');
+
+      act(() => jest.advanceTimersByTime(PEEK_DELAY_MS));
+
+      expect(sequenceSpy).toHaveBeenCalledTimes(1);
+      expect(round.approveSuggestion).not.toHaveBeenCalled();
+      expect(round.discardSuggestion).not.toHaveBeenCalled();
+
+      // Advancing to the second card does not replay the peek.
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Quero cozinhar' }));
+      });
+      act(() => jest.advanceTimersByTime(PEEK_DELAY_MS * 2));
+      expect(sequenceSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips the peek completely when reduced motion is enabled', async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+
+      renderScreen(fakeRound([card(1)]).round);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const sequenceSpy = jest.spyOn(Animated, 'sequence');
+      act(() => jest.advanceTimersByTime(PEEK_DELAY_MS * 2));
+
+      expect(sequenceSpy).not.toHaveBeenCalled();
+    });
+
+    it('interrupts an active peek immediately when the user taps an action button', async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const { round } = fakeRound([card(1), card(2)]);
+
+      renderScreen(round);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const stop = jest.fn();
+      const start = jest.fn();
+      jest.spyOn(Animated, 'sequence').mockReturnValue({
+        start,
+        stop,
+        reset: jest.fn(),
+      });
+      act(() => jest.advanceTimersByTime(PEEK_DELAY_MS));
+      expect(start).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Quero cozinhar' }));
+      });
+
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(round.approveSuggestion).toHaveBeenCalledWith('s-1');
     });
   });
 });
