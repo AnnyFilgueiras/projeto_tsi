@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { colors, fontFamily } from '../../../src/shared/theme';
 import { IconButton, TabBar, type TabBarItem, Topbar } from '../../../src/shared/ui';
 
 describe('Topbar', () => {
@@ -77,5 +78,43 @@ describe('TabBar', () => {
     render(<TabBar items={items(onPress)} />);
     fireEvent.press(screen.getByRole('tab', { name: 'Perfil' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('distinguishes the active tab with pill, top bar and bold weight (WCAG 1.4.1, #193)', () => {
+    render(<TabBar items={items(jest.fn())} />);
+
+    expect(screen.getByTestId('tab-discover-indicator')).toHaveStyle({
+      backgroundColor: colors.primary,
+    });
+    expect(screen.getByTestId('tab-discover-pill')).toHaveStyle({
+      backgroundColor: colors.primarySoft,
+    });
+    expect(screen.getByText('Descobrir')).toHaveStyle({
+      fontFamily: fontFamily.bold,
+      color: colors.primary,
+    });
+
+    expect(screen.queryByTestId('tab-profile-indicator')).toBeNull();
+    expect(screen.getByTestId('tab-profile-pill')).not.toHaveStyle({
+      backgroundColor: colors.primarySoft,
+    });
+    expect(screen.getByText('Perfil')).toHaveStyle({
+      fontFamily: fontFamily.regular,
+      color: colors.textMuted,
+    });
+  });
+
+  it('keeps the novelty dot visible when the tab with news is also active', () => {
+    const withActiveKitchen = items(jest.fn()).map((item) => ({
+      ...item,
+      active: item.key === 'kitchen',
+    }));
+    render(<TabBar items={withActiveKitchen} />);
+
+    expect(screen.getByTestId('tab-kitchen-indicator')).toBeTruthy();
+    expect(screen.getByTestId('tab-kitchen-pill')).toHaveStyle({
+      backgroundColor: colors.primarySoft,
+    });
+    expect(screen.getByTestId('tab-kitchen-news')).toBeTruthy();
   });
 });
