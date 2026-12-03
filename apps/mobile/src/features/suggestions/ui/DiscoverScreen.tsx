@@ -27,7 +27,7 @@ import {
   focusAccessibility,
   useAnnounceOnChange,
   usePotFlow,
-  useReducedMotion,
+  useReducedMotionSetting,
 } from '../../../shared/ui';
 import type {
   ActionOutcome,
@@ -75,6 +75,8 @@ type PillState =
 export const APPROVED_PILL_MS = 3000;
 export const DISCARDED_PILL_MS = 3500;
 export const ERROR_PILL_MS = 3000;
+// UX-07: short pause before nudging the first card so the user sees it settled first.
+export const PEEK_DELAY_MS = 450;
 
 const PILL_MESSAGE: Readonly<Record<Exclude<PillState['kind'], 'error'>, string>> = {
   approved: DISCOVER_COPY.approvedPill,
@@ -95,7 +97,8 @@ export function DiscoverScreen({
   onGoToKitchen,
   onGoToProfile,
 }: DiscoverScreenProps) {
-  const reduced = useReducedMotion();
+  const reducedSetting = useReducedMotionSetting();
+  const reduced = reducedSetting === true;
   const screenReader = useScreenReaderEnabled();
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -109,6 +112,8 @@ export function DiscoverScreen({
   );
 
   const pillTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const peeked = useRef(false);
   // `busy` only disables the buttons on the next render; the ref blocks a second tap right away.
   const deciding = useRef(false);
   const mounted = useRef(true);
@@ -151,11 +156,25 @@ export function DiscoverScreen({
     setPill(null);
   }, []);
 
+  const clearPeekTimer = useCallback(() => {
+    if (peekTimer.current) clearTimeout(peekTimer.current);
+    peekTimer.current = null;
+  }, []);
+
   const motion = useDeckMotion({
     reduced,
     enabled: !busy,
     onSwipe: (decision) => void decide(decision),
   });
+
+  const interruptPeek = useCallback(
+    (settle: 'spring' | 'none') => {
+      clearPeekTimer();
+      peeked.current = true;
+      motion.cancelPeek({ settle });
+    },
+    [clearPeekTimer, motion],
+  );
 
   const showPill = (next: PillState, durationMs: number, onExpire?: () => void) => {
     if (pillTimer.current) clearTimeout(pillTimer.current);
@@ -191,6 +210,7 @@ export function DiscoverScreen({
     if (!current) return;
     deciding.current = true;
     setBusy(true);
+    interruptPeek('none');
     closePill();
     setHintOpen(false);
 
@@ -240,11 +260,13 @@ export function DiscoverScreen({
   };
 
   const openRecipe = (dishId: string) => {
+    interruptPeek('none');
     closePill();
     onOpenRecipe(dishId);
   };
 
   const goToKitchen = () => {
+    interruptPeek('none');
     closePill();
     onGoToKitchen();
   };
@@ -267,6 +289,8 @@ export function DiscoverScreen({
   // Leaving the tab closes the undo window: the notice goes and the discard is sent.
   useEffect(() => {
     if (focused) return;
+    clearPeekTimer();
+    motion.cancelPeek({ settle: 'none' });
     closePill();
     setHintOpen(false);
     void commitDiscard();
@@ -285,10 +309,12 @@ export function DiscoverScreen({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      clearPeekTimer();
+      motion.cancelPeek({ settle: 'none' });
       if (pillTimer.current) clearTimeout(pillTimer.current);
       void round.commitDiscard();
     };
-  }, [round]);
+  }, [round, clearPeekTimer, motion]);
 
   // The swap is over once the pot leaves it: show whatever the reload brought meanwhile.
   useEffect(() => {
@@ -297,6 +323,20 @@ export function DiscoverScreen({
 
   const current = view.kind === 'ready' ? view.round.cards[0] : undefined;
   const done = view.kind === 'ready' && !current;
+
+  // One-shot swipe nudge on the first ready card so users notice the card is draggable (UX-07).
+  useEffect(() => {
+    if (!focused || swapping || view.kind !== 'ready' || !current || busy) return;
+    if (reducedSetting !== false || peeked.current) return;
+    clearPeekTimer();
+    peekTimer.current = setTimeout(() => {
+      peekTimer.current = null;
+      if (!mounted.current || !focusedRef.current || peeked.current) return;
+      peeked.current = true;
+      motion.peek();
+    }, PEEK_DELAY_MS);
+    return clearPeekTimer;
+  }, [focused, swapping, view.kind, current, busy, reducedSetting, clearPeekTimer, motion]);
 
   // After a decision the reader lands on the next card, as the prototype asks.
   useEffect(() => {
@@ -317,9 +357,14 @@ export function DiscoverScreen({
       <View
         style={styles.screen}
         testID="discover-screen"
-        // Any touch outside closes the hint bubble (it never closes on its own, WCAG 1.4.13).
+        // Any touch outside closes the hint bubble (WCAG 1.4.13) and interrupts a pending/active peek.
         onStartShouldSetResponderCapture={() => {
           if (hintOpenRef.current) setHintOpen(false);
+          if (peekTimer.current) {
+            clearPeekTimer();
+            peeked.current = true;
+          }
+          motion.cancelPeek({ settle: 'spring' });
           return false;
         }}
       >
