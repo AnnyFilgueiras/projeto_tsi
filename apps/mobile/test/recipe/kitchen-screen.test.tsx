@@ -281,7 +281,9 @@ describe('KitchenScreen — UX-02C visuals and screen reader (#139)', () => {
     expect(screen.getByText('SUAS PANELAS')).toBeTruthy();
 
     fireEvent.press(tab('Candidatas'));
-    expect(screen.getByLabelText('Aglio e Olio, Italiana, 20 minutos')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Ver receita de Aglio e Olio, Italiana, 20 minutos' }),
+    ).toBeTruthy();
     expect(tab('Candidatas')).toBeSelected();
     expect(tab('Em preparo')).not.toBeSelected();
     // RN12: no counters, the tab names are exactly the section names.
@@ -411,5 +413,54 @@ describe('KitchenScreen — UX-02C visuals and screen reader (#139)', () => {
 
     expect(await screen.findByText('Nenhum prato ainda')).toBeTruthy();
     expect(screen.getByTestId('plan-slot')).toHaveTextContent('empty');
+  });
+
+  describe('opening recipe from candidate cards (UX-09, #194)', () => {
+    it('opens the recipe on header press without calling startCooking', async () => {
+      const { kitchen, onOpenRecipe } = setup([{ cooking: [], candidates: [candidate()] }]);
+
+      fireEvent.press(
+        await screen.findByRole('button', {
+          name: 'Ver receita de Aglio e Olio, Italiana, 20 minutos',
+        }),
+      );
+
+      expect(onOpenRecipe).toHaveBeenCalledWith(BASE_DISH_ID);
+      expect(kitchen.startCooking).not.toHaveBeenCalled();
+    });
+
+    it('keeps AllergenSeal independent from opening the recipe', async () => {
+      const { onOpenRecipe } = setup([{ cooking: [], candidates: [candidate()] }]);
+
+      fireEvent.press(await screen.findByTestId('allergen-seal-verified'));
+
+      expect(screen.getByText('A curadoria conferiu os alérgenos desta receita.')).toBeTruthy();
+      expect(onOpenRecipe).not.toHaveBeenCalled();
+    });
+
+    it('disables opening the candidate card while its download is in flight', async () => {
+      let resolveStart!: (value: StartCookingResult) => void;
+      const { onOpenRecipe } = setup(
+        [{ cooking: [], candidates: [candidate()] }],
+        () =>
+          new Promise<StartCookingResult>((resolve) => {
+            resolveStart = resolve;
+          }),
+      );
+
+      fireEvent.press(await screen.findByRole('button', { name: 'Cozinhar Aglio e Olio' }));
+      await screen.findByRole('button', { name: 'Baixando Aglio e Olio' });
+
+      const header = screen.getByTestId('candidate-open-s-1');
+      expect(header).toBeDisabled();
+      fireEvent.press(header);
+      expect(onOpenRecipe).not.toHaveBeenCalled();
+
+      reduceMotion(true);
+      await act(async () => {
+        resolveStart({ status: 'started' });
+      });
+      expect(onOpenRecipe).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -25,6 +25,7 @@ export const KITCHEN_COPY = {
   downloadingA11y: (name: string) => `Baixando ${name}`,
   /** Visible label plus the dish, so the button stands alone in a screen reader list. */
   withDish: (label: string, name: string) => `${label} ${name}`,
+  openRecipeA11y: (meta: string) => `Ver receita de ${meta}`,
   opening: 'Abrindo a receita',
   cookOffline: 'Sem conexão. Tente de novo.',
   cookFailed: 'Não deu para baixar. Tente de novo.',
